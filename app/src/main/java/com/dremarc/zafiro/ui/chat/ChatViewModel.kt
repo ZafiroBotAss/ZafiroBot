@@ -328,6 +328,11 @@ class ChatViewModel(
                     .onFailure { error ->
                         notify(tr("No se pudo generar la imagen: {0}", error.message ?: "error desconocido"))
                     }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Sin esto, un fallo al guardar (disco lleno) cierra la app.
+                notify(tr("No se pudo generar la imagen: {0}", e.message ?: "error desconocido"))
             } finally {
                 transient.update { it.copy(isGeneratingImage = false) }
             }

@@ -25,6 +25,7 @@ import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.ui.terminal.TerminalSessionStore
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
+import com.dremarc.zafiro.data.linux.terminalKeys
 
 /** Manual composition root: creates the data layer once and hands it to the ViewModels. */
 class AppContainer(context: Context) {
@@ -55,7 +56,9 @@ class AppContainer(context: Context) {
 
     private val proot = ProotLinuxEnvironment(context, httpClient)
     val linuxEnvironment: LinuxEnvironment = proot
-    val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
+    val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment) {
+        terminalKeys(settingsRepository.settings.value)
+    }
     val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot) }
     val whatsApp = WhatsAppController(context.applicationContext) { ClaudeCodeAssistantRepository(proot) }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)

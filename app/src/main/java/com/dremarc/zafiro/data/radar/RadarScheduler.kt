@@ -88,7 +88,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val radar = (applicationContext as ZafiroApplication).container.radar
         val id = inputData.getString(RadarScheduler.KEY_ID) ?: return Result.failure()
         val reminder = radar.data.value.reminders.firstOrNull { it.id == id } ?: return Result.success()
-        RadarNotifications.show(applicationContext, id.hashCode(), "Recordatorio", reminder.text)
+        RadarNotifications.show(applicationContext, id.hashCode(), tr("Recordatorio"), reminder.text)
         radar.forgetReminder(id)
         return Result.success()
     }
@@ -103,8 +103,8 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val lines = listOfNotNull(
             briefing.weather?.let { "${briefing.city}: $it" },
             briefing.dollar,
-            briefing.holiday?.let { "Feriado: $it" },
-            data.reminders.size.takeIf { it > 0 }?.let { "Recordatorios: $it" },
+            briefing.holiday?.let { tr("Feriado: {0}", it) },
+            data.reminders.size.takeIf { it > 0 }?.let { tr("Recordatorios: {0}", it) },
             data.items.size.takeIf { it > 0 }?.let { tr("Pendientes guardados: {0}", it) },
         )
         if (lines.isEmpty()) return Result.retry()

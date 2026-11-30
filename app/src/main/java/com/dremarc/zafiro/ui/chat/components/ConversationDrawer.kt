@@ -35,6 +35,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.Conversation
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 @Composable
 fun ConversationDrawer(
@@ -50,11 +59,14 @@ fun ConversationDrawer(
     onOpenWhatsApp: () -> Unit,
 ) {
     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
-        Text(
-            text = "Z4firo",
-            style = MaterialTheme.typography.titleLarge,
+        Row(
             modifier = Modifier.padding(start = 28.dp, top = 24.dp, bottom = 12.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Filled.Diamond, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text("Z4firo", style = MaterialTheme.typography.titleLarge)
+        }
         NavigationDrawerItem(
             label = { Text(tr("Nuevo chat")) },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -145,11 +157,33 @@ private fun ConversationRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onRename) {
-            Icon(Icons.Filled.Edit, contentDescription = tr("Renombrar"))
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Filled.Delete, contentDescription = tr("Eliminar"))
+        var menuOpen by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = tr("Más opciones"),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(tr("Renombrar")) },
+                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onRename()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(tr("Eliminar")) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
+            }
         }
     }
 }

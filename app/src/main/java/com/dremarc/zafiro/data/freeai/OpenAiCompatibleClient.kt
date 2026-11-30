@@ -127,4 +127,5 @@ private val FreeProvider.baseUrl: String
         FreeProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/openai"
         FreeProvider.NVIDIA -> "https://integrate.api.nvidia.com/v1"
         FreeProvider.OPENROUTER -> "https://openrouter.ai/api/v1"
+        FreeProvider.GROK -> "https://api.x.ai/v1"
     }

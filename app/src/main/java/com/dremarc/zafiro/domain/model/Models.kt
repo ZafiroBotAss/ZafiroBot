@@ -53,6 +53,8 @@ data class AppSettings(
     /** Clave y modelo de cada proveedor gratis. */
     val freeAi: Map<FreeProvider, FreeProviderSettings> = emptyMap(),
     val darkTheme: Boolean = true,
+    /** Pasa las claves de otras IA a la Terminal como variables de entorno (apagado por defecto). */
+    val terminalKeys: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_MODEL = "claude-sonnet-5-5"

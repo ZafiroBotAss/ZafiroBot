@@ -1,7 +1,8 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (1.10.2). Cambiar en cada versión. */
+/** Novedades de la versión instalada (1.11.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "WhatsApp: mejor autor en grupos, resumen con tope y chats sin respuesta rápida visibles",
-    "El aviso de envío pide confirmar en WhatsApp",
+    "Terminal: instala OpenCode, Gemini CLI, Codex CLI y Qwen Code, y pásales tus claves si quieres",
+    "Grok de xAI (de pago) junto a las IA gratis",
+    "Nuevo diseño en azul zafiro",
 )

@@ -38,6 +38,8 @@ internal object ProotCommand {
         "PATH=$GUEST_PATH",
     )
 
+    private val HOST_ONLY = listOf("LD_LIBRARY_PATH", "PROOT_LOADER", "PROOT_TMP_DIR", "PROOT_L2S_DIR")
+
     /** Entorno del proceso PRoot en el host. */
     fun hostEnv(layout: LinuxLayout): List<String> = listOf(
         "PATH=/system/bin",
@@ -47,9 +49,15 @@ internal object ProotCommand {
         "PROOT_L2S_DIR=${layout.l2sDir.path}",
     )
 
-    /** Shell de login interactiva dentro de Ubuntu. argv[0] es el propio PRoot. */
-    fun loginShell(layout: LinuxLayout): List<String> =
-        prootArgs(layout) + listOf("/usr/bin/env", "-i") + guestEnv() + listOf("/bin/bash", "-l")
+    /**
+     * Shell de login interactiva dentro de Ubuntu. argv[0] es el propio PRoot.
+     * Con [inherit] no se usa `env -i`: las claves llegan por el entorno del proceso y nunca
+     * aparecen en los argumentos; solo se quitan las variables propias de PRoot.
+     */
+    fun loginShell(layout: LinuxLayout, inherit: Boolean = false): List<String> {
+        val clean = if (inherit) HOST_ONLY.flatMap { listOf("-u", it) } else listOf("-i")
+        return prootArgs(layout) + "/usr/bin/env" + clean + guestEnv() + listOf("/bin/bash", "-l")
+    }
 
     /** Ejecuta [script] con bash dentro de Ubuntu, sin TTY. El script va como un solo argumento. */
     fun guestScript(layout: LinuxLayout, script: String): List<String> =

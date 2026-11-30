@@ -31,7 +31,7 @@ internal enum class SettingsPage(
     val editable: Boolean,
 ) {
     CLAUDE("Claude", "Clave opcional, modelo y personalidad", Icons.Filled.SmartToy, true),
-    FREE_AI("IA gratis", "Groq, Gemini, NVIDIA y OpenRouter", Icons.Filled.AutoAwesome, true),
+    FREE_AI("IA gratis y Grok", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", Icons.Filled.AutoAwesome, true),
     APPEARANCE("Apariencia y chat", "Tema y búsqueda web", Icons.Filled.Palette, true),
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", Icons.Filled.Language, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", Icons.Filled.Backup, false),

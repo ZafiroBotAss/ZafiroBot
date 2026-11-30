@@ -23,6 +23,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.dremarc.zafiro.data.linux.AiTool
+
+/** Herramientas de IA: cuáles están, cuál se instala y el último error. */
+data class ToolsState(
+    val installed: Set<AiTool> = emptySet(),
+    val installing: AiTool? = null,
+    val error: String? = null,
+)
 
 /**
  * Dueño de la sesión de terminal. Vive con el proceso de la app, no con la pantalla,
@@ -31,6 +39,8 @@ import kotlinx.coroutines.launch
 class TerminalSessionStore(
     private val appContext: Context,
     private val linux: LinuxEnvironment,
+    /** Claves para el entorno de la sesión; vacío si el usuario no lo activó. */
+    private val secrets: () -> Map<String, String> = { emptyMap() },
 ) {
     val setupState: StateFlow<SetupState> = linux.state
 
@@ -62,11 +72,34 @@ class TerminalSessionStore(
         }
     }
 
+    private val _tools = MutableStateFlow(ToolsState())
+    val tools: StateFlow<ToolsState> = _tools.asStateFlow()
+
+    fun refreshTools() {
+        _tools.value = _tools.value.copy(installed = AiTool.values().filter(linux::isInstalled).toSet())
+    }
+
+    fun installTool(tool: AiTool) {
+        if (_tools.value.installing != null) return
+        _tools.value = _tools.value.copy(installing = tool, error = null)
+        scope.launch {
+            startKeepAlive()
+            try {
+                val error = linux.installTool(tool)
+                _tools.value = _tools.value.copy(error = error)
+            } finally {
+                _tools.value = _tools.value.copy(installing = null)
+                refreshTools()
+                if (_session.value == null || _finished.value) stopKeepAlive()
+            }
+        }
+    }
+
     /** Crea la sesión si Linux está listo y no hay una viva. Es idempotente. */
     fun ensureSession() {
         if (_session.value != null && !_finished.value) return
         if (linux.state.value != SetupState.Ready) return
-        val spec = linux.launchSpec()
+        val spec = linux.launchSpec(secrets())
         _finished.value = false
         _session.value = TerminalSession(
             spec.executable,

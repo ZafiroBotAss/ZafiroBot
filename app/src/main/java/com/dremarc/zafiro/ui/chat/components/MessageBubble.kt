@@ -48,6 +48,7 @@ import com.dremarc.zafiro.ui.common.copyToClipboard
 import com.dremarc.zafiro.ui.common.openUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun UserMessage(
@@ -104,22 +105,25 @@ fun AssistantMessage(
         }
         if (!isStreaming) {
             Row {
-                IconButton(onClick = { copyToClipboard(context, text) }) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = tr("Copiar mensaje"))
-                }
-                IconButton(onClick = if (isSpeaking) onStopSpeaking else onSpeak) {
-                    Icon(
-                        imageVector = if (isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-                        contentDescription = if (isSpeaking) tr("Detener lectura") else tr("Leer en voz alta"),
-                    )
-                }
+                MessageAction(Icons.Filled.ContentCopy, tr("Copiar mensaje")) { copyToClipboard(context, text) }
+                MessageAction(
+                    icon = if (isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+                    label = if (isSpeaking) tr("Detener lectura") else tr("Leer en voz alta"),
+                    onClick = if (isSpeaking) onStopSpeaking else onSpeak,
+                )
                 if (imagePath != null) {
-                    IconButton(onClick = { onSaveImage(imagePath) }) {
-                        Icon(Icons.Filled.Download, contentDescription = tr("Guardar imagen"))
-                    }
+                    MessageAction(Icons.Filled.Download, tr("Guardar imagen")) { onSaveImage(imagePath) }
                 }
             }
         }
+    }
+}
+
+/** Acciones discretas: no compiten con el texto. El área táctil sigue siendo la de Material. */
+@Composable
+private fun MessageAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

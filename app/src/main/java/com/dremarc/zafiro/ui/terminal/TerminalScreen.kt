@@ -35,6 +35,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.linux.SetupState
 import com.termux.view.TerminalView
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 private const val TERMINAL_TEXT_SP = 13f
 
@@ -42,6 +45,8 @@ private const val TERMINAL_TEXT_SP = 13f
 @Composable
 fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
     val setup by store.setupState.collectAsStateWithLifecycle()
+    var showTools by rememberSaveable { mutableStateOf(false) }
+    if (showTools) AiToolsDialog(store, onDismiss = { showTools = false })
 
     Scaffold(
         topBar = {
@@ -50,6 +55,11 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
+                    }
+                },
+                actions = {
+                    if (setup == SetupState.Ready) {
+                        TextButton(onClick = { showTools = true }) { Text(tr("Herramientas de IA")) }
                     }
                 },
             )

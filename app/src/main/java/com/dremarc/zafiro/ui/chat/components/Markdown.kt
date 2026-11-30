@@ -92,7 +92,7 @@ internal fun parseMarkdown(source: String): List<MarkdownBlock> {
     return blocks
 }
 
-/** Converts **bold**, *italic* and `code` spans into an [AnnotatedString]. */
+/** Converts **bold**, *italic*, _italic_ and `code` spans into an [AnnotatedString]. */
 internal fun inlineMarkdown(source: String, codeBackground: Color): AnnotatedString = buildAnnotatedString {
     var i = 0
     while (i < source.length) {
@@ -119,6 +119,19 @@ internal fun inlineMarkdown(source: String, codeBackground: Color): AnnotatedStr
         if (source[i] == '*' && i + 1 < source.length && source[i + 1] != ' ') {
             val end = source.indexOf('*', i + 1)
             if (end > i + 1) {
+                pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
+                append(source.substring(i + 1, end))
+                pop()
+                i = end + 1
+                continue
+            }
+        }
+        // _cursiva_ solo en bordes de palabra: snake_case se queda igual.
+        if (source[i] == '_' && source.getOrNull(i - 1)?.let { it.isLetterOrDigit() || it == '_' } != true &&
+            source.getOrNull(i + 1)?.let { it != ' ' && it != '_' } == true
+        ) {
+            val end = source.indexOf('_', i + 1)
+            if (end > i + 1 && source[end - 1] != ' ' && source.getOrNull(end + 1)?.isLetterOrDigit() != true) {
                 pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
                 append(source.substring(i + 1, end))
                 pop()

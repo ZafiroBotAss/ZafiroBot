@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
@@ -37,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +47,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.Attachment
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun Composer(
@@ -120,72 +124,86 @@ fun Composer(
             }
         }
 
-        OutlinedTextField(
-            value = draft,
-            onValueChange = onDraftChange,
-            placeholder = { Text(tr("Pregunta a Z4firo…"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            maxLines = 6,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        // Una sola cápsula: más sitio para la conversación.
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(28.dp),
         ) {
-            Box {
-                IconButton(onClick = { attachMenuOpen = true }) {
-                    Icon(Icons.Filled.AttachFile, contentDescription = tr("Adjuntar"))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Box(Modifier.padding(bottom = 4.dp)) {
+                    IconButton(onClick = { attachMenuOpen = true }) {
+                        Icon(Icons.Filled.Add, contentDescription = tr("Adjuntar"))
+                    }
+                    DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(tr("Imagen de la galería")) },
+                            leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
+                            onClick = {
+                                attachMenuOpen = false
+                                onAttachGallery()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(tr("Hacer una foto")) },
+                            leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
+                            onClick = {
+                                attachMenuOpen = false
+                                onAttachCamera()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(tr("PDF o archivo de texto")) },
+                            leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
+                            onClick = {
+                                attachMenuOpen = false
+                                onAttachDocument()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(tr("Generar imagen (/imagine)")) },
+                            leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                            enabled = !isGeneratingImage,
+                            onClick = {
+                                attachMenuOpen = false
+                                onImageClick()
+                            },
+                        )
+                    }
                 }
-                DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(tr("Imagen de la galería")) },
-                        leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
-                        onClick = {
-                            attachMenuOpen = false
-                            onAttachGallery()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(tr("Hacer una foto")) },
-                        leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
-                        onClick = {
-                            attachMenuOpen = false
-                            onAttachCamera()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(tr("PDF o archivo de texto")) },
-                        leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                        onClick = {
-                            attachMenuOpen = false
-                            onAttachDocument()
-                        },
-                    )
-                }
-            }
 
-            IconButton(onClick = onImageClick, enabled = !isGeneratingImage) {
-                Icon(Icons.Filled.Image, contentDescription = tr("Generar imagen (/imagine)"))
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            IconButton(onClick = onMicClick) {
-                Icon(
-                    imageVector = if (isListening) Icons.Filled.MicOff else Icons.Filled.Mic,
-                    contentDescription = if (isListening) tr("Detener dictado") else tr("Dictar por voz"),
-                    tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                TextField(
+                    value = draft,
+                    onValueChange = onDraftChange,
+                    placeholder = { Text(tr("Pregunta a Z4firo…"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    maxLines = 6,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.weight(1f),
                 )
-            }
 
-            if (isStreaming) {
-                FilledIconButton(onClick = onStop) {
-                    Icon(Icons.Filled.Stop, contentDescription = tr("Detener respuesta"))
+                IconButton(onClick = onMicClick, modifier = Modifier.padding(bottom = 4.dp)) {
+                    Icon(
+                        imageVector = if (isListening) Icons.Filled.MicOff else Icons.Filled.Mic,
+                        contentDescription = if (isListening) tr("Detener dictado") else tr("Dictar por voz"),
+                        tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            } else {
-                FilledIconButton(onClick = onSend, enabled = canSend) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = tr("Enviar"))
+
+                if (isStreaming) {
+                    FilledIconButton(onClick = onStop, modifier = Modifier.padding(4.dp)) {
+                        Icon(Icons.Filled.Stop, contentDescription = tr("Detener respuesta"))
+                    }
+                } else {
+                    FilledIconButton(onClick = onSend, enabled = canSend, modifier = Modifier.padding(4.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = tr("Enviar"))
+                    }
                 }
             }
         }

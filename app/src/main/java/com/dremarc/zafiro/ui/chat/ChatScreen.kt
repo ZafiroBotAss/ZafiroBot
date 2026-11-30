@@ -66,6 +66,12 @@ import com.dremarc.zafiro.ui.chat.components.UserMessage
 import com.dremarc.zafiro.ui.common.UiEvent
 import kotlinx.coroutines.launch
 import java.io.File
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -265,7 +271,7 @@ fun ChatScreen(
         ) { padding ->
             val streamingText = state.streamingText
             if (state.messages.isEmpty() && streamingText == null && !state.isGeneratingImage) {
-                EmptyState(modifier = Modifier.padding(padding).fillMaxSize())
+                EmptyState(onSuggestion = viewModel::onDraftChange, modifier = Modifier.padding(padding).fillMaxSize())
             } else {
                 // reverseLayout keeps the newest item anchored at the bottom.
                 LazyColumn(
@@ -350,12 +356,21 @@ fun ChatScreen(
 }
 
 @Composable
-private fun EmptyState(modifier: Modifier) {
+private fun EmptyState(onSuggestion: (String) -> Unit, modifier: Modifier) {
     Column(
-        modifier = modifier.padding(32.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape) {
+            Icon(
+                Icons.Filled.Diamond,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(18.dp).size(36.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = "Z4firo",
             style = MaterialTheme.typography.headlineMedium,
@@ -367,5 +382,14 @@ private fun EmptyState(modifier: Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        Spacer(modifier = Modifier.height(16.dp))
+        // Rellenan la caja; el usuario decide si enviar.
+        listOf(
+            tr("Explícame algo difícil con un ejemplo"),
+            tr("Ayúdame a organizar mi semana"),
+            "/imagine " + tr("un zafiro brillante"),
+        ).forEach { suggestion ->
+            SuggestionChip(onClick = { onSuggestion(suggestion) }, label = { Text(suggestion) })
+        }
     }
 }

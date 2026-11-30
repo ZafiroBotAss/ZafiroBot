@@ -29,6 +29,11 @@ interface LinuxEnvironment {
     /** Descarga e instala lo que falte. Se puede reintentar. No lanza excepciones: publica [SetupState.Failed]. */
     suspend fun install()
 
-    /** Shell de login dentro de Ubuntu. Válido solo en estado [SetupState.Ready]. */
-    fun launchSpec(): LaunchSpec
+    /** Shell de login dentro de Ubuntu con [secrets] como variables. Válido solo en estado [SetupState.Ready]. */
+    fun launchSpec(secrets: Map<String, String> = emptyMap()): LaunchSpec
+
+    fun isInstalled(tool: AiTool): Boolean
+
+    /** Instala [tool] en Ubuntu. Devuelve null si quedó lista, o el mensaje de error. No cambia [state]. */
+    suspend fun installTool(tool: AiTool): String?
 }
