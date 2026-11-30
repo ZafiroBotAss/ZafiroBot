@@ -10,11 +10,13 @@ import com.dremarc.grokbot.ui.chat.ChatScreen
 import com.dremarc.grokbot.ui.chat.ChatViewModel
 import com.dremarc.grokbot.ui.common.viewModelFactoryOf
 import com.dremarc.grokbot.ui.settings.SettingsScreen
+import com.dremarc.grokbot.ui.terminal.TerminalScreen
 import com.dremarc.grokbot.ui.settings.SettingsViewModel
 
 private object Routes {
     const val CHAT = "chat"
     const val SETTINGS = "settings"
+    const val TERMINAL = "terminal"
 }
 
 @Composable
@@ -37,6 +39,14 @@ fun AppNavHost(container: AppContainer) {
             ChatScreen(
                 viewModel = viewModel,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
+            )
+        }
+
+        composable(Routes.TERMINAL) {
+            TerminalScreen(
+                store = container.terminalSessions,
+                onBack = { navController.popBackStack() },
             )
         }
 

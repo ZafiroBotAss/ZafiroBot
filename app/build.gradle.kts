@@ -15,9 +15,16 @@ android {
     defaultConfig {
         applicationId = "com.dremarc.grokbot"
         minSdk = 26
-        targetSdk = 35
+        // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
+        // por la restricción de ejecución desde el directorio de datos (Android 10+).
+        targetSdk = 28
         versionCode = 1
         versionName = "1.0.0"
+
+        // Solo arm64-v8a: el motor Linux y el PTY de Termux se prueban solo en ese ABI.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     buildTypes {
@@ -52,6 +59,8 @@ kotlin {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
 
@@ -78,4 +87,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    implementation(libs.termux.terminal.emulator)
+    implementation(libs.termux.terminal.view)
 }

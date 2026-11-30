@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Termux terminal-emulator / terminal-view se publican solo en JitPack.
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

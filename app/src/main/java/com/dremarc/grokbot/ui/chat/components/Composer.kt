@@ -5,9 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
@@ -36,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.grokbot.domain.model.Attachment
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -65,6 +74,12 @@ fun Composer(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // Scaffold no aplica insets al bottomBar. union toma el mayor (teclado o barra de gestos) sin sumarlos.
+            .windowInsetsPadding(
+                WindowInsets.ime
+                    .union(WindowInsets.navigationBars)
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+            )
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -93,8 +108,17 @@ fun Composer(
             }
         }
 
+        OutlinedTextField(
+            value = draft,
+            onValueChange = onDraftChange,
+            placeholder = { Text("Pregunta a Z4firo…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            maxLines = 6,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
         Row(
-            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Box {
@@ -129,13 +153,11 @@ fun Composer(
                 }
             }
 
-            OutlinedTextField(
-                value = draft,
-                onValueChange = onDraftChange,
-                placeholder = { Text("Pregunta a Z4firo… (o escribe /imagine)") },
-                maxLines = 6,
-                modifier = Modifier.weight(1f),
-            )
+            IconButton(onClick = onImageClick, enabled = !isGeneratingImage) {
+                Icon(Icons.Filled.Image, contentDescription = "Generar imagen (/imagine)")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
 
             IconButton(onClick = onMicClick) {
                 Icon(
@@ -143,10 +165,6 @@ fun Composer(
                     contentDescription = if (isListening) "Detener dictado" else "Dictar por voz",
                     tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
-            }
-
-            IconButton(onClick = onImageClick, enabled = !isGeneratingImage) {
-                Icon(Icons.Filled.Image, contentDescription = "Generar imagen (/imagine)")
             }
 
             if (isStreaming) {
