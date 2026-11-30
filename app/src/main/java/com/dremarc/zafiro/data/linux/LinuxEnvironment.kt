@@ -1,0 +1,34 @@
+package com.dremarc.zafiro.data.linux
+
+import kotlinx.coroutines.flow.StateFlow
+
+/** Proceso que la pantalla de terminal debe lanzar en un PTY. */
+data class LaunchSpec(
+    val executable: String,
+    /** argv completo, incluido argv[0]. */
+    val args: List<String>,
+    /** Entradas "CLAVE=valor". */
+    val env: List<String>,
+    val cwd: String,
+)
+
+sealed interface SetupState {
+    data object NotInstalled : SetupState
+
+    /** [progress] entre 0 y 1; null si no se conoce. */
+    data class Working(val step: String, val progress: Float?) : SetupState
+
+    data object Ready : SetupState
+
+    data class Failed(val message: String) : SetupState
+}
+
+interface LinuxEnvironment {
+    val state: StateFlow<SetupState>
+
+    /** Descarga e instala lo que falte. Se puede reintentar. No lanza excepciones: publica [SetupState.Failed]. */
+    suspend fun install()
+
+    /** Shell de login dentro de Ubuntu. Válido solo en estado [SetupState.Ready]. */
+    fun launchSpec(): LaunchSpec
+}

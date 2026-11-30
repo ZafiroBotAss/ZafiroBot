@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "com.dremarc.grokbot"
+    namespace = "com.dremarc.zafiro"
     compileSdk = 35
 
     defaultConfig {
@@ -18,8 +18,8 @@ android {
         // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
         // por la restricción de ejecución desde el directorio de datos (Android 10+).
         targetSdk = 28
-        versionCode = 2
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.7.0"
 
         // Solo arm64-v8a: el motor Linux y el PTY de Termux se prueban solo en ese ABI.
         ndk {
@@ -60,6 +60,7 @@ kotlin {
 
 dependencies {
     testImplementation(libs.junit)
+    implementation(libs.androidx.work.runtime)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

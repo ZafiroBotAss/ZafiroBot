@@ -2,7 +2,7 @@
 
 [**Descargar el APK**](https://github.com/ZafiroBotAss/ZafiroBot/releases/latest/download/Z4firo.apk) · [Todas las versiones](https://github.com/ZafiroBotAss/ZafiroBot/releases)
 
-App Android nativa (Kotlin, Jetpack Compose, Material 3) de chat inspirada en Grok, impulsada por la **API oficial de Anthropic** (Messages API con streaming SSE).
+App Android nativa (Kotlin, Jetpack Compose, Material 3) de chat impulsada por la **API oficial de Anthropic** (Messages API con streaming SSE).
 
 ## Características
 
@@ -77,7 +77,7 @@ La generación de imágenes usa **Pollinations** (`https://image.pollinations.ai
 ## Arquitectura
 
 ```
-com.dremarc.grokbot
+com.dremarc.zafiro
 ├── data/     Room, EncryptedSharedPreferences, OkHttp + SSE, Pollinations, adjuntos, voz
 ├── domain/   modelos, interfaces de repositorio, ImageGenerator
 └── ui/       Compose: chat, ajustes, tema, navegación y ViewModels con StateFlow
