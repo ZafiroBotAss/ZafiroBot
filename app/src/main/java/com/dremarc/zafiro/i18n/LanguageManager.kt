@@ -21,7 +21,7 @@ data class LanguagesState(
     val error: String? = null,
 )
 
-/** Descarga paquetes de idioma desde la versión `lang` de GitHub y recuerda el elegido. */
+/** Descarga paquetes de idioma desde el release de GitHub de esta versión y recuerda el elegido. */
 class LanguageManager(
     private val context: Context,
     private val httpClient: OkHttpClient,
@@ -82,7 +82,7 @@ class LanguageManager(
     }
 
     private fun download(name: String, limit: Long): String =
-        httpClient.newCall(Request.Builder().url(BASE_URL + name).build()).execute().use { response ->
+        httpClient.newCall(Request.Builder().url("$RELEASES_URL/build-${appVersion()}/$name").build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val source = response.body?.source() ?: throw IOException(tr("Respuesta vacía"))
             if (source.request(limit + 1)) throw IOException(tr("El archivo es demasiado grande"))
@@ -95,7 +95,8 @@ class LanguageManager(
         PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
 
     private companion object {
-        const val BASE_URL = "https://github.com/ZafiroBotAss/ZafiroBot/releases/download/lang/"
+        // Los releases son inmutables: los paquetes se publican junto al APK de cada versión.
+        const val RELEASES_URL = "https://github.com/ZafiroBotAss/ZafiroBot/releases/download"
         const val INDEX = "index.json"
         const val MAX_INDEX = 20_000L
         const val MAX_PACK = 300_000L
