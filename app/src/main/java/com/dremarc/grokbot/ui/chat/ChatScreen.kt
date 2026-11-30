@@ -71,6 +71,7 @@ import java.io.File
 fun ChatScreen(
     viewModel: ChatViewModel,
     onOpenSettings: () -> Unit,
+    onOpenTerminal: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -193,6 +194,10 @@ fun ChatScreen(
                 onOpenSettings = {
                     scope.launch { drawerState.close() }
                     onOpenSettings()
+                },
+                onOpenTerminal = {
+                    scope.launch { drawerState.close() }
+                    onOpenTerminal()
                 },
             )
         },

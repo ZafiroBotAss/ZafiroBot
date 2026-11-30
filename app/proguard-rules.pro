@@ -12,3 +12,10 @@
 -keepclasseswithmembers class com.dremarc.grokbot.data.local.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Termux terminal: su AAR no trae reglas propias y JNI resuelve métodos nativos por nombre.
+-keep class com.termux.terminal.** { *; }
+-keep class com.termux.view.** { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}

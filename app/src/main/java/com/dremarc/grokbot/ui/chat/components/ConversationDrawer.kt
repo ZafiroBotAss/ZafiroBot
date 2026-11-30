@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +42,7 @@ fun ConversationDrawer(
     onRename: (Conversation) -> Unit,
     onDelete: (Conversation) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenTerminal: () -> Unit,
 ) {
     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
         Text(
@@ -79,6 +81,13 @@ fun ConversationDrawer(
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        NavigationDrawerItem(
+            label = { Text("Terminal") },
+            icon = { Icon(Icons.Filled.Terminal, contentDescription = null) },
+            selected = false,
+            onClick = onOpenTerminal,
+            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        )
         NavigationDrawerItem(
             label = { Text("Ajustes") },
             icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
