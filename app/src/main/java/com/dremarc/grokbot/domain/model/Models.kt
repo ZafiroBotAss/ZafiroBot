@@ -48,6 +48,10 @@ data class AppSettings(
     val webSearchEnabled: Boolean = false,
     /** Lectura de Gmail, Calendar y Drive mediante Claude Code. Excluye la búsqueda web. */
     val googleEnabled: Boolean = false,
+    /** Chat simple con IAs gratis (apagado por defecto). */
+    val freeAiEnabled: Boolean = false,
+    /** Clave y modelo de cada proveedor gratis. */
+    val freeAi: Map<FreeProvider, FreeProviderSettings> = emptyMap(),
     val darkTheme: Boolean = true,
 ) {
     companion object {

@@ -70,17 +70,3 @@ class ClaudeCodeAssistantRepository(
 
 private fun now(): String =
     ZonedDateTime.now().format(DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm VV", Locale("es")))
-
-/** Con API key se usa la API; sin ella, o para leer Google, Claude Code. */
-class SwitchingAssistantRepository(
-    private val api: AssistantRepository,
-    private val claudeCode: AssistantRepository,
-) : AssistantRepository {
-    override fun streamReply(
-        settings: AppSettings,
-        history: List<ChatMessage>,
-        userText: String,
-        attachments: List<Attachment>,
-    ): Flow<StreamEvent> = (if (settings.apiKey.isBlank() || settings.googleEnabled) claudeCode else api)
-        .streamReply(settings, history, userText, attachments)
-}

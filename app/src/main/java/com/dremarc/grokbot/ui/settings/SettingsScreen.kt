@@ -140,6 +140,10 @@ fun SettingsScreen(
 
             HorizontalDivider()
 
+            FreeAiSection(draft = draft, onEdit = viewModel::edit)
+
+            HorizontalDivider()
+
             SwitchRow(
                 title = "Búsqueda web activada por defecto",
                 checked = draft.webSearchEnabled,
@@ -165,7 +169,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,

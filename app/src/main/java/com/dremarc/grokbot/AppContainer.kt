@@ -2,7 +2,7 @@ package com.dremarc.grokbot
 
 import android.content.Context
 import com.dremarc.grokbot.data.claudecode.ClaudeCodeAssistantRepository
-import com.dremarc.grokbot.data.claudecode.SwitchingAssistantRepository
+import com.dremarc.grokbot.data.freeai.OpenAiCompatibleClient
 import com.dremarc.grokbot.data.imagegen.PollinationsImageGenerator
 import com.dremarc.grokbot.data.linux.LinuxEnvironment
 import com.dremarc.grokbot.data.linux.ProotLinuxEnvironment
@@ -11,6 +11,7 @@ import com.dremarc.grokbot.data.local.RoomConversationRepository
 import com.dremarc.grokbot.data.media.AndroidMediaRepository
 import com.dremarc.grokbot.data.remote.AnthropicAssistantRepository
 import com.dremarc.grokbot.data.radar.RadarController
+import com.dremarc.grokbot.data.routing.RoutingAssistantRepository
 import com.dremarc.grokbot.data.settings.EncryptedSettingsStore
 import com.dremarc.grokbot.data.update.AppUpdater
 import com.dremarc.grokbot.domain.imagegen.ImageGenerator
@@ -37,9 +38,10 @@ class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
     val assistantRepository: AssistantRepository by lazy {
-        SwitchingAssistantRepository(
-            api = AnthropicAssistantRepository(httpClient),
+        RoutingAssistantRepository(
+            anthropicApi = AnthropicAssistantRepository(httpClient),
             claudeCode = ClaudeCodeAssistantRepository(proot),
+            free = OpenAiCompatibleClient(httpClient),
         )
     }
     val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)

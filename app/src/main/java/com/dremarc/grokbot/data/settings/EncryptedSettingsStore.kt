@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.dremarc.grokbot.domain.model.AppSettings
+import com.dremarc.grokbot.domain.model.FreeProvider
+import com.dremarc.grokbot.domain.model.FreeProviderSettings
 import com.dremarc.grokbot.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,14 +24,20 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
     override val settings: StateFlow<AppSettings> = state.asStateFlow()
 
     override fun save(settings: AppSettings) {
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_API_KEY, settings.apiKey.trim())
             .putString(KEY_MODEL, settings.model.trim())
             .putString(KEY_SYSTEM_PROMPT, settings.systemPrompt)
             .putBoolean(KEY_WEB_SEARCH, settings.webSearchEnabled)
             .putBoolean(KEY_GOOGLE, settings.googleEnabled)
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
-            .apply()
+            .putBoolean(KEY_FREE_AI, settings.freeAiEnabled)
+        for (provider in FreeProvider.values()) {
+            val free = settings.freeAi[provider] ?: FreeProviderSettings()
+            editor.putString(freeKeyName(provider), free.apiKey.trim())
+                .putString(freeModelName(provider), free.model.trim())
+        }
+        editor.apply()
         state.value = settings
     }
 
@@ -41,6 +49,13 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
             ?: AppSettings.DEFAULT_SYSTEM_PROMPT,
         webSearchEnabled = prefs.getBoolean(KEY_WEB_SEARCH, false),
         googleEnabled = prefs.getBoolean(KEY_GOOGLE, false),
+        freeAiEnabled = prefs.getBoolean(KEY_FREE_AI, false),
+        freeAi = FreeProvider.values().associateWith { provider ->
+            FreeProviderSettings(
+                apiKey = prefs.getString(freeKeyName(provider), null).orEmpty(),
+                model = prefs.getString(freeModelName(provider), null).orEmpty(),
+            )
+        },
         darkTheme = prefs.getBoolean(KEY_DARK_THEME, true),
     )
 
@@ -52,6 +67,11 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         const val KEY_WEB_SEARCH = "web_search_enabled"
         const val KEY_GOOGLE = "google_connectors"
         const val KEY_DARK_THEME = "dark_theme"
+        const val KEY_FREE_AI = "free_ai_enabled"
+
+        fun freeKeyName(provider: FreeProvider): String = "free_${provider.name.lowercase()}_key"
+
+        fun freeModelName(provider: FreeProvider): String = "free_${provider.name.lowercase()}_model"
 
         /**
          * Keystore can fail on some devices (corrupted key or file). In that case the
