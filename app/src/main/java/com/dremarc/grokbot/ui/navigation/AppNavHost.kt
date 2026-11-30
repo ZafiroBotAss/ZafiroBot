@@ -9,6 +9,7 @@ import com.dremarc.grokbot.AppContainer
 import com.dremarc.grokbot.ui.chat.ChatScreen
 import com.dremarc.grokbot.ui.chat.ChatViewModel
 import com.dremarc.grokbot.ui.common.viewModelFactoryOf
+import com.dremarc.grokbot.ui.radar.RadarScreen
 import com.dremarc.grokbot.ui.settings.SettingsScreen
 import com.dremarc.grokbot.ui.terminal.TerminalScreen
 import com.dremarc.grokbot.ui.settings.SettingsViewModel
@@ -18,6 +19,7 @@ private object Routes {
     const val CHAT = "chat"
     const val SETTINGS = "settings"
     const val TERMINAL = "terminal"
+    const val RADAR = "radar"
 }
 
 @Composable
@@ -41,7 +43,12 @@ fun AppNavHost(container: AppContainer) {
                 viewModel = viewModel,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
+                onOpenRadar = { navController.navigate(Routes.RADAR) },
             )
+        }
+
+        composable(Routes.RADAR) {
+            RadarScreen(radar = container.radar, onBack = { navController.popBackStack() })
         }
 
         composable(Routes.TERMINAL) {

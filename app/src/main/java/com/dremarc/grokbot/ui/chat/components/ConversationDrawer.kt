@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.HorizontalDivider
@@ -43,6 +44,7 @@ fun ConversationDrawer(
     onDelete: (Conversation) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTerminal: () -> Unit,
+    onOpenRadar: () -> Unit,
 ) {
     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
         Text(
@@ -81,6 +83,13 @@ fun ConversationDrawer(
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        NavigationDrawerItem(
+            label = { Text("Radar") },
+            icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
+            selected = false,
+            onClick = onOpenRadar,
+            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        )
         NavigationDrawerItem(
             label = { Text("Terminal") },
             icon = { Icon(Icons.Filled.Terminal, contentDescription = null) },

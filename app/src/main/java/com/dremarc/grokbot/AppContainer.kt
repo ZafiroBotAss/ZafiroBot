@@ -10,6 +10,7 @@ import com.dremarc.grokbot.data.local.AppDatabase
 import com.dremarc.grokbot.data.local.RoomConversationRepository
 import com.dremarc.grokbot.data.media.AndroidMediaRepository
 import com.dremarc.grokbot.data.remote.AnthropicAssistantRepository
+import com.dremarc.grokbot.data.radar.RadarController
 import com.dremarc.grokbot.data.settings.EncryptedSettingsStore
 import com.dremarc.grokbot.data.update.AppUpdater
 import com.dremarc.grokbot.domain.imagegen.ImageGenerator
@@ -48,4 +49,5 @@ class AppContainer(context: Context) {
     private val proot = ProotLinuxEnvironment(context, httpClient)
     val linuxEnvironment: LinuxEnvironment = proot
     val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
+    val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot) }
 }
