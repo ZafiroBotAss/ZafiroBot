@@ -10,6 +10,7 @@ import com.dremarc.zafiro.ui.chat.ChatScreen
 import com.dremarc.zafiro.ui.chat.ChatViewModel
 import com.dremarc.zafiro.ui.common.viewModelFactoryOf
 import com.dremarc.zafiro.ui.radar.RadarScreen
+import com.dremarc.zafiro.ui.settings.BackupSection
 import com.dremarc.zafiro.ui.settings.SettingsScreen
 import com.dremarc.zafiro.ui.terminal.TerminalScreen
 import com.dremarc.zafiro.ui.settings.SettingsViewModel
@@ -65,6 +66,7 @@ fun AppNavHost(container: AppContainer) {
             SettingsScreen(
                 viewModel = viewModel,
                 updateSection = { UpdateSection(container.updater) },
+                backupSection = { BackupSection(container.backup, onRestored = viewModel::reload) },
                 onBack = { navController.popBackStack() },
             )
         }

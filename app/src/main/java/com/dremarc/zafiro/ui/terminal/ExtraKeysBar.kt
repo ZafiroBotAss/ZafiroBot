@@ -40,6 +40,8 @@ fun ExtraKeysBar(store: TerminalSessionStore, modifier: Modifier = Modifier) {
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        KeyText("PEGAR") { store.paste() }
+        KeyText("ABRIR ENLACE") { store.openLink() }
         KeyText("ESC") { store.sendKey(KeyEvent.KEYCODE_ESCAPE) }
         KeyText("TAB") { store.sendKey(KeyEvent.KEYCODE_TAB) }
         KeyText("CTRL", active = ctrl) { store.toggleCtrl() }

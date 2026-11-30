@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,10 +53,13 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     updateSection: @Composable () -> Unit = {},
+    backupSection: @Composable () -> Unit = {},
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showKey by remember { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    BackHandler(enabled = page != null) { page = null }
 
     LaunchedEffect(viewModel) {
         viewModel.uiEvents.collect { event ->
@@ -64,9 +70,9 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes") },
+                title = { Text(page?.title ?: "Ajustes") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (page == null) onBack() else page = null }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
@@ -74,96 +80,101 @@ fun SettingsScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
+        // Cada página recuerda su propio desplazamiento y empieza arriba.
+        val scroll = remember(page) { ScrollState(0) }
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Anthropic", style = MaterialTheme.typography.titleMedium)
+            when (page) {
+                null -> SettingsMenu(onOpen = { page = it })
+                SettingsPage.CLAUDE -> {
+                    Text("Anthropic", style = MaterialTheme.typography.titleMedium)
 
-            OutlinedTextField(
-                value = draft.apiKey,
-                onValueChange = { value -> viewModel.edit { it.copy(apiKey = value) } },
-                label = { Text("API key") },
-                placeholder = { Text("sk-ant-…") },
-                singleLine = true,
-                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { showKey = !showKey }) {
-                        Icon(
-                            imageVector = if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (showKey) "Ocultar" else "Mostrar",
-                        )
+                    OutlinedTextField(
+                        value = draft.apiKey,
+                        onValueChange = { value -> viewModel.edit { it.copy(apiKey = value) } },
+                        label = { Text("API key") },
+                        placeholder = { Text("sk-ant-…") },
+                        singleLine = true,
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { showKey = !showKey }) {
+                                Icon(
+                                    imageVector = if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = if (showKey) "Ocultar" else "Mostrar",
+                                )
+                            }
+                        },
+                        supportingText = {
+                            Text("Opcional. Vacía: el chat usa Claude Code de la Terminal. Si la pones, se guarda cifrada.")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    OutlinedTextField(
+                        value = draft.model,
+                        onValueChange = { value -> viewModel.edit { it.copy(model = value) } },
+                        label = { Text("ID del modelo") },
+                        singleLine = true,
+                        supportingText = { Text("Por defecto: ${AppSettings.DEFAULT_MODEL}") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    ) {
+                        MODEL_SUGGESTIONS.forEach { model ->
+                            FilterChip(
+                                selected = draft.model == model,
+                                onClick = { viewModel.edit { it.copy(model = model) } },
+                                label = { Text(model) },
+                            )
+                        }
                     }
-                },
-                supportingText = {
-                    Text("Opcional. Vacía: el chat usa Claude Code de la Terminal. Si la pones, se guarda cifrada.")
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
 
-            OutlinedTextField(
-                value = draft.model,
-                onValueChange = { value -> viewModel.edit { it.copy(model = value) } },
-                label = { Text("ID del modelo") },
-                singleLine = true,
-                supportingText = { Text("Por defecto: ${AppSettings.DEFAULT_MODEL}") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-            ) {
-                MODEL_SUGGESTIONS.forEach { model ->
-                    FilterChip(
-                        selected = draft.model == model,
-                        onClick = { viewModel.edit { it.copy(model = model) } },
-                        label = { Text(model) },
+                    OutlinedTextField(
+                        value = draft.systemPrompt,
+                        onValueChange = { value -> viewModel.edit { it.copy(systemPrompt = value) } },
+                        label = { Text("Prompt del sistema (personalidad)") },
+                        minLines = 4,
+                        maxLines = 12,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(onClick = { viewModel.restoreDefaultPrompt() }) {
+                        Text("Restaurar personalidad por defecto")
+                    }
+                }
+                SettingsPage.FREE_AI -> FreeAiSection(draft = draft, onEdit = viewModel::edit)
+                SettingsPage.APPEARANCE -> {
+                    SwitchRow(
+                        title = "Búsqueda web activada por defecto",
+                        checked = draft.webSearchEnabled,
+                        onCheckedChange = { value -> viewModel.edit { it.copy(webSearchEnabled = value) } },
+                    )
+                    SwitchRow(
+                        title = "Tema oscuro",
+                        checked = draft.darkTheme,
+                        onCheckedChange = { value -> viewModel.edit { it.copy(darkTheme = value) } },
                     )
                 }
+                SettingsPage.BACKUP -> backupSection()
+                SettingsPage.STORAGE -> StorageSection()
+                SettingsPage.ABOUT -> updateSection()
             }
 
-            OutlinedTextField(
-                value = draft.systemPrompt,
-                onValueChange = { value -> viewModel.edit { it.copy(systemPrompt = value) } },
-                label = { Text("Prompt del sistema (personalidad)") },
-                minLines = 4,
-                maxLines = 12,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(onClick = { viewModel.restoreDefaultPrompt() }) {
-                Text("Restaurar personalidad por defecto")
+            if (page?.editable == true) {
+                Button(
+                    onClick = { viewModel.save() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Guardar")
+                }
             }
-
-            HorizontalDivider()
-
-            FreeAiSection(draft = draft, onEdit = viewModel::edit)
-
-            HorizontalDivider()
-
-            SwitchRow(
-                title = "Búsqueda web activada por defecto",
-                checked = draft.webSearchEnabled,
-                onCheckedChange = { value -> viewModel.edit { it.copy(webSearchEnabled = value) } },
-            )
-            SwitchRow(
-                title = "Tema oscuro",
-                checked = draft.darkTheme,
-                onCheckedChange = { value -> viewModel.edit { it.copy(darkTheme = value) } },
-            )
-
-            Button(
-                onClick = { viewModel.save() },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Guardar")
-            }
-
-            HorizontalDivider()
-            updateSection()
         }
     }
 }

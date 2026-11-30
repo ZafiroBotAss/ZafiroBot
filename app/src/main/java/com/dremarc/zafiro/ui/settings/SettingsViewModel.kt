@@ -27,6 +27,11 @@ class SettingsViewModel(
         editing.update(transform)
     }
 
+    /** Tras restaurar una copia: evita que Guardar pise lo importado. */
+    fun reload() {
+        editing.value = settings.settings.value
+    }
+
     fun restoreDefaultPrompt() {
         editing.update { it.copy(systemPrompt = AppSettings.DEFAULT_SYSTEM_PROMPT) }
     }

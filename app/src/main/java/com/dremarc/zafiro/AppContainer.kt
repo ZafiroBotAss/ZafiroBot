@@ -1,5 +1,6 @@
 package com.dremarc.zafiro
 
+import com.dremarc.zafiro.data.backup.BackupManager
 import android.content.Context
 import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
 import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
@@ -52,4 +53,5 @@ class AppContainer(context: Context) {
     val linuxEnvironment: LinuxEnvironment = proot
     val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
     val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot) }
+    val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

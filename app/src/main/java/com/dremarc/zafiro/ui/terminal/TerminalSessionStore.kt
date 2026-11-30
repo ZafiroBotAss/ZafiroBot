@@ -1,10 +1,13 @@
 package com.dremarc.zafiro.ui.terminal
 
 import android.content.ClipData
+import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.linux.LinuxEnvironment
 import com.dremarc.zafiro.data.linux.SetupState
@@ -78,6 +81,7 @@ class TerminalSessionStore(
     /** Descarta la sesión actual (si sigue viva) y arranca otra. */
     fun restart() {
         _session.value?.finishIfRunning()
+        copiedLink = null
         _session.value = null
         ensureSession()
     }
@@ -88,6 +92,39 @@ class TerminalSessionStore(
 
     fun detach(terminalView: TerminalView) {
         if (view === terminalView) view = null
+    }
+
+    /** Último enlace que un programa copió al portapapeles (por ejemplo, con "c" en Claude Code). */
+    private var copiedLink: String? = null
+
+    fun paste() {
+        val session = _session.value ?: return
+        val clip = appContext.getSystemService(ClipboardManager::class.java)?.primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            toast("El portapapeles está vacío")
+            return
+        }
+        session.emulator?.paste(clip.getItemAt(0).coerceToText(appContext).toString())
+    }
+
+    fun openLink() {
+        val transcript = _session.value?.emulator?.screen?.transcriptTextWithFullLinesJoined.orEmpty()
+        val url = pickLink(copiedLink, transcript)
+        when {
+            url == null -> toast("No hay enlaces en la terminal")
+            isCutLoginLink(url) -> toast("El enlace se ve cortado: pulsa c y vuelve a tocar Abrir enlace")
+            else -> try {
+                appContext.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            } catch (e: ActivityNotFoundException) {
+                toast("No hay navegador para abrir el enlace")
+            }
+        }
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
     }
 
     fun toggleCtrl() {
@@ -135,6 +172,7 @@ class TerminalSessionStore(
         }
 
         override fun onCopyTextToClipboard(session: TerminalSession, text: String) {
+            asLink(text)?.let { copiedLink = it }
             appContext.getSystemService(ClipboardManager::class.java)
                 ?.setPrimaryClip(ClipData.newPlainText("terminal", text))
         }
