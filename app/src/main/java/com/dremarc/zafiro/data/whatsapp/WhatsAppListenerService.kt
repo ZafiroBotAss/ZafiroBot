@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.dremarc.zafiro.ZafiroApplication
 
 private val PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
+private const val EXTRA_IS_GROUP = "android.isGroupConversation"
 
 /** Acción de la notificación que admite texto libre: es la única vía para responder. */
 internal class ReplyAction(val action: Notification.Action, val input: RemoteInput)
@@ -46,15 +47,16 @@ class WhatsAppListenerService : NotificationListenerService() {
         if (sbn.packageName !in PACKAGES || !controller.state.value.enabled) return
         val notification = sbn.notification
         if (notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
-        val reply = replyAction(notification) ?: return
+        val reply = replyAction(notification)
 
         val extras = notification.extras
         val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
         val title = cleanTitle(
             (style?.conversationTitle ?: extras.getCharSequence(Notification.EXTRA_TITLE))?.toString().orEmpty(),
         )
-        if (title.isBlank()) return
-        val isGroup = style?.isGroupConversation == true
+        // Sin respuesta rápida solo se acepta una conversación real, no avisos de la app.
+        if (title.isBlank() || reply == null && style?.messages.isNullOrEmpty()) return
+        val isGroup = style?.isGroupConversation == true || extras.getBoolean(EXTRA_IS_GROUP)
         val messages = style?.messages.orEmpty().mapNotNull { message ->
             val text = message.text?.toString().orEmpty()
             if (text.isBlank()) return@mapNotNull null
@@ -65,9 +67,9 @@ class WhatsAppListenerService : NotificationListenerService() {
         }.ifEmpty {
             val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             if (text.isBlank()) return
-            listOf(WaMessage(title, text, notification.`when`))
+            listOf(fallbackMessage(title, text, isGroup, notification.`when`))
         }
-        controller.received(WaChat(sbn.key, title, isGroup, messages), reply)
+        controller.received(WaChat(sbn.key, title, isGroup, messages, canReply = reply != null), reply)
     }
 
     private fun replyAction(notification: Notification): ReplyAction? {

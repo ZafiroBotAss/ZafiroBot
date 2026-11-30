@@ -14,6 +14,9 @@ class WhatsAppModelsTest {
     fun cleansUnreadCounter() {
         assertEquals("Grupo POO", cleanTitle("Grupo POO (3 mensajes)"))
         assertEquals("Ana (trabajo)", cleanTitle("Ana (trabajo)"))
+        assertEquals("Ana (2 hijos)", cleanTitle("Ana (2 hijos)"))
+        assertEquals("Grupo", cleanTitle("Grupo (2 mensajes nuevos)"))
+        assertEquals("Grupo", cleanTitle("Grupo (1 new message)"))
     }
 
     @Test
@@ -57,6 +60,28 @@ class WhatsAppModelsTest {
     fun dropsChatsWhoseNotificationEnded() {
         val chats = listOf(chat("a", WaMessage("x", "1", 1)), chat("b", WaMessage("y", "2", 2)))
         assertEquals(listOf("b"), retainChats(chats, setOf("b")).map { it.id })
+    }
+
+    @Test
+    fun readsGroupAuthorWithoutMessagingStyle() {
+        assertEquals(WaMessage("Ana", "hola: a todos", 1), fallbackMessage("Grupo", "Ana: hola: a todos", true, 1))
+        assertEquals(WaMessage("Leo", "Nota: ven", 1), fallbackMessage("Leo", "Nota: ven", false, 1))
+        assertEquals(WaMessage("Grupo", "sin autor", 1), fallbackMessage("Grupo", "sin autor", true, 1))
+    }
+
+    @Test
+    fun requestsStayUnderTheCapAndKeepEveryChat() {
+        val long = "x".repeat(2_000)
+        val chats = (1..MAX_CHATS).map { id ->
+            chat("c$id", *(1..MAX_MESSAGES).map { WaMessage("p", "$it $long", it.toLong()) }.toTypedArray())
+        }
+        val request = summaryRequest(chats)
+        assertTrue(request.length < MAX_REQUEST + MAX_CHATS * 40)
+        chats.forEach { assertTrue("Chat: ${it.title}\np: $MAX_MESSAGES " in request) }
+        // Con espacio de sobra para varios, se conservan los más recientes en orden.
+        val one = transcript(chats[0])
+        assertTrue(one.indexOf("p: ${MAX_MESSAGES - 1} ") < one.indexOf("p: $MAX_MESSAGES "))
+        assertTrue("p: 1 " !in one)
     }
 
     @Test

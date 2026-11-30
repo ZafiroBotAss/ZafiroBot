@@ -243,11 +243,14 @@
  "Borrar la lista": "Effacer la liste",
  "¿Enviar a {0}?": "Envoyer à {0} ?",
  "No se pudo enviar: abre el chat en WhatsApp.": "Envoi impossible : ouvrez la discussion dans WhatsApp.",
- "Respuesta enviada a {0}. Compruébalo en WhatsApp.": "Réponse envoyée à {0}. Vérifiez dans WhatsApp.",
  "Claude no devolvió texto.": "Claude n'a renvoyé aucun texte.",
  "No se pudo consultar a Claude: {0}": "Impossible d'interroger Claude : {0}",
  "WhatsApp: lee y resume los mensajes de las notificaciones": "WhatsApp : lit et résume les messages des notifications",
  "Redacta respuestas con Claude; solo se envían si las confirmas": "Rédige des réponses avec Claude ; envoyées seulement si vous confirmez",
  "WhatsApp: no se pierden mensajes repetidos y los chats ya leídos salen de la lista": "WhatsApp : les messages répétés ne sont plus perdus et les discussions lues quittent la liste",
- "Idiomas: la descarga ya no deja la lista vacía": "Langues : le téléchargement ne laisse plus la liste vide"
+ "Idiomas: la descarga ya no deja la lista vacía": "Langues : le téléchargement ne laisse plus la liste vide",
+ "Sin respuesta rápida: responde en WhatsApp.": "Pas de réponse rapide : répondez dans WhatsApp.",
+ "Respuesta pasada a WhatsApp para {0}. Confirma allí que salió.": "Réponse transmise à WhatsApp pour {0}. Vérifiez là-bas qu'elle est partie.",
+ "WhatsApp: mejor autor en grupos, resumen con tope y chats sin respuesta rápida visibles": "WhatsApp : auteur correct dans les groupes, résumé limité et discussions sans réponse rapide visibles",
+ "El aviso de envío pide confirmar en WhatsApp": "L'avis d'envoi demande de vérifier dans WhatsApp"
 }

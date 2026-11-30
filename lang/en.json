@@ -243,11 +243,14 @@
  "Borrar la lista": "Clear the list",
  "¿Enviar a {0}?": "Send to {0}?",
  "No se pudo enviar: abre el chat en WhatsApp.": "Couldn't send: open the chat in WhatsApp.",
- "Respuesta enviada a {0}. Compruébalo en WhatsApp.": "Reply sent to {0}. Check it in WhatsApp.",
  "Claude no devolvió texto.": "Claude returned no text.",
  "No se pudo consultar a Claude: {0}": "Couldn't ask Claude: {0}",
  "WhatsApp: lee y resume los mensajes de las notificaciones": "WhatsApp: reads and summarizes messages from notifications",
  "Redacta respuestas con Claude; solo se envían si las confirmas": "Drafts replies with Claude; they are sent only if you confirm",
  "WhatsApp: no se pierden mensajes repetidos y los chats ya leídos salen de la lista": "WhatsApp: repeated messages are no longer lost and read chats leave the list",
- "Idiomas: la descarga ya no deja la lista vacía": "Languages: downloading no longer leaves the list empty"
+ "Idiomas: la descarga ya no deja la lista vacía": "Languages: downloading no longer leaves the list empty",
+ "Sin respuesta rápida: responde en WhatsApp.": "No quick reply: answer in WhatsApp.",
+ "Respuesta pasada a WhatsApp para {0}. Confirma allí que salió.": "Reply handed to WhatsApp for {0}. Check there that it was sent.",
+ "WhatsApp: mejor autor en grupos, resumen con tope y chats sin respuesta rápida visibles": "WhatsApp: better group authors, capped summary and chats without quick reply now visible",
+ "El aviso de envío pide confirmar en WhatsApp": "The send notice asks you to confirm in WhatsApp"
 }

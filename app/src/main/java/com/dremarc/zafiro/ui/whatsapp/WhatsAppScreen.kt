@@ -148,6 +148,12 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             if (drafting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (!chat.canReply) {
+                                Text(
+                                    tr("Sin respuesta rápida: responde en WhatsApp."),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
                             Row {
                                 TextButton(
                                     onClick = { whatsApp.draft(chat.id) },
@@ -155,7 +161,7 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
                                 ) { Text(tr("Redactar con Claude")) }
                                 TextButton(
                                     onClick = { confirming = chat to draft.trim() },
-                                    enabled = !drafting && draft.isNotBlank(),
+                                    enabled = chat.canReply && !drafting && draft.isNotBlank(),
                                 ) { Text(tr("Enviar…")) }
                             }
                         }

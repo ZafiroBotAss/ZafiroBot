@@ -71,9 +71,9 @@ class WhatsAppController(
         if (_state.value.enabled) reload?.invoke()
     }
 
-    internal fun received(chat: WaChat, reply: ReplyAction) {
+    internal fun received(chat: WaChat, reply: ReplyAction?) {
         if (!_state.value.enabled) return
-        replies[chat.id] = reply
+        if (reply == null) replies.remove(chat.id) else replies[chat.id] = reply
         _state.update { it.copy(chats = mergeChat(it.chats, chat)) }
     }
 
@@ -151,7 +151,7 @@ class WhatsAppController(
                 state.copy(
                     chats = appendOwn(state.chats, id, body, System.currentTimeMillis()),
                     drafts = state.drafts - id,
-                    message = tr("Respuesta enviada a {0}. Compruébalo en WhatsApp.", chat.title),
+                    message = tr("Respuesta pasada a WhatsApp para {0}. Confirma allí que salió.", chat.title),
                 )
             }
         }
