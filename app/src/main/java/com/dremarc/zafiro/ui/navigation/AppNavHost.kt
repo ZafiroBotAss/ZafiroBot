@@ -16,12 +16,14 @@ import com.dremarc.zafiro.ui.settings.SettingsScreen
 import com.dremarc.zafiro.ui.terminal.TerminalScreen
 import com.dremarc.zafiro.ui.settings.SettingsViewModel
 import com.dremarc.zafiro.ui.update.UpdateSection
+import com.dremarc.zafiro.ui.whatsapp.WhatsAppScreen
 
 private object Routes {
     const val CHAT = "chat"
     const val SETTINGS = "settings"
     const val TERMINAL = "terminal"
     const val RADAR = "radar"
+    const val WHATSAPP = "whatsapp"
 }
 
 @Composable
@@ -46,11 +48,16 @@ fun AppNavHost(container: AppContainer) {
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
                 onOpenRadar = { navController.navigate(Routes.RADAR) },
+                onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
             )
         }
 
         composable(Routes.RADAR) {
             RadarScreen(radar = container.radar, onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.WHATSAPP) {
+            WhatsAppScreen(whatsApp = container.whatsApp, onBack = { navController.popBackStack() })
         }
 
         composable(Routes.TERMINAL) {

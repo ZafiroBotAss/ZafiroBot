@@ -1,0 +1,69 @@
+package com.dremarc.zafiro.data.whatsapp
+
+import android.app.Notification
+import android.app.RemoteInput
+import android.content.ComponentName
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import com.dremarc.zafiro.ZafiroApplication
+
+private val PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
+
+/** Acción de la notificación que admite texto libre: es la única vía para responder. */
+internal class ReplyAction(val action: Notification.Action, val input: RemoteInput)
+
+/** Recibe las notificaciones del teléfono y descarta todo lo que no sea de WhatsApp. */
+class WhatsAppListenerService : NotificationListenerService() {
+
+    private val controller get() = (application as ZafiroApplication).container.whatsApp
+
+    override fun onListenerConnected() {
+        controller.connected { runCatching { activeNotifications?.forEach(::read) } }
+    }
+
+    override fun onListenerDisconnected() {
+        controller.connected(null)
+        if (controller.state.value.enabled) {
+            requestRebind(ComponentName(this, WhatsAppListenerService::class.java))
+        }
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = read(sbn)
+
+    private fun read(sbn: StatusBarNotification) {
+        if (sbn.packageName !in PACKAGES || !controller.state.value.enabled) return
+        val notification = sbn.notification
+        if (notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
+        val reply = replyAction(notification) ?: return
+
+        val extras = notification.extras
+        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        val title = cleanTitle(
+            (style?.conversationTitle ?: extras.getCharSequence(Notification.EXTRA_TITLE))?.toString().orEmpty(),
+        )
+        if (title.isBlank()) return
+        val isGroup = style?.isGroupConversation == true
+        val messages = style?.messages.orEmpty().mapNotNull { message ->
+            val text = message.text?.toString().orEmpty()
+            if (text.isBlank()) return@mapNotNull null
+            val person = message.person
+            // El autor propio llega sin persona o con la misma identidad que el estilo.
+            val own = person == null || person.name == style?.user?.name
+            WaMessage(if (own) null else person?.name?.toString() ?: title, text, message.timestamp)
+        }.ifEmpty {
+            val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            if (text.isBlank()) return
+            listOf(WaMessage(title, text, notification.`when`))
+        }
+        controller.received(WaChat(sbn.key, title, isGroup, messages), reply)
+    }
+
+    private fun replyAction(notification: Notification): ReplyAction? {
+        val actions = notification.actions.orEmpty().toList() +
+            Notification.WearableExtender(notification).actions
+        return actions.firstNotNullOfOrNull { action ->
+            action.remoteInputs?.firstOrNull { it.allowFreeFormInput }?.let { ReplyAction(action, it) }
+        }
+    }
+}

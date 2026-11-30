@@ -16,6 +16,7 @@ import com.dremarc.zafiro.data.radar.RadarController
 import com.dremarc.zafiro.data.routing.RoutingAssistantRepository
 import com.dremarc.zafiro.data.settings.EncryptedSettingsStore
 import com.dremarc.zafiro.data.update.AppUpdater
+import com.dremarc.zafiro.data.whatsapp.WhatsAppController
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.repository.ConversationRepository
@@ -56,5 +57,6 @@ class AppContainer(context: Context) {
     val linuxEnvironment: LinuxEnvironment = proot
     val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
     val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot) }
+    val whatsApp = WhatsAppController(context.applicationContext) { ClaudeCodeAssistantRepository(proot) }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

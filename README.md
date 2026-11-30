@@ -10,6 +10,7 @@ Asistente personal para Android (Kotlin, Jetpack Compose, Material 3). Usa **Cla
 - **Chat** con Claude, con historial, adjuntos (imagen, PDF, texto), búsqueda web, dictado y lectura en voz alta.
 - **Mi Google**: lectura de Gmail, Calendar y Drive con los conectores de tu cuenta de Claude. Solo lectura.
 - **Radar**: resumen del día (clima, dólar, feriados), pendientes, recordatorios y aviso diario.
+- **WhatsApp** (opcional): lee los mensajes de las notificaciones, los resume y redacta respuestas con Claude. No se guardan en el teléfono ni van a IA gratis; nada se envía sin tu confirmación.
 - **IA gratis** (opcional): Groq, Gemini, NVIDIA y OpenRouter para chat simple, con tus claves. Los datos de Google nunca se envían a estos servicios.
 - Imágenes con `/imagine <descripción>`, mediante **Pollinations** (servicio independiente de Anthropic).
 - Copia de seguridad en JSON (sin claves), idiomas descargables (inglés, portugués, francés) y actualizador interno.

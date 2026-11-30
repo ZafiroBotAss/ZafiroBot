@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
@@ -46,6 +47,7 @@ fun ConversationDrawer(
     onOpenSettings: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenRadar: () -> Unit,
+    onOpenWhatsApp: () -> Unit,
 ) {
     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
         Text(
@@ -89,6 +91,13 @@ fun ConversationDrawer(
             icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
             selected = false,
             onClick = onOpenRadar,
+            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        )
+        NavigationDrawerItem(
+            label = { Text("WhatsApp") },
+            icon = { Icon(Icons.Filled.Forum, contentDescription = null) },
+            selected = false,
+            onClick = onOpenWhatsApp,
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
         )
         NavigationDrawerItem(

@@ -74,6 +74,7 @@ fun ChatScreen(
     onOpenSettings: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenRadar: () -> Unit,
+    onOpenWhatsApp: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -204,6 +205,10 @@ fun ChatScreen(
                 onOpenRadar = {
                     scope.launch { drawerState.close() }
                     onOpenRadar()
+                },
+                onOpenWhatsApp = {
+                    scope.launch { drawerState.close() }
+                    onOpenWhatsApp()
                 },
             )
         },
