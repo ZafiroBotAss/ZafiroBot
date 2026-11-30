@@ -8,12 +8,13 @@ internal class LinuxLayout(val baseDir: File) {
     val proot = File(runtimeDir, "proot")
     val loader = File(runtimeDir, "loader")
     val rootfs = File(baseDir, "rootfs")
+    /** Dentro del rootfs: los enlaces de link2symlink deben resolverse desde Ubuntu. */
+    val l2sDir = File(rootfs, ".l2s")
     val rootfsPartial = File(baseDir, "rootfs.partial")
     val stateDir = File(baseDir, "state")
     /** Directorio de PRoot para ficheros temporales (sustituye al /data/data/com.termux de su build). */
     val tmpDir = File(baseDir, "tmp")
     /** Metadatos de --link2symlink, fuera del rootfs. */
-    val l2sDir = File(baseDir, "l2s")
 }
 
 /**

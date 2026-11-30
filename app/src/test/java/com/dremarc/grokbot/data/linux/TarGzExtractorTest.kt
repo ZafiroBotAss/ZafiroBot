@@ -40,7 +40,8 @@ class TarGzExtractorTest {
         assertEquals(1, stats.hardlinks)
         assertEquals("hello", File(root, "usr/bin/tool").readText())
         assertTrue(File(root, "usr/bin/tool").canExecute())
-        assertTrue(Files.isSameFile(File(root, "usr/bin/tool").toPath(), File(root, "usr/bin/tool2").toPath()))
+        assertEquals("tool", Files.readSymbolicLink(File(root, "usr/bin/tool2").toPath()).toString())
+        assertEquals("hello", File(root, "usr/bin/tool2").readText())
         assertEquals("usr/bin", Files.readSymbolicLink(File(root, "bin").toPath()).toString())
         assertEquals("/etc/os-release", Files.readSymbolicLink(File(root, "usr/abs").toPath()).toString())
     }

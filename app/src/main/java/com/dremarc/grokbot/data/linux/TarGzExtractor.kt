@@ -171,7 +171,8 @@ internal class TarGzExtractor(private val root: File) {
         }
         val target = resolveSafe(rel)
         Files.deleteIfExists(target)
-        Files.createLink(target, source)
+        // Android (SELinux) no deja crear enlaces duros a las apps: se usa un symlink relativo.
+        Files.createSymbolicLink(target, target.parent.relativize(source))
     }
 
     /** Devuelve la ruta bajo root. Falla si algún ancestro ya es un enlace simbólico. */

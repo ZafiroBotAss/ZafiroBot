@@ -85,9 +85,12 @@ private fun TerminalContent(store: TerminalSessionStore) {
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 factory = { context ->
                     TerminalView(context, null).apply {
+                        isFocusable = true
+                        isFocusableInTouchMode = true
                         setTextSize((TERMINAL_TEXT_SP * context.resources.displayMetrics.scaledDensity).toInt())
                         setTerminalViewClient(TerminalInputClient(this, store))
                         store.attach(this)
+                        requestFocus()
                     }
                 },
                 update = { view -> if (view.currentSession !== current) view.attachSession(current) },

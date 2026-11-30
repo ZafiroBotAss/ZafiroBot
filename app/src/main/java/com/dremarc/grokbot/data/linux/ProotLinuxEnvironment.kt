@@ -88,7 +88,11 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     }
 
     private fun isReadyOnDisk(): Boolean =
-        STEPS.all { isDone(it) } && layout.proot.isFile && layout.rootfs.isDirectory
+        STEPS.all { isDone(it) } && isRuntimeCurrent() && layout.proot.isFile && layout.rootfs.isDirectory
+
+    private fun runtimeSignature() = LinuxSources.RUNTIME_FILES.joinToString(",") { it.sha256 }
+
+    private fun isRuntimeCurrent() = isDone("runtime") && marker("runtime").readText() == runtimeSignature()
 
     private fun report(step: String, progress: Float?) {
         _state.value = SetupState.Working(step, progress)
@@ -98,11 +102,10 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
 
     /** Copia proot, loader y bibliotecas desde assets y comprueba su SHA-256. */
     private fun prepareRuntime() {
-        if (isDone("runtime") && LinuxSources.RUNTIME_FILES.all { File(layout.runtimeDir, it.name).isFile }) return
+        if (isRuntimeCurrent() && LinuxSources.RUNTIME_FILES.all { File(layout.runtimeDir, it.name).isFile }) return
         report("Preparando PRoot", null)
         layout.runtimeDir.mkdirs()
         layout.tmpDir.mkdirs()
-        layout.l2sDir.mkdirs()
         for (file in LinuxSources.RUNTIME_FILES) {
             val dest = File(layout.runtimeDir, file.name)
             if (!dest.isFile || sha256Hex(dest) != file.sha256) {
@@ -125,6 +128,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
             dest.setExecutable(file.executable, false)
         }
         markDone("runtime")
+        marker("runtime").writeText(runtimeSignature())
     }
 
     /** Descarga Ubuntu base, verifica SHA-256 y extrae en rootfs.partial antes de activarlo. */
@@ -204,6 +208,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     private fun prepareGuestConfig() {
         if (isDone("config")) return
         report("Configurando red y directorios", null)
+        layout.l2sDir.mkdirs()
         val etc = File(layout.rootfs, "etc")
         etc.mkdirs()
         replaceRegularFile(File(etc, "resolv.conf"), LinuxSources.RESOLV_CONF)
@@ -222,7 +227,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         if (isDone("packages")) return
         runInGuest(
             label = "Instalando curl y certificados en Ubuntu",
-            script = "export DEBIAN_FRONTEND=noninteractive && apt-get update && " +
+            script = "export DEBIAN_FRONTEND=noninteractive && dpkg --configure -a && apt-get update && " +
                 "apt-get install -y --no-install-recommends curl ca-certificates",
             timeoutMinutes = GUEST_TIMEOUT_MIN,
             errorPrefix = "No se pudo instalar curl y certificados en Ubuntu",

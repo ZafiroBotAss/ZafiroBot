@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.grokbot.ui.navigation.AppNavHost
 import com.dremarc.grokbot.ui.theme.GrokBotTheme
+import com.dremarc.grokbot.ui.update.UpdateDialog
 
 class MainActivity : ComponentActivity() {
 
@@ -17,11 +18,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as GrokBotApplication).container
 
+        if (savedInstanceState == null) container.updater.check(silent = true)
+
         setContent {
             val settings by container.settingsRepository.settings.collectAsStateWithLifecycle()
             GrokBotTheme(darkTheme = settings.darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavHost(container = container)
+                    UpdateDialog(container.updater)
                 }
             }
         }

@@ -4,6 +4,8 @@
 
     <!-- Network access for the Anthropic API and Pollinations image generation. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Instalar actualizaciones descargadas desde GitHub Releases. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Camera capture (ACTION_IMAGE_CAPTURE) for image attachments. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Speech-to-text input via SpeechRecognizer (requested at runtime). -->

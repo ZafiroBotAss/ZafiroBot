@@ -5,10 +5,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import com.dremarc.grokbot.data.linux.LinuxEnvironment
 import com.dremarc.grokbot.data.linux.SetupState
+import com.termux.terminal.KeyHandler
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
@@ -48,7 +48,14 @@ class TerminalSessionStore(
     private var view: TerminalView? = null
 
     fun install() {
-        scope.launch { linux.install() }
+        scope.launch {
+            startKeepAlive()
+            try {
+                linux.install()
+            } finally {
+                if (_session.value == null || _finished.value) stopKeepAlive()
+            }
+        }
     }
 
     /** Crea la sesión si Linux está listo y no hay una viva. Es idempotente. */
@@ -65,7 +72,7 @@ class TerminalSessionStore(
             TRANSCRIPT_ROWS,
             sessionClient,
         )
-        ContextCompat.startForegroundService(appContext, Intent(appContext, TerminalKeepAliveService::class.java))
+        startKeepAlive()
     }
 
     /** Descarta la sesión actual (si sigue viva) y arranca otra. */
@@ -89,7 +96,7 @@ class TerminalSessionStore(
 
     /** ESC, TAB o flechas. Usa la vista para respetar el modo de cursor del emulador. */
     fun sendKey(keyCode: Int) {
-        val mods = if (ctrlActive.value) KeyEvent.META_CTRL_ON else 0
+        val mods = if (ctrlActive.value) KeyHandler.KEYMOD_CTRL else 0
         ctrlActive.value = false
         liveView()?.handleKeyCode(keyCode, mods)
     }
@@ -102,8 +109,15 @@ class TerminalSessionStore(
     // handleKeyCode() y inputCodePoint() necesitan sesión y emulador ya creados.
     private fun liveView(): TerminalView? = view?.takeIf { it.currentSession?.emulator != null }
 
+    private fun startKeepAlive() {
+        ContextCompat.startForegroundService(appContext, Intent(appContext, TerminalKeepAliveService::class.java))
+    }
+
+    // La parada va como orden al servicio: así startForeground() siempre ocurre antes.
     private fun stopKeepAlive() {
-        appContext.stopService(Intent(appContext, TerminalKeepAliveService::class.java))
+        val stop = Intent(appContext, TerminalKeepAliveService::class.java)
+            .setAction(TerminalKeepAliveService.ACTION_STOP)
+        ContextCompat.startForegroundService(appContext, stop)
     }
 
     private val sessionClient = object : TerminalSessionClient {
@@ -127,8 +141,8 @@ class TerminalSessionStore(
 
         override fun onPasteTextFromClipboard(session: TerminalSession) {
             val clip = appContext.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return
-            val bytes = clip.getItemAt(0).coerceToText(appContext).toString().toByteArray(Charsets.UTF_8)
-            session.write(bytes, 0, bytes.size)
+            // paste() filtra caracteres de control y respeta bracketed paste.
+            session.emulator?.paste(clip.getItemAt(0).coerceToText(appContext).toString())
         }
 
         override fun onBell(session: TerminalSession) = Unit

@@ -33,11 +33,13 @@ class TerminalKeepAliveService : Service() {
             .build()
 
         startForeground(NOTIFICATION_ID, notification)
+        if (intent?.action == ACTION_STOP) stopSelf()
         return START_NOT_STICKY
     }
 
-    private companion object {
-        const val CHANNEL_ID = "terminal"
-        const val NOTIFICATION_ID = 1
+    companion object {
+        const val ACTION_STOP = "stop"
+        private const val CHANNEL_ID = "terminal"
+        private const val NOTIFICATION_ID = 1
     }
 }

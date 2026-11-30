@@ -49,6 +49,7 @@ private val MODEL_SUGGESTIONS = listOf("claude-sonnet-5-5", "claude-haiku-5-5")
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    updateSection: @Composable () -> Unit = {},
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -156,6 +157,9 @@ fun SettingsScreen(
             ) {
                 Text("Guardar")
             }
+
+            HorizontalDivider()
+            updateSection()
         }
     }
 }
