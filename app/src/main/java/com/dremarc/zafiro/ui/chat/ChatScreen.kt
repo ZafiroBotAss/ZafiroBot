@@ -48,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -72,6 +71,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.dremarc.zafiro.ui.chat.components.ModelSheet
+import com.dremarc.zafiro.ui.chat.components.ModelTitle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +83,9 @@ fun ChatScreen(
     onOpenTerminal: () -> Unit,
     onOpenRadar: () -> Unit,
     onOpenWhatsApp: () -> Unit,
+    onOpenUsage: () -> Unit,
+    onOpenExtensions: () -> Unit = {},
+    hasExtensions: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -99,6 +104,10 @@ fun ChatScreen(
     var pendingSavePath by remember { mutableStateOf<String?>(null) }
     var renameTarget by remember { mutableStateOf<Conversation?>(null) }
     var deleteTarget by remember { mutableStateOf<Conversation?>(null) }
+    var choosingModel by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasExtensions, state.settings.extensionsEnabled) {
+        if (!hasExtensions && state.settings.extensionsEnabled) viewModel.setExtensions(false)
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -216,6 +225,14 @@ fun ChatScreen(
                     scope.launch { drawerState.close() }
                     onOpenWhatsApp()
                 },
+                onOpenUsage = {
+                    scope.launch { drawerState.close() }
+                    onOpenUsage()
+                },
+                onOpenExtensions = {
+                    scope.launch { drawerState.close() }
+                    onOpenExtensions()
+                },
             )
         },
     ) {
@@ -223,11 +240,9 @@ fun ChatScreen(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
-                            text = state.activeTitle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        ModelTitle(state.activeTitle, state.settings, state.messages, state.attachments) {
+                            choosingModel = true
+                        }
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
@@ -266,6 +281,11 @@ fun ChatScreen(
                     onImageClick = { viewModel.onImageButton() },
                     onSend = { viewModel.send() },
                     onStop = { viewModel.stopGeneration() },
+                    extensionsEnabled = state.settings.extensionsEnabled,
+                    onToggleExtensions = { enable ->
+                        // Sin nada configurado se abre la pantalla para añadirlo.
+                        if (enable && !hasExtensions) onOpenExtensions() else viewModel.setExtensions(enable)
+                    },
                 )
             },
         ) { padding ->
@@ -313,6 +333,7 @@ fun ChatScreen(
                             UserMessage(text = message.text, attachments = message.attachments)
                         } else {
                             AssistantMessage(
+                                usage = state.usage[message.id],
                                 text = message.text,
                                 sources = message.sources,
                                 imagePath = message.imagePath,
@@ -330,6 +351,21 @@ fun ChatScreen(
                 }
             }
         }
+    }
+
+    if (choosingModel) {
+        ModelSheet(
+            settings = state.settings,
+            onSelect = { engine, model ->
+                viewModel.selectEngine(engine, model)
+                choosingModel = false
+            },
+            onOpenUsage = {
+                choosingModel = false
+                onOpenUsage()
+            },
+            onDismiss = { choosingModel = false },
+        )
     }
 
     renameTarget?.let { target ->

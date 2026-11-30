@@ -34,6 +34,8 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .putBoolean(KEY_FREE_AI, settings.freeAiEnabled)
             .putBoolean(KEY_TERMINAL_KEYS, settings.terminalKeys)
+            .putString(KEY_ENGINE, settings.engine)
+            .putBoolean(KEY_EXTENSIONS, settings.extensionsEnabled)
         for (provider in FreeProvider.values()) {
             val free = settings.freeAi[provider] ?: FreeProviderSettings()
             editor.putString(freeKeyName(provider), free.apiKey.trim())
@@ -60,6 +62,8 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         },
         darkTheme = prefs.getBoolean(KEY_DARK_THEME, true),
         terminalKeys = prefs.getBoolean(KEY_TERMINAL_KEYS, false),
+        engine = prefs.getString(KEY_ENGINE, null).orEmpty(),
+        extensionsEnabled = prefs.getBoolean(KEY_EXTENSIONS, false),
     )
 
     private companion object {
@@ -74,6 +78,8 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         const val KEY_DARK_THEME = "dark_theme"
         const val KEY_FREE_AI = "free_ai_enabled"
         const val KEY_TERMINAL_KEYS = "terminal_keys"
+        const val KEY_ENGINE = "chat_engine"
+        const val KEY_EXTENSIONS = "extensions_enabled"
 
         fun freeKeyName(provider: FreeProvider): String = "free_${provider.name.lowercase()}_key"
 

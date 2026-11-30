@@ -54,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Extension
 
 @Composable
 fun Composer(
@@ -75,6 +76,8 @@ fun Composer(
     onImageClick: () -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    extensionsEnabled: Boolean = false,
+    onToggleExtensions: (Boolean) -> Unit = {},
 ) {
     var attachMenuOpen by remember { mutableStateOf(false) }
     val canSend = draft.isNotBlank() || attachments.isNotEmpty()
@@ -110,6 +113,14 @@ fun Composer(
                 label = { Text(tr("Mi Google")) },
                 leadingIcon = {
                     Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+            )
+            FilterChip(
+                selected = extensionsEnabled,
+                onClick = { onToggleExtensions(!extensionsEnabled) },
+                label = { Text(tr("Extensiones")) },
+                leadingIcon = {
+                    Icon(Icons.Filled.Extension, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
             )
             attachments.forEachIndexed { index, attachment ->

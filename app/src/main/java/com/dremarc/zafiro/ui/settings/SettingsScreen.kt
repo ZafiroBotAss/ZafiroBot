@@ -45,8 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.ui.common.UiEvent
+import com.dremarc.zafiro.domain.model.ClaudeModel
 
-private val MODEL_SUGGESTIONS = listOf("claude-sonnet-5-5", "claude-haiku-5-5")
+private val MODEL_SUGGESTIONS = ClaudeModel.values().map { it.id }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

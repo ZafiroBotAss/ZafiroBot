@@ -21,6 +21,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import com.dremarc.zafiro.domain.model.TokenUsage
 
 /** Un proveedor gratis que responde con texto en streaming. */
 interface FreeProviderStream {
@@ -41,6 +42,7 @@ class OpenAiCompatibleClient(
     private val client: OkHttpClient,
 ) : FreeProviderStream {
 
+    @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
     override fun stream(
         provider: FreeProvider,
         settings: AppSettings,
@@ -51,26 +53,40 @@ class OpenAiCompatibleClient(
         val providerSettings = settings.freeSettingsFor(provider)
         if (providerSettings.apiKey.isBlank()) throw ChatException(AppError.MissingApiKey)
 
-        val body = OpenAiRequestBuilder.build(
-            model = providerSettings.model,
-            systemPrompt = settings.systemPrompt,
-            history = history,
-            userText = userText,
-            attachments = attachments,
+        fun call(includeUsage: Boolean) = client.newCall(
+            Request.Builder()
+                .url(provider.baseUrl + "/chat/completions")
+                .header("Authorization", "Bearer ${providerSettings.apiKey.trim()}")
+                .header("accept", "text/event-stream")
+                .post(
+                    OpenAiRequestBuilder.build(
+                        model = providerSettings.model,
+                        systemPrompt = settings.systemPrompt,
+                        history = history,
+                        userText = userText,
+                        attachments = attachments,
+                        includeUsage = includeUsage,
+                    ).toString().toRequestBody(JSON_MEDIA_TYPE),
+                )
+                .build(),
         )
-        val request = Request.Builder()
-            .url(provider.baseUrl + "/chat/completions")
-            .header("Authorization", "Bearer ${providerSettings.apiKey.trim()}")
-            .header("accept", "text/event-stream")
-            .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
-            .build()
 
-        val call = client.newCall(request)
+        var active = call(includeUsage = true)
         // Si el colector se cancela (botón Parar), se aborta la llamada HTTP.
-        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        val cancelHandle = currentCoroutineContext()[Job]
+            ?.invokeOnCompletion(onCancelling = true) { active.cancel() }
         try {
             val response = try {
-                call.execute()
+                val first = active.execute()
+                // Algún proveedor puede rechazar stream_options: se repite sin pedir el consumo.
+                if (first.code != 400) {
+                    first
+                } else {
+                    first.close()
+                    active = call(includeUsage = false)
+                    currentCoroutineContext().ensureActive()
+                    active.execute()
+                }
             } catch (e: IOException) {
                 currentCoroutineContext().ensureActive()
                 throw ChatException(AppError.Network)
@@ -80,17 +96,28 @@ class OpenAiCompatibleClient(
                 val source = resp.body?.source()
                     ?: throw ChatException(AppError.Unknown("respuesta vacía"))
                 val sse = SseEventParser()
+                var usage: Triple<Long, Long, Long>? = null
                 try {
                     var done = false
                     while (!done) {
                         val line = source.readUtf8Line()
                         val payload = if (line == null) sse.finish() else sse.feed(line)
-                        if (payload != null) done = onPayload(payload)
+                        if (payload != null) {
+                            parseOpenAiUsage(payload)?.let { usage = it }
+                            done = onPayload(payload)
+                        }
                         if (line == null) break
                     }
                 } catch (e: IOException) {
                     currentCoroutineContext().ensureActive()
                     throw ChatException(AppError.Network)
+                }
+                usage?.let { (input, output, cached) ->
+                    emit(
+                        StreamEvent.Usage(
+                            TokenUsage(provider.label, providerSettings.model, input, output, cacheRead = cached),
+                        ),
+                    )
                 }
             }
         } finally {

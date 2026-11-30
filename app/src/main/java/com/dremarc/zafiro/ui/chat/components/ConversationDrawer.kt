@@ -44,6 +44,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.DataUsage
+import androidx.compose.material.icons.filled.Extension
 
 @Composable
 fun ConversationDrawer(
@@ -57,6 +59,8 @@ fun ConversationDrawer(
     onOpenTerminal: () -> Unit,
     onOpenRadar: () -> Unit,
     onOpenWhatsApp: () -> Unit,
+    onOpenUsage: () -> Unit,
+    onOpenExtensions: () -> Unit,
 ) {
     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
         Row(
@@ -110,6 +114,20 @@ fun ConversationDrawer(
             icon = { Icon(Icons.Filled.Forum, contentDescription = null) },
             selected = false,
             onClick = onOpenWhatsApp,
+            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        )
+        NavigationDrawerItem(
+            label = { Text(tr("Uso")) },
+            icon = { Icon(Icons.Filled.DataUsage, contentDescription = null) },
+            selected = false,
+            onClick = onOpenUsage,
+            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        )
+        NavigationDrawerItem(
+            label = { Text(tr("Extensiones")) },
+            icon = { Icon(Icons.Filled.Extension, contentDescription = null) },
+            selected = false,
+            onClick = onOpenExtensions,
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
         )
         NavigationDrawerItem(

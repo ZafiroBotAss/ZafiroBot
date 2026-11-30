@@ -37,6 +37,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import com.dremarc.zafiro.data.usage.UsageLog
+import com.dremarc.zafiro.data.usage.UsageRecord
+import com.dremarc.zafiro.domain.model.TokenUsage
+import com.dremarc.zafiro.domain.routing.ResponseMarks
 
 data class ChatUiState(
     val conversations: List<Conversation> = emptyList(),
@@ -52,6 +56,9 @@ data class ChatUiState(
     val attachments: List<Attachment> = emptyList(),
     val webSearchEnabled: Boolean = false,
     val googleEnabled: Boolean = false,
+    val settings: AppSettings = AppSettings(),
+    /** Consumo por id de mensaje. */
+    val usage: Map<Long, UsageRecord> = emptyMap(),
 )
 
 /** Input and transient state that is not persisted. */
@@ -71,6 +78,7 @@ class ChatViewModel(
     private val imageGenerator: ImageGenerator,
     private val media: MediaRepository,
     private val settings: SettingsRepository,
+    private val usageLog: UsageLog,
 ) : ViewModel() {
 
     private val activeId = MutableStateFlow<String?>(null)
@@ -106,6 +114,12 @@ class ChatViewModel(
             attachments = t.attachments,
             webSearchEnabled = s.webSearchEnabled,
             googleEnabled = s.googleEnabled,
+            settings = s,
+        )
+    }.combine(usageLog.data) { state, data ->
+        val ids = state.messages.mapTo(HashSet()) { it.id }
+        state.copy(
+            usage = data.records.filter { it.messageId in ids }.associateBy { checkNotNull(it.messageId) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState())
 
@@ -130,7 +144,27 @@ class ChatViewModel(
 
     fun setGoogle(enabled: Boolean) {
         val current = settings.settings.value
-        settings.save(current.copy(googleEnabled = enabled, webSearchEnabled = current.webSearchEnabled && !enabled))
+        if (enabled && current.extensionsEnabled) notify(tr("Extensiones apagadas: no funcionan junto a Mi Google."))
+        settings.save(
+            current.copy(
+                googleEnabled = enabled,
+                webSearchEnabled = current.webSearchEnabled && !enabled,
+                extensionsEnabled = current.extensionsEnabled && !enabled,
+            ),
+        )
+    }
+
+    /** Excluye Mi Google por el mismo motivo que la web: datos privados no van a terceros. */
+    fun setExtensions(enabled: Boolean) {
+        val current = settings.settings.value
+        if (enabled && current.googleEnabled) notify(tr("Mi Google apagado: no funciona junto a Extensiones."))
+        settings.save(current.copy(extensionsEnabled = enabled, googleEnabled = current.googleEnabled && !enabled))
+    }
+
+    /** Elección del selector; [model] solo cambia al escoger un modelo de Claude. */
+    fun selectEngine(engine: String, model: String?) {
+        val current = settings.settings.value
+        settings.save(current.copy(engine = engine, model = model ?: current.model))
     }
 
     fun selectConversation(id: String) {
@@ -236,6 +270,9 @@ class ChatViewModel(
 
         // History is read before the new user message is stored, so it is not duplicated.
         val history = conversations.getHistory(conversationId)
+        if (appSettings.extensionsEnabled && history.any { it.role == Role.ASSISTANT && ResponseMarks.isGoogle(it.text) }) {
+            notify(tr("Extensiones apagadas en este chat porque contiene datos de Google."))
+        }
         conversations.addMessage(
             NewMessage(
                 conversationId = conversationId,
@@ -248,6 +285,8 @@ class ChatViewModel(
 
         val answer = StringBuilder()
         var sources: List<WebSource> = emptyList()
+        // Puede haber más de uno: una IA externa que responde vacío y luego Claude.
+        val consumed = mutableListOf<TokenUsage>()
         try {
             assistant.streamReply(appSettings, history, text, attachments).collect { event ->
                 when (event) {
@@ -255,6 +294,8 @@ class ChatViewModel(
                         answer.append(event.text)
                         transient.update { it.copy(streamingText = answer.toString()) }
                     }
+                    is StreamEvent.Usage -> consumed += event.usage
+                    is StreamEvent.Limits -> usageLog.updateLimits(event.limits)
                     is StreamEvent.Sources -> {
                         sources = event.sources
                         transient.update { it.copy(streamingSources = event.sources) }
@@ -271,8 +312,9 @@ class ChatViewModel(
         } finally {
             // Runs even when the user pressed Stop: keep the partial answer.
             withContext(NonCancellable) {
+                var messageId: Long? = null
                 if (answer.isNotEmpty()) {
-                    runCatching {
+                    messageId = runCatching {
                         conversations.addMessage(
                             NewMessage(
                                 conversationId = conversationId,
@@ -282,8 +324,9 @@ class ChatViewModel(
                                 sources = sources,
                             ),
                         )
-                    }
+                    }.getOrNull()
                 }
+                consumed.forEach { usageLog.record(it, messageId) }
                 transient.update {
                     it.copy(
                         isStreaming = false,

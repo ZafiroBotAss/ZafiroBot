@@ -7,4 +7,10 @@ sealed interface StreamEvent {
 
     /** The complete list of web sources found so far (replaces the previous list). */
     data class Sources(val sources: List<WebSource>) : StreamEvent
+
+    /** Tokens consumidos por la respuesta; llega al final. */
+    data class Usage(val usage: TokenUsage) : StreamEvent
+
+    /** Límites del plan de Claude que informa Claude Code. */
+    data class Limits(val limits: List<PlanLimit>) : StreamEvent
 }

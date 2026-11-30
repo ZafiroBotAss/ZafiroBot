@@ -55,8 +55,14 @@ data class AppSettings(
     val darkTheme: Boolean = true,
     /** Pasa las claves de otras IA a la Terminal como variables de entorno (apagado por defecto). */
     val terminalKeys: Boolean = false,
+    /** Quién responde: [ENGINE_AUTO], [ENGINE_CLAUDE] o el nombre de un [FreeProvider]. */
+    val engine: String = ENGINE_AUTO,
+    /** Skills y servidores MCP en el chat. Excluye Mi Google. */
+    val extensionsEnabled: Boolean = false,
 ) {
     companion object {
+        const val ENGINE_AUTO = ""
+        const val ENGINE_CLAUDE = "claude"
         const val DEFAULT_MODEL = "claude-sonnet-5-5"
 
         val DEFAULT_SYSTEM_PROMPT: String = """

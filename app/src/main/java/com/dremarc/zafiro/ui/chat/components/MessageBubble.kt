@@ -49,6 +49,9 @@ import com.dremarc.zafiro.ui.common.openUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.dremarc.zafiro.data.usage.UsageRecord
+import com.dremarc.zafiro.domain.model.modelLabel
+import com.dremarc.zafiro.ui.usage.formatTokens
 
 @Composable
 fun UserMessage(
@@ -89,6 +92,7 @@ fun AssistantMessage(
     onSpeak: () -> Unit,
     onStopSpeaking: () -> Unit,
     onSaveImage: (String) -> Unit,
+    usage: UsageRecord? = null,
 ) {
     val context = LocalContext.current
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,6 +106,16 @@ fun AssistantMessage(
         }
         if (sources.isNotEmpty()) {
             SourceChips(sources = sources, onOpen = { openUrl(context, it.url) })
+        }
+        usage?.let {
+            Text(
+                tr(
+                    "{0} · {1} entrada · {2} salida",
+                    modelLabel(it.model), formatTokens(it.totalInput), formatTokens(it.output),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         if (!isStreaming) {
             Row {

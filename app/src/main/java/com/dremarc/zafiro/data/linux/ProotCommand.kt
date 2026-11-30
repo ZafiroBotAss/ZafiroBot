@@ -55,8 +55,7 @@ internal object ProotCommand {
      * aparecen en los argumentos; solo se quitan las variables propias de PRoot.
      */
     fun loginShell(layout: LinuxLayout, inherit: Boolean = false): List<String> {
-        val clean = if (inherit) HOST_ONLY.flatMap { listOf("-u", it) } else listOf("-i")
-        return prootArgs(layout) + "/usr/bin/env" + clean + guestEnv() + listOf("/bin/bash", "-l")
+        return prootArgs(layout) + "/usr/bin/env" + cleanEnv(inherit) + guestEnv() + listOf("/bin/bash", "-l")
     }
 
     /** Ejecuta [script] con bash dentro de Ubuntu, sin TTY. El script va como un solo argumento. */
@@ -65,10 +64,13 @@ internal object ProotCommand {
             listOf("/bin/bash", "-o", "pipefail", "-c", script)
 
     /** Ejecuta un programa dentro de Ubuntu sin shell: cada argumento llega tal cual. */
-    fun guestExec(layout: LinuxLayout, argv: List<String>): List<String> =
-        prootArgs(layout) + listOf("/usr/bin/env", "-i") + guestEnv() + argv
+    fun guestExec(layout: LinuxLayout, argv: List<String>, cwd: String = GUEST_HOME, inherit: Boolean = false): List<String> =
+        prootArgs(layout, cwd) + "/usr/bin/env" + cleanEnv(inherit) + guestEnv() + argv
 
-    private fun prootArgs(layout: LinuxLayout): List<String> = listOf(
+    private fun cleanEnv(inherit: Boolean): List<String> =
+        if (inherit) HOST_ONLY.flatMap { listOf("-u", it) } else listOf("-i")
+
+    private fun prootArgs(layout: LinuxLayout, cwd: String = GUEST_HOME): List<String> = listOf(
         layout.proot.path,
         "--kill-on-exit",
         "--link2symlink",
@@ -77,7 +79,7 @@ internal object ProotCommand {
         // uid 0 dentro del guest; en el host sigue siendo el uid de la app.
         "--change-id=0:0",
         "--rootfs=${layout.rootfs.path}",
-        "--cwd=$GUEST_HOME",
+        "--cwd=$cwd",
         "--bind=/dev",
         "--bind=/proc",
         "--bind=/sys",

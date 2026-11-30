@@ -48,7 +48,7 @@ fun FreeAiSection(
         onCheckedChange = { value -> onEdit { it.copy(freeAiEnabled = value) } },
     )
     Text(
-        tr("Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA, OpenRouter y Grok (solo los que tengan clave)."),
+        tr("Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA y OpenRouter (solo los que tengan clave). Grok es de pago: responde solo si lo eliges como modelo."),
         style = MaterialTheme.typography.bodySmall,
     )
     Text(
