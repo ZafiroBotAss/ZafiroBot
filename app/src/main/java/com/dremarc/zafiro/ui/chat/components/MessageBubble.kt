@@ -53,6 +53,7 @@ import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.modelLabel
 import com.dremarc.zafiro.ui.usage.formatTokens
 
+/** Mensaje del usuario: burbuja compacta alineada a la derecha, con esquina pequeña donde nace. */
 @Composable
 fun UserMessage(
     text: String,
@@ -61,13 +62,13 @@ fun UserMessage(
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp),
+            shape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp),
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 320.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 attachments.forEach { AttachmentLabel(it) }
                 if (text.isNotBlank()) {
@@ -82,6 +83,7 @@ fun UserMessage(
     }
 }
 
+/** Respuesta del asistente: texto a ancho completo, sin burbuja, para leer cómodamente. */
 @Composable
 fun AssistantMessage(
     text: String,
@@ -95,7 +97,7 @@ fun AssistantMessage(
     usage: UsageRecord? = null,
 ) {
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (imagePath != null) {
             GeneratedImage(imagePath)
         }
@@ -133,11 +135,14 @@ fun AssistantMessage(
     }
 }
 
-/** Acciones discretas: no compiten con el texto. El área táctil sigue siendo la de Material. */
+/**
+ * Acción discreta: icono pequeño, pero sin tamaño fijo para que IconButton mantenga
+ * el área táctil mínima de 48 dp.
+ */
 @Composable
 private fun MessageAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    IconButton(onClick = onClick) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -200,7 +205,7 @@ private fun GeneratedImage(path: String) {
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(MaterialTheme.shapes.medium),
         )
     }
 }

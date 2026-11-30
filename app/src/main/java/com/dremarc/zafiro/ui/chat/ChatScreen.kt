@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.dremarc.zafiro.i18n.tr
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -70,10 +71,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SuggestionChip
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.dremarc.zafiro.ui.theme.Spacing
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.dremarc.zafiro.ui.chat.components.ModelSheet
-import com.dremarc.zafiro.ui.chat.components.ModelTitle
+import com.dremarc.zafiro.ui.chat.components.ModelChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,9 +250,7 @@ fun ChatScreen(
             topBar = {
                 TopAppBar(
                     title = {
-                        ModelTitle(state.activeTitle, state.settings, state.messages, state.attachments) {
-                            choosingModel = true
-                        }
+                        Text(state.activeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
@@ -285,6 +293,9 @@ fun ChatScreen(
                     onToggleExtensions = { enable ->
                         // Sin nada configurado se abre la pantalla para añadirlo.
                         if (enable && !hasExtensions) onOpenExtensions() else viewModel.setExtensions(enable)
+                    },
+                    modelSelector = {
+                        ModelChip(state.settings, state.messages, state.attachments) { choosingModel = true }
                     },
                 )
             },
@@ -393,39 +404,83 @@ fun ChatScreen(
 
 @Composable
 private fun EmptyState(onSuggestion: (String) -> Unit, modifier: Modifier) {
+    val suggestions: List<Pair<ImageVector, String>> = listOf(
+        Icons.Filled.Lightbulb to tr("Explícame algo difícil con un ejemplo"),
+        Icons.Filled.Event to tr("Ayúdame a organizar mi semana"),
+        Icons.Filled.AutoAwesome to ("/imagine " + tr("un zafiro brillante")),
+    )
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(32.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape) {
-            Icon(
-                Icons.Filled.Diamond,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(18.dp).size(36.dp),
-            )
+        // Marca en círculo tonal: punto de entrada visual de la pantalla vacía.
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = CircleShape,
+            modifier = Modifier.size(72.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Filled.Diamond,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(34.dp),
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Spacing.lg))
         Text(
             text = "Z4firo",
             style = MaterialTheme.typography.headlineMedium,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(Spacing.sm))
         Text(
             text = tr("Pregúntame lo que quieras. Activa la búsqueda web para datos recientes o escribe /imagine seguido de una idea para generar una imagen."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 340.dp),
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        // Rellenan la caja; el usuario decide si enviar.
-        listOf(
-            tr("Explícame algo difícil con un ejemplo"),
-            tr("Ayúdame a organizar mi semana"),
-            "/imagine " + tr("un zafiro brillante"),
-        ).forEach { suggestion ->
-            SuggestionChip(onClick = { onSuggestion(suggestion) }, label = { Text(suggestion) })
+        Spacer(modifier = Modifier.height(Spacing.xl))
+        // Sugerencias en tarjetas: rellenan la caja; el usuario decide si enviar.
+        Column(
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            suggestions.forEach { (icon, suggestion) ->
+                SuggestionCard(icon = icon, text = suggestion, onClick = { onSuggestion(suggestion) })
+            }
+        }
+    }
+}
+
+/** Sugerencia en tarjeta: toda la fila es el área táctil (mínimo 56 dp de alto). */
+@Composable
+private fun SuggestionCard(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 56.dp)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

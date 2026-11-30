@@ -10,7 +10,7 @@ enum class FreeProvider(
 ) {
     GROQ("Groq", "https://console.groq.com/keys", "openai/gpt-oss-120b"),
     GEMINI("Gemini", "https://aistudio.google.com/apikey", "gemini-3.8-flash"),
-    NVIDIA("NVIDIA", "https://build.nvidia.com/settings/api-keys", "google/gemma-3-12b-it"),
+    NVIDIA("NVIDIA", "https://build.nvidia.com/settings/api-keys", "nvidia/nemotron-3.5-bolt-e4b"),
     OPENROUTER("OpenRouter", "https://openrouter.ai/settings/keys", "google/gemma-4-31b-it:free"),
     GROK("Grok", "https://console.x.ai/team/default/api-keys", "grok-4.3", paid = true),
 }

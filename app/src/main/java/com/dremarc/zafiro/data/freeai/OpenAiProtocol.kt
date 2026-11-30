@@ -95,11 +95,19 @@ internal object OpenAiRequestBuilder {
         userText: String,
         attachments: List<Attachment>,
         includeUsage: Boolean = true,
+        /** Razonar antes de responder (Nemotron). El razonamiento llega aparte y no se muestra. */
+        thinking: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
         if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
         put("max_tokens", MAX_TOKENS)
+        if (thinking) {
+            // Valores del ejemplo de NVIDIA para este modelo.
+            put("temperature", 1)
+            put("top_p", 0.95)
+            putJsonObject("chat_template_kwargs") { put("enable_thinking", true) }
+        }
         putJsonArray("messages") {
             if (systemPrompt.isNotBlank()) add(message("system", systemPrompt))
             for (item in history) {

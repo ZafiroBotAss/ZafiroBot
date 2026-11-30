@@ -1,9 +1,9 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (1.12.0). Cambiar en cada versión. */
+/** Novedades de la versión instalada (1.13.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "Elige el modelo desde la pantalla principal",
-    "Grok, de pago, ya no responde en Automático: solo si lo eliges",
-    "Extensiones: añade skills y servidores MCP y úsalos en el chat",
-    "Nueva pantalla Uso: tokens por respuesta, por periodo y por modelo, y límites de tu plan de Claude",
+    "Diseño nuevo en toda la app, con otra paleta de colores",
+    "El selector de modelo está abajo, junto al campo de texto",
+    "Menú lateral con las herramientas en cuadrícula",
+    "NVIDIA usa ahora el modelo Nemotron 3.5",
 )

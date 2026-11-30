@@ -66,6 +66,7 @@ class OpenAiCompatibleClient(
                         userText = userText,
                         attachments = attachments,
                         includeUsage = includeUsage,
+                        thinking = provider == FreeProvider.NVIDIA && providerSettings.model == provider.defaultModel,
                     ).toString().toRequestBody(JSON_MEDIA_TYPE),
                 )
                 .build(),

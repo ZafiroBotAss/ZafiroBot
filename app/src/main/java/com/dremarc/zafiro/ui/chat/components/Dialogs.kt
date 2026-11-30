@@ -2,6 +2,8 @@ package com.dremarc.zafiro.ui.chat.components
 
 import com.dremarc.zafiro.i18n.tr
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +50,11 @@ fun DeleteDialog(
         title = { Text(tr("Eliminar conversación")) },
         text = { Text(tr("«{0}» y todos sus mensajes se borrarán. ¿Continuar?", title)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(tr("Eliminar")) }
+            // Acción destructiva: se marca en color de error.
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(tr("Eliminar")) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(tr("Cancelar")) }

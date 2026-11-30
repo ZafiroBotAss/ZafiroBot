@@ -11,13 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -46,6 +49,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.whatsapp.WaChat
 import com.dremarc.zafiro.data.whatsapp.WhatsAppController
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.common.IconBadge
+import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.SectionCard
+import com.dremarc.zafiro.ui.theme.Spacing
 
 private const val VISIBLE_MESSAGES = 6
 
@@ -64,6 +71,7 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
         if (hasAccess) whatsApp.refresh()
     }
 
+    // Misma estructura que ScreenColumn, con imePadding para que el campo de respuesta no quede tapado por el teclado.
     Scaffold(
         topBar = {
             TopAppBar(
@@ -82,40 +90,59 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Leer mensajes de las notificaciones"), Modifier.weight(1f))
-                Switch(checked = state.enabled, onCheckedChange = whatsApp::setEnabled)
+            SectionCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    IconBadge(Icons.Filled.Forum)
+                    Text(
+                        tr("Leer mensajes de las notificaciones"),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = state.enabled, onCheckedChange = whatsApp::setEnabled)
+                }
+                MutedText(
+                    tr(
+                        "Los mensajes no se guardan. Solo van a Claude cuando pulsas Resumir o Redactar. " +
+                            "Nada se envía sin tu confirmación.",
+                    ),
+                )
             }
-            Text(
-                tr(
-                    "Los mensajes no se guardan. Solo van a Claude cuando pulsas Resumir o Redactar. " +
-                        "Nada se envía sin tu confirmación.",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
             if (!state.enabled) return@Column
 
             if (!hasAccess) {
-                Text(tr("Falta el acceso a notificaciones. Actívalo para Z4firo."))
-                Button(onClick = { open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
-                    Text(tr("Dar acceso a notificaciones"))
+                SectionCard {
+                    Text(
+                        tr("Falta el acceso a notificaciones. Actívalo para Z4firo."),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Button(
+                        onClick = { open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(tr("Dar acceso a notificaciones")) }
+                    MutedText(
+                        tr("Si el interruptor aparece bloqueado, abre la información de la app y permite los ajustes restringidos."),
+                    )
+                    TextButton(onClick = { open(context, appInfo(context)) }) { Text(tr("Información de la app")) }
                 }
-                Text(
-                    tr("Si el interruptor aparece bloqueado, abre la información de la app y permite los ajustes restringidos."),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                TextButton(onClick = { open(context, appInfo(context)) }) { Text(tr("Información de la app")) }
                 return@Column
             }
 
             state.message?.let { Text(it) }
 
             if (state.chats.isEmpty()) {
-                Text(tr("Sin mensajes todavía. Aparecen cuando WhatsApp muestra una notificación."))
-                OutlinedButton(onClick = whatsApp::refresh) { Text(tr("Actualizar")) }
+                SectionCard {
+                    EmptyHint(
+                        Icons.Filled.Forum,
+                        tr("Sin mensajes todavía. Aparecen cuando WhatsApp muestra una notificación."),
+                    )
+                    OutlinedButton(onClick = whatsApp::refresh) { Text(tr("Actualizar")) }
+                }
                 return@Column
             }
 
@@ -125,45 +152,68 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (state.summarizing) tr("Revisando…") else tr("Resumir mensajes")) }
             if (state.summarizing) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.summary?.let { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp)) } }
+            state.summary?.let { summary ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        summary,
+                        modifier = Modifier.padding(Spacing.lg),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
 
             state.chats.forEach { chat ->
                 key(chat.id) {
                     val draft = state.drafts[chat.id].orEmpty()
                     val drafting = state.drafting == chat.id
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(chat.title, style = MaterialTheme.typography.titleSmall)
-                            chat.messages.takeLast(VISIBLE_MESSAGES).forEach { message ->
-                                Text(
-                                    "${message.sender ?: tr("Tú")}: ${message.text}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                            OutlinedTextField(
-                                value = draft,
-                                onValueChange = { whatsApp.setDraft(chat.id, it) },
-                                label = { Text(tr("Respuesta o idea")) },
-                                enabled = !drafting,
+                    SectionCard(title = chat.title) {
+                        if (chat.messages.isNotEmpty()) {
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                            )
-                            if (drafting) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (!chat.canReply) {
-                                Text(
-                                    tr("Sin respuesta rápida: responde en WhatsApp."),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ) {
+                                Column(
+                                    Modifier.padding(Spacing.md),
+                                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                ) {
+                                    chat.messages.takeLast(VISIBLE_MESSAGES).forEach { message ->
+                                        Text(
+                                            "${message.sender ?: tr("Tú")}: ${message.text}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                }
                             }
-                            Row {
-                                TextButton(
-                                    onClick = { whatsApp.draft(chat.id) },
-                                    enabled = state.drafting == null,
-                                ) { Text(tr("Redactar con Claude")) }
-                                TextButton(
-                                    onClick = { confirming = chat to draft.trim() },
-                                    enabled = chat.canReply && !drafting && draft.isNotBlank(),
-                                ) { Text(tr("Enviar…")) }
-                            }
+                        }
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { whatsApp.setDraft(chat.id, it) },
+                            label = { Text(tr("Respuesta o idea")) },
+                            enabled = !drafting,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (drafting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (!chat.canReply) {
+                            MutedText(tr("Sin respuesta rápida: responde en WhatsApp."))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = { whatsApp.draft(chat.id) },
+                                enabled = state.drafting == null,
+                            ) { Text(tr("Redactar con Claude")) }
+                            Button(
+                                onClick = { confirming = chat to draft.trim() },
+                                enabled = chat.canReply && !drafting && draft.isNotBlank(),
+                            ) { Text(tr("Enviar…")) }
                         }
                     }
                 }
@@ -185,6 +235,20 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirming = null }) { Text(tr("Cancelar")) } },
         )
+    }
+}
+
+/** Estado vacío: icono discreto y una frase que explica qué falta. */
+@Composable
+private fun EmptyHint(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        MutedText(text, Modifier.weight(1f))
     }
 }
 

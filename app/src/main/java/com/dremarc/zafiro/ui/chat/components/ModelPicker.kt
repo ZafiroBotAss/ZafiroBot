@@ -4,31 +4,35 @@ import com.dremarc.zafiro.domain.routing.ChatRouter
 import com.dremarc.zafiro.domain.routing.ChatRoute
 import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.Attachment
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.AppSettings
@@ -48,31 +52,30 @@ internal fun engineLabel(
     is ChatRoute.Free -> if (route.strict) route.providers.first().label else automatic
 }
 
-/** Título del chat con el modelo debajo; al tocarlo se elige. */
+/** Modelo activo, junto al campo de texto para alcanzarlo con el pulgar; al tocarlo se elige. */
 @Composable
-fun ModelTitle(
-    title: String,
+fun ModelChip(
     settings: AppSettings,
     history: List<ChatMessage>,
     attachments: List<Attachment>,
     onClick: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(onClickLabel = tr("Elegir modelo"), onClick = onClick),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    FilterChip(
+        selected = true,
+        onClick = onClick,
+        label = {
             Text(
                 engineLabel(settings, tr("Automático"), history, attachments),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        }
-    }
+        },
+        trailingIcon = {
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = tr("Elegir modelo"), modifier = Modifier.size(18.dp))
+        },
+        // Tope de ancho: un nombre largo no deja sin sitio a los chips de la derecha.
+        modifier = Modifier.widthIn(max = 180.dp),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,7 +100,7 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
         Text(
             tr("Elegir modelo"),
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
         )
         Heading("Claude")
         ClaudeModel.values().forEach { model ->
@@ -108,7 +111,6 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
                 onClick = { onSelect(AppSettings.ENGINE_CLAUDE, model.id) },
             )
         }
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Heading(tr("General"))
         Option(
             title = tr("Automático"),
@@ -128,12 +130,18 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
             )
         } else {
             Heading(tr("Otras IA"))
-            Text(
-                tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-            )
+            Surface(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Text(
+                    tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
             others.forEach { provider ->
                 val name = settings.freeAi[provider]?.model.orEmpty().ifBlank { provider.defaultModel }
                 Option(
@@ -163,21 +171,39 @@ private fun Heading(text: String) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
     )
 }
 
+/** Opción compacta: fila de 56 dp; la elegida se marca con fondo tonal y un check. */
 @Composable
 private fun Option(title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(detail) },
-        trailingContent = {
-            if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = tr("Elegido"), tint = MaterialTheme.colorScheme.primary)
-            }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp),
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (selected) {
+            Icon(Icons.Filled.Check, contentDescription = tr("Elegido"), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+    }
 }

@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 /** Block-level elements supported by [MarkdownText]. */
 internal sealed interface MarkdownBlock {
@@ -153,7 +154,7 @@ fun MarkdownText(
     val blocks = remember(text) { parseMarkdown(text) }
     val codeBackground = MaterialTheme.colorScheme.surfaceVariant
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         blocks.forEach { block ->
             when (block) {
                 is MarkdownBlock.Paragraph -> Text(
@@ -172,10 +173,12 @@ fun MarkdownText(
                     color = color,
                 )
                 is MarkdownBlock.Item -> Row(verticalAlignment = Alignment.Top) {
+                    // El marcador en color primario marca la estructura de la lista sin competir con el texto.
                     Text(
                         text = block.marker,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = color,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.width(28.dp),
                     )
                     Text(
@@ -191,26 +194,35 @@ fun MarkdownText(
     }
 }
 
+/** Bloque de código: cabecera con el lenguaje, fondo más oscuro que la respuesta y scroll horizontal. */
 @Composable
 private fun CodeBlock(language: String, code: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column {
             if (language.isNotBlank()) {
                 Text(
                     text = language,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
             Text(
                 text = code,
                 style = MaterialTheme.typography.bodyMedium,
                 fontFamily = FontFamily.Monospace,
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .padding(14.dp)
+                    .horizontalScroll(rememberScrollState()),
             )
         }
     }

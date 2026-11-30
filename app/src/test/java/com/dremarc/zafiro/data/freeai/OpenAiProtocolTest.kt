@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.freeai
 
+import org.junit.Assert.assertFalse
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.Role
@@ -89,5 +90,15 @@ class OpenAiProtocolTest {
         val last = messages[3].jsonObject["content"]!!.jsonPrimitive.content
         assertTrue(last.startsWith("Contenido del archivo \"n.txt\""))
         assertTrue(last.endsWith("resume"))
+    }
+
+    @Test
+    fun thinkingOnlyWhenAskedAndReasoningIsNotShown() {
+        val plain = OpenAiRequestBuilder.build("m", "", emptyList(), "hola", emptyList())
+        assertFalse("chat_template_kwargs" in plain)
+        val thinking = OpenAiRequestBuilder.build("m", "", emptyList(), "hola", emptyList(), thinking = true)
+        assertEquals("""{"enable_thinking":true}""", thinking["chat_template_kwargs"].toString())
+        val reasoning = """{"choices":[{"delta":{"reasoning_content":"pienso"}}]}"""
+        assertEquals(OpenAiChunk.Empty, OpenAiChunkParser.parse(reasoning))
     }
 }

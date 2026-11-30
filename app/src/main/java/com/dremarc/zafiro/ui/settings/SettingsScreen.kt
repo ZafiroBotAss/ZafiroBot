@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -31,6 +34,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,13 +43,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.domain.model.AppSettings
+import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.UiEvent
 import com.dremarc.zafiro.domain.model.ClaudeModel
+import com.dremarc.zafiro.ui.theme.Spacing
 
 private val MODEL_SUGGESTIONS = ClaudeModel.values().map { it.id }
 
@@ -90,75 +97,78 @@ fun SettingsScreen(
                 .padding(padding)
                 .fillMaxWidth()
                 .verticalScroll(scroll)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             when (page) {
                 null -> SettingsMenu(onOpen = { page = it })
-                SettingsPage.CLAUDE -> {
-                    Text("Anthropic", style = MaterialTheme.typography.titleMedium)
+                SettingsPage.CLAUDE -> SectionCard(title = "Anthropic", icon = Icons.Filled.SmartToy) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        OutlinedTextField(
+                            value = draft.apiKey,
+                            onValueChange = { value -> viewModel.edit { it.copy(apiKey = value) } },
+                            label = { Text("API key") },
+                            placeholder = { Text("sk-ant-…") },
+                            singleLine = true,
+                            visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showKey = !showKey }) {
+                                    Icon(
+                                        imageVector = if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                        contentDescription = if (showKey) tr("Ocultar") else tr("Mostrar"),
+                                    )
+                                }
+                            },
+                            supportingText = {
+                                Text(tr("Opcional. Vacía: el chat usa Claude Code de la Terminal. Si la pones, se guarda cifrada."))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    OutlinedTextField(
-                        value = draft.apiKey,
-                        onValueChange = { value -> viewModel.edit { it.copy(apiKey = value) } },
-                        label = { Text("API key") },
-                        placeholder = { Text("sk-ant-…") },
-                        singleLine = true,
-                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            IconButton(onClick = { showKey = !showKey }) {
-                                Icon(
-                                    imageVector = if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = if (showKey) tr("Ocultar") else tr("Mostrar"),
+                        OutlinedTextField(
+                            value = draft.model,
+                            onValueChange = { value -> viewModel.edit { it.copy(model = value) } },
+                            label = { Text(tr("ID del modelo")) },
+                            singleLine = true,
+                            supportingText = { Text(tr("Por defecto: {0}", AppSettings.DEFAULT_MODEL)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        ) {
+                            MODEL_SUGGESTIONS.forEach { model ->
+                                FilterChip(
+                                    selected = draft.model == model,
+                                    onClick = { viewModel.edit { it.copy(model = model) } },
+                                    label = { Text(model) },
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                 )
                             }
-                        },
-                        supportingText = {
-                            Text(tr("Opcional. Vacía: el chat usa Claude Code de la Terminal. Si la pones, se guarda cifrada."))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    OutlinedTextField(
-                        value = draft.model,
-                        onValueChange = { value -> viewModel.edit { it.copy(model = value) } },
-                        label = { Text(tr("ID del modelo")) },
-                        singleLine = true,
-                        supportingText = { Text(tr("Por defecto: {0}", AppSettings.DEFAULT_MODEL)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    ) {
-                        MODEL_SUGGESTIONS.forEach { model ->
-                            FilterChip(
-                                selected = draft.model == model,
-                                onClick = { viewModel.edit { it.copy(model = model) } },
-                                label = { Text(model) },
-                            )
                         }
-                    }
 
-                    OutlinedTextField(
-                        value = draft.systemPrompt,
-                        onValueChange = { value -> viewModel.edit { it.copy(systemPrompt = value) } },
-                        label = { Text(tr("Prompt del sistema (personalidad)")) },
-                        minLines = 4,
-                        maxLines = 12,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(onClick = { viewModel.restoreDefaultPrompt() }) {
-                        Text(tr("Restaurar personalidad por defecto"))
+                        OutlinedTextField(
+                            value = draft.systemPrompt,
+                            onValueChange = { value -> viewModel.edit { it.copy(systemPrompt = value) } },
+                            label = { Text(tr("Prompt del sistema (personalidad)")) },
+                            minLines = 4,
+                            maxLines = 12,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TextButton(onClick = { viewModel.restoreDefaultPrompt() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(tr("Restaurar personalidad por defecto"))
+                        }
                     }
                 }
                 SettingsPage.FREE_AI -> FreeAiSection(draft = draft, onEdit = viewModel::edit)
-                SettingsPage.APPEARANCE -> {
+                SettingsPage.APPEARANCE -> SectionCard {
                     SwitchRow(
                         title = tr("Búsqueda web activada por defecto"),
                         checked = draft.webSearchEnabled,
                         onCheckedChange = { value -> viewModel.edit { it.copy(webSearchEnabled = value) } },
                     )
+                    HorizontalDivider()
                     SwitchRow(
                         title = tr("Tema oscuro"),
                         checked = draft.darkTheme,
@@ -174,7 +184,7 @@ fun SettingsScreen(
             if (page?.editable == true) {
                 Button(
                     onClick = { viewModel.save() },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) {
                     Text(tr("Guardar"))
                 }
@@ -183,6 +193,7 @@ fun SettingsScreen(
     }
 }
 
+/** Fila con interruptor. Toda la fila responde al toque; el interruptor solo muestra el estado. */
 @Composable
 internal fun SwitchRow(
     title: String,
@@ -190,10 +201,14 @@ internal fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(title, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

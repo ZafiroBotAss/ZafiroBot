@@ -301,8 +301,6 @@
  "Ya se reinició; se actualiza con el próximo mensaje.": "Já foi reiniciado; atualiza na próxima mensagem.",
  "Se reinicia: {0}": "Reinicia: {0}",
  "{0} · {1} entrada · {2} salida": "{0} · {1} entrada · {2} saída",
- "Elige el modelo desde la pantalla principal": "Escolha o modelo na tela principal",
- "Extensiones: añade skills y servidores MCP y úsalos en el chat": "Extensões: adicione skills e servidores MCP e use-os no chat",
  "Extensiones": "Extensões",
  "Claude Code no respondió. Revisa la sesión en Terminal.": "O Claude Code não respondeu. Verifique a sessão no Terminal.",
  "Archivo no válido: se espera un SKILL.md con name y description.": "Arquivo inválido: espera-se um SKILL.md com name e description.",
@@ -344,8 +342,12 @@
  "Respuestas: {0} · entrada {1} (de caché {2}) · salida {3}": "Respostas: {0} · entrada {1} (do cache {2}) · saída {3}",
  "Solo respuestas de Claude Code. Con tu suscripción no se cobra aparte.": "Somente respostas do Claude Code. Com sua assinatura não há cobrança extra.",
  "Cuenta chat, Radar y WhatsApp de esta app. No incluye la Terminal, imágenes ni otros dispositivos. Una respuesta detenida o con error puede no contarse.": "Conta o chat, o Radar e o WhatsApp deste app. Não inclui o Terminal, imagens nem outros dispositivos. Uma resposta interrompida ou com erro pode não ser contada.",
- "Nueva pantalla Uso: tokens por respuesta, por periodo y por modelo, y límites de tu plan de Claude": "Nova tela Uso: tokens por resposta, por período e por modelo, e limites do seu plano Claude",
  "Tus IA gratis si están activadas; si no, {0}": "Suas IAs grátis se estiverem ativas; senão, {0}",
  "Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA y OpenRouter (solo los que tengan clave). Grok es de pago: responde solo si lo eliges como modelo.": "Somente para chats simples. Com Google, busca na web ou imagens/PDF, usa-se o Claude. Se um provedor falhar, tenta-se o próximo e, por último, o Claude. Ordem: Groq, Gemini, NVIDIA e OpenRouter (apenas os que têm chave). O Grok é pago: responde somente se você o escolher como modelo.",
- "Grok, de pago, ya no responde en Automático: solo si lo eliges": "O Grok, pago, não responde mais no Automático: somente se você o escolher"
+ "Sin recordatorios todavía.": "Nenhum lembrete ainda.",
+ "Sin pendientes en tu última revisión.": "Nenhuma pendência na última revisão.",
+ "Diseño nuevo en toda la app, con otra paleta de colores": "Novo design em todo o app, com outra paleta de cores",
+ "El selector de modelo está abajo, junto al campo de texto": "O seletor de modelo fica embaixo, junto ao campo de texto",
+ "Menú lateral con las herramientas en cuadrícula": "Menu lateral com as ferramentas em grade",
+ "NVIDIA usa ahora el modelo Nemotron 3.5": "A NVIDIA agora usa o modelo Nemotron 3.5"
 }

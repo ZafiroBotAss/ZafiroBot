@@ -6,30 +6,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,10 +38,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.extensions.ExtensionsRepository
@@ -51,6 +53,10 @@ import com.dremarc.zafiro.data.extensions.isExtensionName
 import com.dremarc.zafiro.data.extensions.isServerUrl
 import com.dremarc.zafiro.data.extensions.parseSkillFile
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.ScreenColumn
+import com.dremarc.zafiro.ui.common.SectionCard
+import com.dremarc.zafiro.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,7 +65,6 @@ private const val MAX_SKILL_CHARS = 60_000
 private const val EXAMPLE_NAME = "deepwiki"
 private const val EXAMPLE_URL = "https://mcp.deepwiki.com/mcp"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExtensionsScreen(
     extensions: ExtensionsRepository,
@@ -125,54 +130,65 @@ fun ExtensionsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(tr("Extensiones")) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Small(tr("Para usarlas, activa «Extensiones» en el chat. Usan Claude Code, así que no funcionan junto a Mi Google."))
+    ScreenColumn(title = tr("Extensiones"), onBack = onBack) {
+        MutedText(tr("Para usarlas, activa «Extensiones» en el chat. Usan Claude Code, así que no funcionan junto a Mi Google."))
 
-            Section(tr("Skills")) {
-                Small(tr("Instrucciones que Claude aplica cuando vienen al caso. Solo texto: no ejecutan programas."))
-                data.skills.forEach { skill ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).clickable { editingSkill = skill }) {
-                            Text(skill.name, style = MaterialTheme.typography.titleSmall)
-                            if (skill.description.isNotBlank()) Small(skill.description)
+        SectionCard(title = tr("Skills"), icon = Icons.Filled.AutoAwesome) {
+            MutedText(tr("Instrucciones que Claude aplica cuando vienen al caso. Solo texto: no ejecutan programas."))
+            data.skills.forEachIndexed { index, skill ->
+                if (index > 0) HorizontalDivider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable { editingSkill = skill }
+                            .padding(vertical = Spacing.xs),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(skill.name, style = MaterialTheme.typography.titleSmall)
+                        if (skill.description.isNotBlank()) {
+                            // Dos líneas como máximo: una descripción larga no debe ocupar media pantalla.
+                            Text(
+                                skill.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        Switch(
-                            checked = skill.enabled,
-                            onCheckedChange = { saveSkill(skill.copy(enabled = it)) },
-                            modifier = Modifier.semantics { contentDescription = skill.name },
-                        )
-                        IconButton(onClick = {
-                            deleting = skill.name to {
-                                extensions.update { current -> current.copy(skills = current.skills - skill) }
-                            }
-                        }) { Icon(Icons.Filled.Delete, contentDescription = tr("Eliminar {0}", skill.name)) }
                     }
+                    Switch(
+                        checked = skill.enabled,
+                        onCheckedChange = { saveSkill(skill.copy(enabled = it)) },
+                        modifier = Modifier.semantics { contentDescription = skill.name },
+                    )
+                    IconButton(onClick = {
+                        deleting = skill.name to {
+                            extensions.update { current -> current.copy(skills = current.skills - skill) }
+                        }
+                    }) { Icon(Icons.Filled.Delete, contentDescription = tr("Eliminar {0}", skill.name)) }
                 }
-                OutlinedButton(onClick = { editingSkill = Skill("", "", "") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr("Nueva skill"))
-                }
-                TextButton(onClick = { importFile.launch(arrayOf("text/*", "application/octet-stream")) }) {
-                    Text(tr("Importar SKILL.md"))
-                }
-                importError?.let { ErrorText(it) }
             }
+            OutlinedButton(onClick = { editingSkill = Skill("", "", "") }, modifier = Modifier.fillMaxWidth()) {
+                Text(tr("Nueva skill"))
+            }
+            TextButton(onClick = { importFile.launch(arrayOf("text/*", "application/octet-stream")) }) {
+                Text(tr("Importar SKILL.md"))
+            }
+            importError?.let { ErrorText(it) }
+        }
 
-            Section(tr("Servidores MCP")) {
+        SectionCard(title = tr("Servidores MCP"), icon = Icons.Filled.Language) {
+            // Aviso de seguridad: siempre en color de error.
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp),
+                )
                 Text(
                     tr(
                         "Son servicios externos: reciben lo que Claude les envíe, incluido lo que escribes en el chat. " +
@@ -180,54 +196,79 @@ fun ExtensionsScreen(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f),
                 )
-                data.servers.forEach { server ->
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(server.name, style = MaterialTheme.typography.titleSmall)
-                                // Lo que va tras «?» puede ser una clave: no se muestra.
-                                Small(server.url.substringBefore('?') + if ('?' in server.url) "?…" else "")
-                            }
-                            Switch(
-                                checked = server.enabled,
-                                onCheckedChange = { value -> change(server.name) { it.copy(enabled = value) } },
-                                modifier = Modifier.semantics { contentDescription = server.name },
+            }
+            data.servers.forEachIndexed { index, server ->
+                if (index > 0) HorizontalDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(server.name, style = MaterialTheme.typography.titleSmall)
+                            // Lo que va tras «?» puede ser una clave: no se muestra.
+                            Text(
+                                server.url.substringBefore('?') + if ('?' in server.url) "?…" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            IconButton(onClick = {
-                                deleting = server.name to {
-                                    extensions.update { current -> current.copy(servers = current.servers - server) }
+                        }
+                        Switch(
+                            checked = server.enabled,
+                            onCheckedChange = { value -> change(server.name) { it.copy(enabled = value) } },
+                            modifier = Modifier.semantics { contentDescription = server.name },
+                        )
+                        IconButton(onClick = {
+                            deleting = server.name to {
+                                extensions.update { current -> current.copy(servers = current.servers - server) }
+                            }
+                        }) { Icon(Icons.Filled.Delete, contentDescription = tr("Eliminar {0}", server.name)) }
+                    }
+                    if (probing == server.name) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    serverError?.takeIf { it.first == server.name }?.let { ErrorText(it.second) }
+                    TextButton(onClick = { probe(server) }, enabled = probing == null) {
+                        Text(if (server.tools.isEmpty()) tr("Conectar y ver herramientas") else tr("Actualizar lista"))
+                    }
+                    if (server.tools.isNotEmpty()) {
+                        // Herramientas en un bloque propio, separado del servidor.
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            Column(Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
+                                server.tools.forEach { tool ->
+                                    val checked = tool in server.allowed
+                                    fun toggle() = change(server.name) {
+                                        it.copy(allowed = if (checked) it.allowed - tool else it.allowed + tool)
+                                    }
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .clickable { toggle() },
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Checkbox(checked = checked, onCheckedChange = { toggle() })
+                                        Text(tool, style = MaterialTheme.typography.bodyMedium)
+                                    }
                                 }
-                            }) { Icon(Icons.Filled.Delete, contentDescription = tr("Eliminar {0}", server.name)) }
-                        }
-                        if (probing == server.name) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        serverError?.takeIf { it.first == server.name }?.let { ErrorText(it.second) }
-                        TextButton(onClick = { probe(server) }, enabled = probing == null) {
-                            Text(if (server.tools.isEmpty()) tr("Conectar y ver herramientas") else tr("Actualizar lista"))
-                        }
-                        server.tools.forEach { tool ->
-                            val checked = tool in server.allowed
-                            fun toggle() = change(server.name) {
-                                it.copy(allowed = if (checked) it.allowed - tool else it.allowed + tool)
                             }
-                            Row(Modifier.fillMaxWidth().clickable { toggle() }, verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = checked, onCheckedChange = { toggle() })
-                                Text(tool, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                        if (server.tools.isNotEmpty() && server.allowed.isEmpty()) {
-                            Small(tr("Marca al menos una herramienta para usar este servidor."))
                         }
                     }
+                    if (server.tools.isNotEmpty() && server.allowed.isEmpty()) {
+                        MutedText(tr("Marca al menos una herramienta para usar este servidor."))
+                    }
                 }
-                OutlinedButton(onClick = { addingServer = McpServer("", "") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr("Añadir servidor"))
-                }
-                if (data.servers.none { it.name == EXAMPLE_NAME }) {
-                    TextButton(onClick = {
-                        extensions.update { it.copy(servers = it.servers + McpServer(EXAMPLE_NAME, EXAMPLE_URL)) }
-                    }) { Text(tr("Añadir ejemplo: DeepWiki (documentación pública)")) }
-                }
+            }
+            OutlinedButton(onClick = { addingServer = McpServer("", "") }, modifier = Modifier.fillMaxWidth()) {
+                Text(tr("Añadir servidor"))
+            }
+            if (data.servers.none { it.name == EXAMPLE_NAME }) {
+                TextButton(onClick = {
+                    extensions.update { it.copy(servers = it.servers + McpServer(EXAMPLE_NAME, EXAMPLE_URL)) }
+                }) { Text(tr("Añadir ejemplo: DeepWiki (documentación pública)")) }
             }
         }
     }
@@ -366,24 +407,6 @@ private fun ServerDialog(initial: McpServer, taken: List<String>, onDismiss: () 
 }
 
 @Composable
-private fun Small(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
 private fun ErrorText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            content()
-        }
-    }
 }

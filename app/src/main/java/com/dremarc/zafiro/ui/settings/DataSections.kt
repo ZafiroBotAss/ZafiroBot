@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -21,9 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.dremarc.zafiro.data.backup.BackupManager
+import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.SectionCard
+import com.dremarc.zafiro.ui.theme.Spacing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,20 +65,29 @@ fun BackupSection(backup: BackupManager, onRestored: () -> Unit) {
         if (uri != null) run({ backup.import(uri) }, onRestored)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Guarda conversaciones, ajustes y recordatorios en un archivo."))
-        Text(
-            tr("No incluye claves, sesión de Claude, imágenes ni Linux. El archivo no va cifrado: tus conversaciones se pueden leer."),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Button(onClick = { export.launch("zafiro-copia.json") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Text(tr("Exportar copia"))
+    SectionCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            MutedText(tr("Guarda conversaciones, ajustes y recordatorios en un archivo."))
+            PrivacyNotice(
+                tr("No incluye claves, sesión de Claude, imágenes ni Linux. El archivo no va cifrado: tus conversaciones se pueden leer."),
+            )
+            Button(
+                onClick = { export.launch("zafiro-copia.json") },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(tr("Exportar copia"))
+            }
+            OutlinedButton(
+                onClick = { import.launch(arrayOf("*/*")) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(tr("Restaurar copia"))
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            result?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
-        OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Text(tr("Restaurar copia"))
-        }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        result?.let { Text(it) }
     }
 }
 
@@ -87,25 +100,27 @@ fun StorageSection() {
     var usage by remember { mutableStateOf<Usage?>(null) }
     LaunchedEffect(Unit) { usage = measure(context) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    SectionCard {
         val current = usage
         if (current == null) {
-            Text(tr("Calculando…"))
+            MutedText(tr("Calculando…"))
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else {
-            SizeRow(tr("Linux y Claude Code"), current.linux)
-            SizeRow(tr("Conversaciones"), current.chats)
-            SizeRow(tr("Imágenes generadas"), current.images)
-            SizeRow(tr("Caché"), current.cache)
-            OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
-                        usage = measure(context)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(tr("Vaciar caché")) }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                SizeRow(tr("Linux y Claude Code"), current.linux)
+                SizeRow(tr("Conversaciones"), current.chats)
+                SizeRow(tr("Imágenes generadas"), current.images)
+                SizeRow(tr("Caché"), current.cache)
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+                            usage = measure(context)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(tr("Vaciar caché")) }
+            }
         }
     }
 }
@@ -113,8 +128,12 @@ fun StorageSection() {
 @Composable
 private fun SizeRow(label: String, bytes: Long) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1f))
-        Text(formatSize(bytes))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            formatSize(bytes),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
