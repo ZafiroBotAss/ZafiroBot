@@ -1,6 +1,8 @@
 package com.dremarc.grokbot
 
 import android.content.Context
+import com.dremarc.grokbot.data.claudecode.ClaudeCodeAssistantRepository
+import com.dremarc.grokbot.data.claudecode.SwitchingAssistantRepository
 import com.dremarc.grokbot.data.imagegen.PollinationsImageGenerator
 import com.dremarc.grokbot.data.linux.LinuxEnvironment
 import com.dremarc.grokbot.data.linux.ProotLinuxEnvironment
@@ -33,11 +35,17 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
-    val assistantRepository: AssistantRepository = AnthropicAssistantRepository(httpClient)
+    val assistantRepository: AssistantRepository by lazy {
+        SwitchingAssistantRepository(
+            api = AnthropicAssistantRepository(httpClient),
+            claudeCode = ClaudeCodeAssistantRepository(proot),
+        )
+    }
     val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)
     val updater = AppUpdater(context.applicationContext, httpClient)
     val mediaRepository: MediaRepository = AndroidMediaRepository(context.applicationContext)
 
-    val linuxEnvironment: LinuxEnvironment = ProotLinuxEnvironment(context, httpClient)
+    private val proot = ProotLinuxEnvironment(context, httpClient)
+    val linuxEnvironment: LinuxEnvironment = proot
     val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
 }

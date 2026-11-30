@@ -100,7 +100,7 @@ fun SettingsScreen(
                     }
                 },
                 supportingText = {
-                    Text("Se guarda cifrada en este dispositivo. Nunca se incluye en la app.")
+                    Text("Opcional. Vacía: el chat usa Claude Code de la Terminal. Si la pones, se guarda cifrada.")
                 },
                 modifier = Modifier.fillMaxWidth(),
             )

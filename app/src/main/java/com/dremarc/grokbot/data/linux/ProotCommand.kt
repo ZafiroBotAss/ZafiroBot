@@ -56,6 +56,10 @@ internal object ProotCommand {
         prootArgs(layout) + listOf("/usr/bin/env", "-i") + guestEnv() +
             listOf("/bin/bash", "-o", "pipefail", "-c", script)
 
+    /** Ejecuta un programa dentro de Ubuntu sin shell: cada argumento llega tal cual. */
+    fun guestExec(layout: LinuxLayout, argv: List<String>): List<String> =
+        prootArgs(layout) + listOf("/usr/bin/env", "-i") + guestEnv() + argv
+
     private fun prootArgs(layout: LinuxLayout): List<String> = listOf(
         layout.proot.path,
         "--kill-on-exit",

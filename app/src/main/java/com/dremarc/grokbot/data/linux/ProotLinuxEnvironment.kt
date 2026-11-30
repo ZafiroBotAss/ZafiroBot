@@ -76,6 +76,14 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         )
     }
 
+    /** Proceso sin TTY dentro de Ubuntu. Válido solo en estado [SetupState.Ready]. */
+    fun guestProcess(argv: List<String>): ProcessBuilder {
+        val builder = ProcessBuilder(ProotCommand.guestExec(layout, argv))
+        builder.environment().clear()
+        builder.environment().putAll(ProotCommand.toPairs(ProotCommand.hostEnv(layout)))
+        return builder
+    }
+
     // Marcadores
 
     private fun marker(step: String) = File(layout.stateDir, "$step.ok")

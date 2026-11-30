@@ -177,11 +177,6 @@ class ChatViewModel(
         }
 
         val appSettings = settings.settings.value
-        if (appSettings.apiKey.isBlank()) {
-            notify(AppError.MissingApiKey.userMessage)
-            return
-        }
-
         transient.update {
             it.copy(
                 draft = "",
