@@ -2,14 +2,14 @@
 # kotlinx.serialization and Room ship their own consumer rules; keep the
 # generated serializers of the small @Serializable models used for Room columns.
 -keepattributes *Annotation*, InnerClasses, Signature
--keepclassmembers class com.dremarc.grokbot.** {
+-keepclassmembers class com.dremarc.zafiro.** {
     *** Companion;
 }
--keep,includedescriptorclasses class com.dremarc.grokbot.data.local.**$$serializer { *; }
--keepclassmembers class com.dremarc.grokbot.data.local.** {
+-keep,includedescriptorclasses class com.dremarc.zafiro.data.local.**$$serializer { *; }
+-keepclassmembers class com.dremarc.zafiro.data.local.** {
     *** Companion;
 }
--keepclasseswithmembers class com.dremarc.grokbot.data.local.** {
+-keepclasseswithmembers class com.dremarc.zafiro.data.local.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 

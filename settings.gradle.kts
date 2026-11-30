@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GrokBotApp"
+rootProject.name = "Zafiro"
 include(":app")

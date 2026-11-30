@@ -9,17 +9,17 @@ plugins {
 }
 
 android {
-    namespace = "com.dremarc.grokbot"
+    namespace = "com.dremarc.zafiro"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.dremarc.grokbot"
+        applicationId = "com.dremarc.zafiro"
         minSdk = 26
         // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
         // por la restricción de ejecución desde el directorio de datos (Android 10+).
         targetSdk = 28
-        versionCode = 6
-        versionName = "1.6.0"
+        versionCode = 7
+        versionName = "1.7.0"
 
         // Solo arm64-v8a: el motor Linux y el PTY de Termux se prueban solo en ese ABI.
         ndk {

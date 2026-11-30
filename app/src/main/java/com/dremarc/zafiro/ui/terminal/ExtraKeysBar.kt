@@ -1,0 +1,83 @@
+package com.dremarc.zafiro.ui.terminal
+
+import android.view.KeyEvent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Teclas que el teclado Android no ofrece en un terminal. */
+@Composable
+fun ExtraKeysBar(store: TerminalSessionStore, modifier: Modifier = Modifier) {
+    val ctrl by store.ctrlActive.collectAsStateWithLifecycle()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        KeyText("ESC") { store.sendKey(KeyEvent.KEYCODE_ESCAPE) }
+        KeyText("TAB") { store.sendKey(KeyEvent.KEYCODE_TAB) }
+        KeyText("CTRL", active = ctrl) { store.toggleCtrl() }
+        KeyIcon(Icons.Filled.KeyboardArrowLeft, "Izquierda") { store.sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
+        KeyIcon(Icons.Filled.KeyboardArrowUp, "Arriba") { store.sendKey(KeyEvent.KEYCODE_DPAD_UP) }
+        KeyIcon(Icons.Filled.KeyboardArrowDown, "Abajo") { store.sendKey(KeyEvent.KEYCODE_DPAD_DOWN) }
+        KeyIcon(Icons.Filled.KeyboardArrowRight, "Derecha") { store.sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        KeyText("/") { store.sendChar('/') }
+        KeyText("-") { store.sendChar('-') }
+    }
+}
+
+@Composable
+private fun KeyText(label: String, active: Boolean = false, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        colors = if (active) {
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        } else {
+            ButtonDefaults.filledTonalButtonColors()
+        },
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.heightIn(min = 36.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun KeyIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.heightIn(min = 36.dp),
+    ) {
+        Icon(icon, contentDescription = description)
+    }
+}

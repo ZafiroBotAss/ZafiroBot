@@ -1,0 +1,55 @@
+package com.dremarc.zafiro
+
+import android.content.Context
+import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
+import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
+import com.dremarc.zafiro.data.imagegen.PollinationsImageGenerator
+import com.dremarc.zafiro.data.linux.LinuxEnvironment
+import com.dremarc.zafiro.data.linux.ProotLinuxEnvironment
+import com.dremarc.zafiro.data.local.AppDatabase
+import com.dremarc.zafiro.data.local.RoomConversationRepository
+import com.dremarc.zafiro.data.media.AndroidMediaRepository
+import com.dremarc.zafiro.data.remote.AnthropicAssistantRepository
+import com.dremarc.zafiro.data.radar.RadarController
+import com.dremarc.zafiro.data.routing.RoutingAssistantRepository
+import com.dremarc.zafiro.data.settings.EncryptedSettingsStore
+import com.dremarc.zafiro.data.update.AppUpdater
+import com.dremarc.zafiro.domain.imagegen.ImageGenerator
+import com.dremarc.zafiro.domain.repository.AssistantRepository
+import com.dremarc.zafiro.domain.repository.ConversationRepository
+import com.dremarc.zafiro.domain.repository.MediaRepository
+import com.dremarc.zafiro.domain.repository.SettingsRepository
+import com.dremarc.zafiro.ui.terminal.TerminalSessionStore
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/** Manual composition root: creates the data layer once and hands it to the ViewModels. */
+class AppContainer(context: Context) {
+
+    // Streaming responses can be quiet for a while, so the read timeout is generous.
+    private val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(120, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    private val database = AppDatabase.create(context)
+
+    val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
+    val conversationRepository: ConversationRepository = RoomConversationRepository(database)
+    val assistantRepository: AssistantRepository by lazy {
+        RoutingAssistantRepository(
+            anthropicApi = AnthropicAssistantRepository(httpClient),
+            claudeCode = ClaudeCodeAssistantRepository(proot),
+            free = OpenAiCompatibleClient(httpClient),
+        )
+    }
+    val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)
+    val updater = AppUpdater(context.applicationContext, httpClient)
+    val mediaRepository: MediaRepository = AndroidMediaRepository(context.applicationContext)
+
+    private val proot = ProotLinuxEnvironment(context, httpClient)
+    val linuxEnvironment: LinuxEnvironment = proot
+    val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
+    val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot) }
+}
