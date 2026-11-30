@@ -77,6 +77,19 @@ class WhatsAppController(
         _state.update { it.copy(chats = mergeChat(it.chats, chat)) }
     }
 
+    /** La notificación ya no existe (leída o descartada): el chat deja de estar pendiente. */
+    internal fun removed(id: String) {
+        replies.remove(id)
+        // El texto escrito se conserva: WhatsApp puede volver a publicar el mismo chat.
+        _state.update { it.copy(chats = it.chats.filterNot { chat -> chat.id == id }) }
+    }
+
+    /** Tras leer las notificaciones activas: descarta los chats que ya no tienen ninguna. */
+    internal fun sync(active: Set<String>) {
+        replies.keys.retainAll(active)
+        _state.update { it.copy(chats = retainChats(it.chats, active)) }
+    }
+
     fun setDraft(id: String, text: String) = _state.update { it.copy(drafts = it.drafts + (id to text)) }
 
     fun clear() {
@@ -135,9 +148,8 @@ class WhatsAppController(
             if (!sent || chat == null) {
                 state.copy(message = tr("No se pudo enviar: abre el chat en WhatsApp."))
             } else {
-                val own = chat.copy(messages = listOf(WaMessage(null, body, System.currentTimeMillis())))
                 state.copy(
-                    chats = mergeChat(state.chats, own),
+                    chats = appendOwn(state.chats, id, body, System.currentTimeMillis()),
                     drafts = state.drafts - id,
                     message = tr("Respuesta enviada a {0}. Compruébalo en WhatsApp.", chat.title),
                 )

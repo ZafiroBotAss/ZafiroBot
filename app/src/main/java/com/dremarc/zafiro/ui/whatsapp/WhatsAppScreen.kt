@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -127,34 +128,36 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
             state.summary?.let { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp)) } }
 
             state.chats.forEach { chat ->
-                val draft = state.drafts[chat.id].orEmpty()
-                val drafting = state.drafting == chat.id
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(chat.title, style = MaterialTheme.typography.titleSmall)
-                        chat.messages.takeLast(VISIBLE_MESSAGES).forEach { message ->
-                            Text(
-                                "${message.sender ?: tr("Tú")}: ${message.text}",
-                                style = MaterialTheme.typography.bodySmall,
+                key(chat.id) {
+                    val draft = state.drafts[chat.id].orEmpty()
+                    val drafting = state.drafting == chat.id
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(chat.title, style = MaterialTheme.typography.titleSmall)
+                            chat.messages.takeLast(VISIBLE_MESSAGES).forEach { message ->
+                                Text(
+                                    "${message.sender ?: tr("Tú")}: ${message.text}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            OutlinedTextField(
+                                value = draft,
+                                onValueChange = { whatsApp.setDraft(chat.id, it) },
+                                label = { Text(tr("Respuesta o idea")) },
+                                enabled = !drafting,
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                        }
-                        OutlinedTextField(
-                            value = draft,
-                            onValueChange = { whatsApp.setDraft(chat.id, it) },
-                            label = { Text(tr("Respuesta o idea")) },
-                            enabled = !drafting,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (drafting) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Row {
-                            TextButton(
-                                onClick = { whatsApp.draft(chat.id) },
-                                enabled = state.drafting == null,
-                            ) { Text(tr("Redactar con Claude")) }
-                            TextButton(
-                                onClick = { confirming = chat to draft.trim() },
-                                enabled = !drafting && draft.isNotBlank(),
-                            ) { Text(tr("Enviar…")) }
+                            if (drafting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Row {
+                                TextButton(
+                                    onClick = { whatsApp.draft(chat.id) },
+                                    enabled = state.drafting == null,
+                                ) { Text(tr("Redactar con Claude")) }
+                                TextButton(
+                                    onClick = { confirming = chat to draft.trim() },
+                                    enabled = !drafting && draft.isNotBlank(),
+                                ) { Text(tr("Enviar…")) }
+                            }
                         }
                     }
                 }

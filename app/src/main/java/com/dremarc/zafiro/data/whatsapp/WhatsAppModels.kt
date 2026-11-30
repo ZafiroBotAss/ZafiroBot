@@ -28,14 +28,28 @@ private const val OWN_ECHO_MS = 60_000L
 private fun WaMessage.repeats(other: WaMessage): Boolean = sender == other.sender && text == other.text &&
     (at == other.at || sender == null && kotlin.math.abs(at - other.at) < OWN_ECHO_MS)
 
-/** Une [update]con lo ya visto, sin repetir, con el chat más reciente primero. */
+/** Une [update] con lo ya visto: un mensaje se descarta solo si ya estaba en el historial. */
 internal fun mergeChat(chats: List<WaChat>, update: WaChat): List<WaChat> {
     val known = chats.firstOrNull { it.id == update.id }?.messages.orEmpty()
-    val messages = (known + update.messages.map { it.copy(text = it.text.take(MAX_TEXT)) })
-        .fold(emptyList<WaMessage>()) { seen, next -> if (seen.any { it.repeats(next) }) seen else seen + next }
-        .sortedBy { it.at }
-        .takeLast(MAX_MESSAGES)
-    return (listOf(update.copy(messages = messages)) + chats.filterNot { it.id == update.id })
+    val fresh = update.messages
+        .map { it.copy(text = it.text.take(MAX_TEXT)) }
+        .distinct()
+        .filter { next -> known.none { it.repeats(next) } }
+    return place(chats, update.copy(messages = known + fresh))
+}
+
+/** Añade el mensaje que el usuario acaba de enviar. No se compara con el historial: es nuevo. */
+internal fun appendOwn(chats: List<WaChat>, id: String, text: String, at: Long): List<WaChat> {
+    val chat = chats.firstOrNull { it.id == id } ?: return chats
+    return place(chats, chat.copy(messages = chat.messages + WaMessage(null, text.take(MAX_TEXT), at)))
+}
+
+/** Quita los chats cuya notificación ya no está activa. */
+internal fun retainChats(chats: List<WaChat>, active: Set<String>): List<WaChat> = chats.filter { it.id in active }
+
+private fun place(chats: List<WaChat>, chat: WaChat): List<WaChat> {
+    val messages = chat.messages.sortedBy { it.at }.takeLast(MAX_MESSAGES)
+    return (listOf(chat.copy(messages = messages)) + chats.filterNot { it.id == chat.id })
         .sortedByDescending { it.lastAt }
         .take(MAX_CHATS)
 }

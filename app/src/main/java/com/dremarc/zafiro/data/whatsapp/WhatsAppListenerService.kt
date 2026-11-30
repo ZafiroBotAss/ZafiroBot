@@ -19,7 +19,7 @@ class WhatsAppListenerService : NotificationListenerService() {
     private val controller get() = (application as ZafiroApplication).container.whatsApp
 
     override fun onListenerConnected() {
-        controller.connected { runCatching { activeNotifications?.forEach(::read) } }
+        controller.connected { syncActive() }
     }
 
     override fun onListenerDisconnected() {
@@ -30,6 +30,17 @@ class WhatsAppListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) = read(sbn)
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.packageName in PACKAGES) controller.removed(sbn.key)
+    }
+
+    /** Lee las notificaciones activas y descarta los chats que ya no tienen ninguna. */
+    private fun syncActive() {
+        val active = runCatching { activeNotifications }.getOrNull() ?: return
+        active.forEach(::read)
+        controller.sync(active.filter { it.packageName in PACKAGES }.map { it.key }.toSet())
+    }
 
     private fun read(sbn: StatusBarNotification) {
         if (sbn.packageName !in PACKAGES || !controller.state.value.enabled) return

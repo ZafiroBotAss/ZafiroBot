@@ -247,5 +247,7 @@
  "Claude no devolvió texto.": "O Claude não devolveu texto.",
  "No se pudo consultar a Claude: {0}": "Não foi possível consultar o Claude: {0}",
  "WhatsApp: lee y resume los mensajes de las notificaciones": "WhatsApp: lê e resume as mensagens das notificações",
- "Redacta respuestas con Claude; solo se envían si las confirmas": "Redige respostas com o Claude; só são enviadas se você confirmar"
+ "Redacta respuestas con Claude; solo se envían si las confirmas": "Redige respostas com o Claude; só são enviadas se você confirmar",
+ "WhatsApp: no se pierden mensajes repetidos y los chats ya leídos salen de la lista": "WhatsApp: mensagens repetidas já não se perdem e as conversas lidas saem da lista",
+ "Idiomas: la descarga ya no deja la lista vacía": "Idiomas: o download já não deixa a lista vazia"
 }

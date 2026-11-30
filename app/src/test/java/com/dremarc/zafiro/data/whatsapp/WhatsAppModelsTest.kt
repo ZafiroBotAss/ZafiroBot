@@ -31,6 +31,34 @@ class WhatsAppModelsTest {
         assertEquals(listOf("hola", "voy", "ok", "voy"), chats[0].messages.map { it.text })
     }
 
+    /** Dos mensajes propios iguales con un minuto de diferencia son dos mensajes, no uno. */
+    @Test
+    fun keepsRepeatedOwnMessagesFromOneNotification() {
+        val chats = mergeChat(emptyList(), chat("a", WaMessage(null, "ok", 1_000), WaMessage(null, "ok", 31_000)))
+        assertEquals(listOf("ok", "ok"), chats[0].messages.map { it.text })
+    }
+
+    /** El eco del envío siempre se añade, aunque el mismo texto propio sea reciente. */
+    @Test
+    fun appendsOwnEchoEvenIfSameTextWasSentRecently() {
+        val chats = appendOwn(mergeChat(emptyList(), chat("a", WaMessage(null, "ok", 1_000))), "a", "ok", 11_000)
+        assertEquals(listOf("ok", "ok"), chats[0].messages.map { it.text })
+    }
+
+    /** Cuando WhatsApp devuelve el mensaje enviado en una notificación, no se duplica. */
+    @Test
+    fun notificationCopyOfSentMessageIsNotDuplicated() {
+        var chats = appendOwn(mergeChat(emptyList(), chat("a", WaMessage("Ana", "hola", 1))), "a", "voy", 100)
+        chats = mergeChat(chats, chat("a", WaMessage("Ana", "hola", 1), WaMessage(null, "voy", 130)))
+        assertEquals(listOf("hola", "voy"), chats[0].messages.map { it.text })
+    }
+
+    @Test
+    fun dropsChatsWhoseNotificationEnded() {
+        val chats = listOf(chat("a", WaMessage("x", "1", 1)), chat("b", WaMessage("y", "2", 2)))
+        assertEquals(listOf("b"), retainChats(chats, setOf("b")).map { it.id })
+    }
+
     @Test
     fun limitsChatsAndMessages() {
         var chats = emptyList<WaChat>()
