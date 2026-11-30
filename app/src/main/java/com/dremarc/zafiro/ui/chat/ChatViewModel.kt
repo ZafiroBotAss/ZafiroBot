@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
@@ -152,7 +153,7 @@ class ChatViewModel(
 
     fun addAttachment(uri: String) {
         if (transient.value.attachments.size >= MAX_ATTACHMENTS) {
-            notify("Máximo $MAX_ATTACHMENTS adjuntos por mensaje")
+            notify(tr("Máximo {0} adjuntos por mensaje", MAX_ATTACHMENTS))
             return
         }
         viewModelScope.launch {
@@ -161,7 +162,7 @@ class ChatViewModel(
                     transient.update { current -> current.copy(attachments = current.attachments + attachment) }
                 }
                 .onFailure { error ->
-                    notify("No se pudo adjuntar el archivo: ${error.message ?: "error desconocido"}")
+                    notify(tr("No se pudo adjuntar el archivo: {0}", error.message ?: "error desconocido"))
                 }
         }
     }
@@ -219,8 +220,8 @@ class ChatViewModel(
     fun exportImage(localPath: String, destinationUri: String) {
         viewModelScope.launch {
             media.exportImage(localPath, destinationUri)
-                .onSuccess { notify("Imagen guardada") }
-                .onFailure { error -> notify("No se pudo guardar la imagen: ${error.message ?: "error"}") }
+                .onSuccess { notify(tr("Imagen guardada")) }
+                .onFailure { error -> notify(tr("No se pudo guardar la imagen: {0}", error.message ?: "error")) }
         }
     }
 
@@ -297,7 +298,7 @@ class ChatViewModel(
 
     private fun generateImage(prompt: String) {
         if (prompt.isBlank()) {
-            notify("Uso: /imagine <descripción de la imagen>")
+            notify(tr("Uso: /imagine <descripción de la imagen>"))
             return
         }
         if (transient.value.isGeneratingImage) return
@@ -306,7 +307,7 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 val conversationId = activeId.value
-                    ?: conversations.createConversation(titleFor("Imagen: $prompt", emptyList()))
+                    ?: conversations.createConversation(titleFor(tr("Imagen: {0}", prompt), emptyList()))
                         .also { activeId.value = it }
                 conversations.addMessage(
                     NewMessage(conversationId, Role.USER, "$IMAGINE_COMMAND $prompt", now()),
@@ -318,14 +319,14 @@ class ChatViewModel(
                             NewMessage(
                                 conversationId = conversationId,
                                 role = Role.ASSISTANT,
-                                text = "Imagen generada para: $prompt",
+                                text = tr("Imagen generada para: {0}", prompt),
                                 createdAt = now(),
                                 imagePath = path,
                             ),
                         )
                     }
                     .onFailure { error ->
-                        notify("No se pudo generar la imagen: ${error.message ?: "error desconocido"}")
+                        notify(tr("No se pudo generar la imagen: {0}", error.message ?: "error desconocido"))
                     }
             } finally {
                 transient.update { it.copy(isGeneratingImage = false) }
@@ -338,7 +339,7 @@ class ChatViewModel(
             .replace('\n', ' ')
             .trim()
         return when {
-            base.isEmpty() -> "Nueva conversación"
+            base.isEmpty() -> tr("Nueva conversación")
             base.length > TITLE_MAX_LENGTH -> base.take(TITLE_MAX_LENGTH) + "…"
             else -> base
         }

@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.terminal
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,10 +46,10 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Terminal") },
+                title = { Text(tr("Terminal")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
                     }
                 },
             )
@@ -103,11 +104,11 @@ private fun TerminalContent(store: TerminalSessionStore) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "El shell ha terminado.",
+                        tr("El shell ha terminado."),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { store.restart() }) { Text("Reiniciar") }
+                    TextButton(onClick = { store.restart() }) { Text(tr("Reiniciar")) }
                 }
             }
 
@@ -125,16 +126,15 @@ private fun InstallContent(state: SetupState, onInstall: () -> Unit) {
     ) {
         when (state) {
             SetupState.NotInstalled -> {
-                Text("Linux no está instalado", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Linux no está instalado"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Se descargan Ubuntu y Claude Code en el teléfono. La descarga es grande: " +
-                        "conéctate a Wi-Fi antes de empezar.",
+                    tr("Se descargan Ubuntu y Claude Code en el teléfono. La descarga es grande: conéctate a Wi-Fi antes de empezar."),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = onInstall) { Text("Instalar Linux") }
+                Button(onClick = onInstall) { Text(tr("Instalar Linux")) }
             }
 
             is SetupState.Working -> {
@@ -150,14 +150,14 @@ private fun InstallContent(state: SetupState, onInstall: () -> Unit) {
 
             is SetupState.Failed -> {
                 Text(
-                    "No se pudo instalar Linux",
+                    tr("No se pudo instalar Linux"),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(state.message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = onInstall) { Text("Reintentar") }
+                Button(onClick = onInstall) { Text(tr("Reintentar")) }
             }
 
             SetupState.Ready -> Unit

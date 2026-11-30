@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,7 +95,7 @@ fun Composer(
             FilterChip(
                 selected = webSearchEnabled,
                 onClick = { onToggleWebSearch(!webSearchEnabled) },
-                label = { Text("Búsqueda web") },
+                label = { Text(tr("Búsqueda web")) },
                 leadingIcon = {
                     Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
@@ -102,7 +103,7 @@ fun Composer(
             FilterChip(
                 selected = googleEnabled,
                 onClick = { onToggleGoogle(!googleEnabled) },
-                label = { Text("Mi Google") },
+                label = { Text(tr("Mi Google")) },
                 leadingIcon = {
                     Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
@@ -113,7 +114,7 @@ fun Composer(
                     onClick = { onRemoveAttachment(index) },
                     label = { Text(attachment.name, maxLines = 1) },
                     trailingIcon = {
-                        Icon(Icons.Filled.Close, contentDescription = "Quitar adjunto", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Close, contentDescription = tr("Quitar adjunto"), modifier = Modifier.size(16.dp))
                     },
                 )
             }
@@ -122,7 +123,7 @@ fun Composer(
         OutlinedTextField(
             value = draft,
             onValueChange = onDraftChange,
-            placeholder = { Text("Pregunta a Z4firo…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text(tr("Pregunta a Z4firo…"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             maxLines = 6,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -134,11 +135,11 @@ fun Composer(
         ) {
             Box {
                 IconButton(onClick = { attachMenuOpen = true }) {
-                    Icon(Icons.Filled.AttachFile, contentDescription = "Adjuntar")
+                    Icon(Icons.Filled.AttachFile, contentDescription = tr("Adjuntar"))
                 }
                 DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Imagen de la galería") },
+                        text = { Text(tr("Imagen de la galería")) },
                         leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
                         onClick = {
                             attachMenuOpen = false
@@ -146,7 +147,7 @@ fun Composer(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Hacer una foto") },
+                        text = { Text(tr("Hacer una foto")) },
                         leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
                         onClick = {
                             attachMenuOpen = false
@@ -154,7 +155,7 @@ fun Composer(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("PDF o archivo de texto") },
+                        text = { Text(tr("PDF o archivo de texto")) },
                         leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
                         onClick = {
                             attachMenuOpen = false
@@ -165,7 +166,7 @@ fun Composer(
             }
 
             IconButton(onClick = onImageClick, enabled = !isGeneratingImage) {
-                Icon(Icons.Filled.Image, contentDescription = "Generar imagen (/imagine)")
+                Icon(Icons.Filled.Image, contentDescription = tr("Generar imagen (/imagine)"))
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -173,18 +174,18 @@ fun Composer(
             IconButton(onClick = onMicClick) {
                 Icon(
                     imageVector = if (isListening) Icons.Filled.MicOff else Icons.Filled.Mic,
-                    contentDescription = if (isListening) "Detener dictado" else "Dictar por voz",
+                    contentDescription = if (isListening) tr("Detener dictado") else tr("Dictar por voz"),
                     tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
             }
 
             if (isStreaming) {
                 FilledIconButton(onClick = onStop) {
-                    Icon(Icons.Filled.Stop, contentDescription = "Detener respuesta")
+                    Icon(Icons.Filled.Stop, contentDescription = tr("Detener respuesta"))
                 }
             } else {
                 FilledIconButton(onClick = onSend, enabled = canSend) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = tr("Enviar"))
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.linux
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -55,13 +56,13 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
             } catch (e: CancellationException) {
                 throw e
             } catch (e: LinuxSetupException) {
-                _state.value = SetupState.Failed(e.message ?: "Error desconocido al instalar Linux.")
+                _state.value = SetupState.Failed(e.message ?: tr("Error desconocido al instalar Linux."))
             } catch (e: IOException) {
                 _state.value = SetupState.Failed(
-                    "Error de disco o red: ${e.message ?: "sin detalle"}. Pulsa reintentar.",
+                    tr("Error de disco o red: {0}. Pulsa reintentar.", e.message ?: "sin detalle"),
                 )
             } catch (e: Exception) {
-                _state.value = SetupState.Failed("Error inesperado (${e.javaClass.simpleName}). Pulsa reintentar.")
+                _state.value = SetupState.Failed(tr("Error inesperado ({0}). Pulsa reintentar.", e.javaClass.simpleName))
             }
         }
     }
@@ -111,7 +112,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     /** Copia proot, loader y bibliotecas desde assets y comprueba su SHA-256. */
     private fun prepareRuntime() {
         if (isRuntimeCurrent() && LinuxSources.RUNTIME_FILES.all { File(layout.runtimeDir, it.name).isFile }) return
-        report("Preparando PRoot", null)
+        report(tr("Preparando PRoot"), null)
         layout.runtimeDir.mkdirs()
         layout.tmpDir.mkdirs()
         for (file in LinuxSources.RUNTIME_FILES) {
@@ -124,12 +125,12 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
                 if (sha256Hex(tmp) != file.sha256) {
                     tmp.delete()
                     throw LinuxSetupException(
-                        "El componente ${file.name} incluido en la app no coincide con su SHA-256.",
+                        tr("El componente {0} incluido en la app no coincide con su SHA-256.", file.name),
                     )
                 }
                 if (!tmp.renameTo(dest)) {
                     tmp.delete()
-                    throw LinuxSetupException("No se pudo instalar ${file.name}.")
+                    throw LinuxSetupException(tr("No se pudo instalar {0}.", file.name))
                 }
             }
             dest.setReadable(true, false)
@@ -143,14 +144,14 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     private fun prepareRootfs() {
         if (isDone("rootfs") && layout.rootfs.isDirectory) return
         val archive = downloadUbuntu()
-        report("Extrayendo Ubuntu 26.04.1", 0f)
+        report(tr("Extrayendo Ubuntu 26.04.1"), 0f)
         deleteTree(layout.rootfsPartial)
         TarGzExtractor(layout.rootfsPartial).extract(archive) {
-            report("Extrayendo Ubuntu 26.04.1", it.coerceIn(0f, 1f))
+            report(tr("Extrayendo Ubuntu 26.04.1"), it.coerceIn(0f, 1f))
         }
         deleteTree(layout.rootfs)
         if (!layout.rootfsPartial.renameTo(layout.rootfs)) {
-            throw LinuxSetupException("No se pudo activar el sistema Ubuntu extraído.")
+            throw LinuxSetupException(tr("No se pudo activar el sistema Ubuntu extraído."))
         }
         markDone("rootfs")
         archive.delete()
@@ -169,7 +170,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
 
         val part = File(downloadDir, "${LinuxSources.UBUNTU_FILE}.part")
         val offset = if (part.isFile && part.length() in 1 until LinuxSources.UBUNTU_SIZE) part.length() else 0L
-        report(DOWNLOAD_STEP, offset.toFloat() / LinuxSources.UBUNTU_SIZE)
+        report(tr(DOWNLOAD_STEP), offset.toFloat() / LinuxSources.UBUNTU_SIZE)
 
         val request = Request.Builder()
             .url(LinuxSources.UBUNTU_URL)
@@ -178,15 +179,15 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         httpClient.newCall(request).execute().use { response ->
             if (response.code == 416) {
                 part.delete()
-                throw LinuxSetupException("La descarga parcial de Ubuntu no es válida. Pulsa reintentar.")
+                throw LinuxSetupException(tr("La descarga parcial de Ubuntu no es válida. Pulsa reintentar."))
             }
             if (!response.isSuccessful) {
                 throw LinuxSetupException(
-                    "No se pudo descargar Ubuntu (HTTP ${response.code}). Comprueba la conexión y reintenta.",
+                    tr("No se pudo descargar Ubuntu (HTTP {0}). Comprueba la conexión y reintenta.", response.code),
                 )
             }
             val append = response.code == 206 && offset > 0
-            val body = response.body ?: throw LinuxSetupException("La descarga de Ubuntu llegó vacía.")
+            val body = response.body ?: throw LinuxSetupException(tr("La descarga de Ubuntu llegó vacía."))
             var written = if (append) offset else 0L
             FileOutputStream(part, append).use { out ->
                 body.byteStream().use { input ->
@@ -196,7 +197,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
                         if (read < 0) break
                         out.write(buffer, 0, read)
                         written += read
-                        report(DOWNLOAD_STEP, (written.toFloat() / LinuxSources.UBUNTU_SIZE).coerceIn(0f, 1f))
+                        report(tr(DOWNLOAD_STEP), (written.toFloat() / LinuxSources.UBUNTU_SIZE).coerceIn(0f, 1f))
                     }
                 }
             }
@@ -205,17 +206,17 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         if (part.length() != LinuxSources.UBUNTU_SIZE || sha256Hex(part) != LinuxSources.UBUNTU_SHA256) {
             part.delete()
             throw LinuxSetupException(
-                "La descarga de Ubuntu no coincide con su SHA-256 publicado. Se borra y se repetirá al reintentar.",
+                tr("La descarga de Ubuntu no coincide con su SHA-256 publicado. Se borra y se repetirá al reintentar."),
             )
         }
-        if (!part.renameTo(archive)) throw LinuxSetupException("No se pudo guardar la descarga de Ubuntu.")
+        if (!part.renameTo(archive)) throw LinuxSetupException(tr("No se pudo guardar la descarga de Ubuntu."))
         return archive
     }
 
     /** resolv.conf y hosts como ficheros regulares, sustituyendo cualquier enlace. */
     private fun prepareGuestConfig() {
         if (isDone("config")) return
-        report("Configurando red y directorios", null)
+        report(tr("Configurando red y directorios"), null)
         layout.l2sDir.mkdirs()
         val etc = File(layout.rootfs, "etc")
         etc.mkdirs()
@@ -234,11 +235,11 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     private suspend fun prepareGuestPackages() {
         if (isDone("packages")) return
         runInGuest(
-            label = "Instalando curl y certificados en Ubuntu",
+            label = tr("Instalando curl y certificados en Ubuntu"),
             script = "export DEBIAN_FRONTEND=noninteractive && dpkg --configure -a && apt-get update && " +
                 "apt-get install -y --no-install-recommends curl ca-certificates",
             timeoutMinutes = GUEST_TIMEOUT_MIN,
-            errorPrefix = "No se pudo instalar curl y certificados en Ubuntu",
+            errorPrefix = tr("No se pudo instalar curl y certificados en Ubuntu"),
         )
         markDone("packages")
     }
@@ -247,10 +248,10 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     private suspend fun prepareClaudeCode() {
         if (isDone("claude")) return
         runInGuest(
-            label = "Instalando Claude Code con el instalador oficial",
+            label = tr("Instalando Claude Code con el instalador oficial"),
             script = "curl -fsSL ${LinuxSources.CLAUDE_INSTALL_URL} | bash && claude --version",
             timeoutMinutes = GUEST_TIMEOUT_MIN,
-            errorPrefix = "No se pudo instalar Claude Code",
+            errorPrefix = tr("No se pudo instalar Claude Code"),
         )
         markDone("claude")
     }
@@ -264,7 +265,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         val process = try {
             builder.start()
         } catch (e: IOException) {
-            throw LinuxSetupException("No se pudo iniciar PRoot: ${e.message ?: "sin detalle"}")
+            throw LinuxSetupException(tr("No se pudo iniciar PRoot: {0}", e.message ?: "sin detalle"))
         }
 
         val timedOut = AtomicBoolean(false)
@@ -286,10 +287,10 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
                 watchdog.cancel()
                 when {
                     timedOut.get() -> throw LinuxSetupException(
-                        "$errorPrefix: se agotó el tiempo ($timeoutMinutes min). Pulsa reintentar.",
+                        tr("{0}: se agotó el tiempo ({1} min). Pulsa reintentar.", errorPrefix, timeoutMinutes),
                     )
                     code != 0 -> throw LinuxSetupException(
-                        "$errorPrefix (código $code): ${tail.takeLast(4).joinToString(" | ").take(ERROR_CHARS)}",
+                        tr("{0} (código {1}): {2}", errorPrefix, code, tail.takeLast(4).joinToString(" | ").take(ERROR_CHARS)),
                     )
                 }
             }

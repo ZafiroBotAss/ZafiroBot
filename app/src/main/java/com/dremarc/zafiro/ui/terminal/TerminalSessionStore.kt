@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.terminal
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.ClipData
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
@@ -101,7 +102,7 @@ class TerminalSessionStore(
         val session = _session.value ?: return
         val clip = appContext.getSystemService(ClipboardManager::class.java)?.primaryClip
         if (clip == null || clip.itemCount == 0) {
-            toast("El portapapeles está vacío")
+            toast(tr("El portapapeles está vacío"))
             return
         }
         session.emulator?.paste(clip.getItemAt(0).coerceToText(appContext).toString())
@@ -111,14 +112,14 @@ class TerminalSessionStore(
         val transcript = _session.value?.emulator?.screen?.transcriptTextWithFullLinesJoined.orEmpty()
         val url = pickLink(copiedLink, transcript)
         when {
-            url == null -> toast("No hay enlaces en la terminal")
-            isCutLoginLink(url) -> toast("El enlace se ve cortado: pulsa c y vuelve a tocar Abrir enlace")
+            url == null -> toast(tr("No hay enlaces en la terminal"))
+            isCutLoginLink(url) -> toast(tr("El enlace se ve cortado: pulsa c y vuelve a tocar Abrir enlace"))
             else -> try {
                 appContext.startActivity(
                     Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             } catch (e: ActivityNotFoundException) {
-                toast("No hay navegador para abrir el enlace")
+                toast(tr("No hay navegador para abrir el enlace"))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.navigation
 
+import com.dremarc.zafiro.ui.settings.LanguageSection
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -66,6 +67,7 @@ fun AppNavHost(container: AppContainer) {
             SettingsScreen(
                 viewModel = viewModel,
                 updateSection = { UpdateSection(container.updater) },
+                languageSection = { LanguageSection(container.languages) },
                 backupSection = { BackupSection(container.backup, onRestored = viewModel::reload) },
                 onBack = { navController.popBackStack() },
             )

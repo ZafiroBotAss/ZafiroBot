@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.terminal
 
+import com.dremarc.zafiro.i18n.tr
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -40,15 +41,15 @@ fun ExtraKeysBar(store: TerminalSessionStore, modifier: Modifier = Modifier) {
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        KeyText("PEGAR") { store.paste() }
-        KeyText("ABRIR ENLACE") { store.openLink() }
+        KeyText(tr("PEGAR")) { store.paste() }
+        KeyText(tr("ABRIR ENLACE")) { store.openLink() }
         KeyText("ESC") { store.sendKey(KeyEvent.KEYCODE_ESCAPE) }
         KeyText("TAB") { store.sendKey(KeyEvent.KEYCODE_TAB) }
         KeyText("CTRL", active = ctrl) { store.toggleCtrl() }
-        KeyIcon(Icons.Filled.KeyboardArrowLeft, "Izquierda") { store.sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
-        KeyIcon(Icons.Filled.KeyboardArrowUp, "Arriba") { store.sendKey(KeyEvent.KEYCODE_DPAD_UP) }
-        KeyIcon(Icons.Filled.KeyboardArrowDown, "Abajo") { store.sendKey(KeyEvent.KEYCODE_DPAD_DOWN) }
-        KeyIcon(Icons.Filled.KeyboardArrowRight, "Derecha") { store.sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        KeyIcon(Icons.Filled.KeyboardArrowLeft, tr("Izquierda")) { store.sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
+        KeyIcon(Icons.Filled.KeyboardArrowUp, tr("Arriba")) { store.sendKey(KeyEvent.KEYCODE_DPAD_UP) }
+        KeyIcon(Icons.Filled.KeyboardArrowDown, tr("Abajo")) { store.sendKey(KeyEvent.KEYCODE_DPAD_DOWN) }
+        KeyIcon(Icons.Filled.KeyboardArrowRight, tr("Derecha")) { store.sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
         KeyText("/") { store.sendChar('/') }
         KeyText("-") { store.sendChar('-') }
     }

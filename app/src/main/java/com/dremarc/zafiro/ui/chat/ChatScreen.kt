@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat
 
+import com.dremarc.zafiro.i18n.tr
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -129,7 +130,7 @@ fun ChatScreen(
     val requestMicPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) startListening() else viewModel.notify("Permiso de micrófono denegado")
+        if (granted) startListening() else viewModel.notify(tr("Permiso de micrófono denegado"))
     }
 
     fun onMicClick() {
@@ -139,7 +140,7 @@ fun ChatScreen(
             return
         }
         if (!speech.isAvailable()) {
-            viewModel.notify("Reconocimiento de voz no disponible en este dispositivo")
+            viewModel.notify(tr("Reconocimiento de voz no disponible en este dispositivo"))
             return
         }
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -172,7 +173,7 @@ fun ChatScreen(
         try {
             takePicture.launch(uri)
         } catch (e: ActivityNotFoundException) {
-            viewModel.notify("No hay ninguna aplicación de cámara disponible")
+            viewModel.notify(tr("No hay ninguna aplicación de cámara disponible"))
         }
     }
 
@@ -219,12 +220,12 @@ fun ChatScreen(
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Filled.Menu, contentDescription = "Abrir conversaciones")
+                            Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
                         }
                     },
                     actions = {
                         IconButton(onClick = { viewModel.newChat() }) {
-                            Icon(Icons.Filled.Add, contentDescription = "Nuevo chat")
+                            Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
                         }
                     },
                 )
@@ -278,7 +279,7 @@ fun ChatScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                Text("Generando imagen…", style = MaterialTheme.typography.bodyMedium)
+                                Text(tr("Generando imagen…"), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -356,8 +357,7 @@ private fun EmptyState(modifier: Modifier) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Pregúntame lo que quieras. Activa la búsqueda web para datos recientes " +
-                "o escribe /imagine seguido de una idea para generar una imagen.",
+            text = tr("Pregúntame lo que quieras. Activa la búsqueda web para datos recientes o escribe /imagine seguido de una idea para generar una imagen."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

@@ -1,15 +1,19 @@
 package com.dremarc.zafiro.domain.model
 
+import com.dremarc.zafiro.i18n.tr
+
 /** Errors the UI can show as a snackbar. Each carries a Spanish user-facing message. */
-sealed class AppError(val userMessage: String) {
+sealed class AppError(private val template: String, private vararg val args: Any) {
+    val userMessage: String get() = tr(template, *args)
+
     data object MissingApiKey : AppError("Falta la API key. Añádela en Ajustes.")
     data object LinuxMissing : AppError("Instala Linux desde el menú Terminal, o añade una API key en Ajustes.")
     data object ClaudeLogin : AppError("Inicia sesión: abre Terminal y escribe claude.")
     data object InvalidApiKey : AppError("API key no válida. Revísala en Ajustes.")
     data object RateLimited : AppError("Límite de peticiones alcanzado. Espera un momento e inténtalo de nuevo.")
     data object Network : AppError("Sin conexión o la petición ha caducado.")
-    class Server(detail: String) : AppError("Error del servidor: $detail")
-    class Unknown(detail: String) : AppError("Error inesperado: $detail")
+    class Server(detail: String) : AppError("Error del servidor: {0}", detail)
+    class Unknown(detail: String) : AppError("Error inesperado: {0}", detail)
 }
 
 /** Thrown across layer boundaries carrying a typed [AppError]. */

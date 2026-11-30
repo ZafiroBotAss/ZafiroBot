@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.terminal
 
+import com.dremarc.zafiro.i18n.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -19,15 +20,15 @@ class TerminalKeepAliveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Terminal", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, tr("Terminal"), NotificationManager.IMPORTANCE_LOW),
             )
         val openApp = packageManager.getLaunchIntentForPackage(packageName)
             ?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_manage)
-            .setContentTitle("Terminal activa")
-            .setContentText("Linux sigue ejecutándose en segundo plano")
+            .setContentTitle(tr("Terminal activa"))
+            .setContentText(tr("Linux sigue ejecutándose en segundo plano"))
             .setContentIntent(openApp)
             .setOngoing(true)
             .build()

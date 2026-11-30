@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.ui.radar
 
+import com.dremarc.zafiro.i18n.I18n
+import com.dremarc.zafiro.i18n.tr
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
@@ -53,11 +55,11 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val WHEN = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale("es"))
 private const val HOUR_MS = 3_600_000L
 private const val STALE_MS = HOUR_MS
 
-private fun format(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(WHEN)
+private fun format(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale(I18n.language)))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,10 +79,10 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Radar") },
+                title = { Text(tr("Radar")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
                     }
                 },
             )
@@ -96,47 +98,47 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
         ) {
             if (!RadarNotifications.enabled(context)) {
                 OutlinedButton(onClick = { openNotificationSettings(context) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Activar notificaciones")
+                    Text(tr("Activar notificaciones"))
                 }
             }
 
-            Section("Hoy en ${data.city}") {
+            Section(tr("Hoy en {0}", data.city)) {
                 val briefing = data.briefing
                 if (status.loadingBriefing) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(briefing?.weather ?: "Clima: sin datos")
-                Text(briefing?.dollar ?: "Dólar: sin datos")
-                Text(briefing?.holiday?.let { "Próximo feriado: $it" } ?: "Feriado: sin datos")
+                Text(briefing?.weather ?: tr("Clima: sin datos"))
+                Text(briefing?.dollar ?: tr("Dólar: sin datos"))
+                Text(briefing?.holiday?.let { tr("Próximo feriado: {0}", it) } ?: tr("Feriado: sin datos"))
                 Row {
-                    TextButton(onClick = radar::refreshBriefing) { Text("Actualizar") }
-                    TextButton(onClick = { editingCity = true }) { Text("Cambiar ciudad") }
+                    TextButton(onClick = radar::refreshBriefing) { Text(tr("Actualizar")) }
+                    TextButton(onClick = { editingCity = true }) { Text(tr("Cambiar ciudad")) }
                 }
                 Text(
-                    "Gratis: Open-Meteo.com · exchangerate-api.com · Nager.Date",
+                    tr("Gratis: Open-Meteo.com · exchangerate-api.com · Nager.Date"),
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
 
-            Section("Aviso diario") {
+            Section(tr("Aviso diario")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Resumen a las %02d:00".format(data.dailyHour), Modifier.weight(1f))
+                    Text(tr("Resumen a las %02d:00").format(data.dailyHour), Modifier.weight(1f))
                     TextButton(onClick = {
                         TimePickerDialog(context, { _, hour, _ -> radar.setDaily(true, hour) }, data.dailyHour, 0, true)
                             .show()
-                    }) { Text("Hora") }
+                    }) { Text(tr("Hora")) }
                     Switch(checked = data.dailyEnabled, onCheckedChange = { radar.setDaily(it) })
                 }
             }
 
-            Section("Pendientes de Google") {
+            Section(tr("Pendientes de Google")) {
                 Button(
                     onClick = radar::refreshItems,
                     enabled = !status.loadingItems,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (status.loadingItems) "Revisando…" else "Revisar pendientes") }
+                ) { Text(if (status.loadingItems) tr("Revisando…") else tr("Revisar pendientes")) }
                 if (status.loadingItems) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(
-                    "Solo lectura. Usa tu plan de Claude." +
-                        if (data.itemsAt > 0) " Última revisión: ${format(data.itemsAt)}." else "",
+                    tr("Solo lectura. Usa tu plan de Claude.") +
+                        if (data.itemsAt > 0) tr(" Última revisión: {0}.", format(data.itemsAt)) else "",
                     style = MaterialTheme.typography.labelSmall,
                 )
                 status.message?.let { Text(it) }
@@ -151,17 +153,17 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
                                 style = MaterialTheme.typography.labelSmall,
                             )
                             Row {
-                                TextButton(onClick = { newReminder = item.title }) { Text("Recordarme") }
-                                TextButton(onClick = { radar.dismiss(item) }) { Text("Descartar") }
+                                TextButton(onClick = { newReminder = item.title }) { Text(tr("Recordarme")) }
+                                TextButton(onClick = { radar.dismiss(item) }) { Text(tr("Descartar")) }
                             }
                         }
                     }
                 }
             }
 
-            Section("Recordatorios") {
+            Section(tr("Recordatorios")) {
                 OutlinedButton(onClick = { newReminder = "" }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Nuevo recordatorio")
+                    Text(tr("Nuevo recordatorio"))
                 }
                 data.reminders.forEach { reminder ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +172,7 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
                             Text(format(reminder.at), style = MaterialTheme.typography.labelSmall)
                         }
                         IconButton(onClick = { radar.removeReminder(reminder.id) }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Borrar recordatorio")
+                            Icon(Icons.Filled.Close, contentDescription = tr("Borrar recordatorio"))
                         }
                     }
                 }
@@ -182,15 +184,15 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
         var city by remember { mutableStateOf(data.city) }
         AlertDialog(
             onDismissRequest = { editingCity = false },
-            title = { Text("Ciudad") },
+            title = { Text(tr("Ciudad")) },
             text = { OutlinedTextField(value = city, onValueChange = { city = it }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     editingCity = false
                     radar.setCity(city)
-                }) { Text("Guardar") }
+                }) { Text(tr("Guardar")) }
             },
-            dismissButton = { TextButton(onClick = { editingCity = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { editingCity = false }) { Text(tr("Cancelar")) } },
         )
     }
 
@@ -213,23 +215,23 @@ private fun ReminderDialog(initial: String, onDismiss: () -> Unit, onSave: (Stri
     val valid = text.isNotBlank()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Recordatorio") },
+        title = { Text(tr("Recordatorio")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("¿Qué te recuerdo?") })
+                OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(tr("¿Qué te recuerdo?")) })
                 TextButton(enabled = valid, onClick = { onSave(text, System.currentTimeMillis() + HOUR_MS) }) {
-                    Text("En 1 hora")
+                    Text(tr("En 1 hora"))
                 }
                 TextButton(enabled = valid, onClick = {
                     onSave(text, nextAt(8, ZonedDateTime.now()).toInstant().toEpochMilli())
-                }) { Text("A las 08:00") }
+                }) { Text(tr("A las 08:00")) }
                 TextButton(enabled = valid, onClick = { pickDateTime(context) { onSave(text, it) } }) {
-                    Text("Elegir fecha y hora")
+                    Text(tr("Elegir fecha y hora"))
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancelar")) } },
     )
 }
 

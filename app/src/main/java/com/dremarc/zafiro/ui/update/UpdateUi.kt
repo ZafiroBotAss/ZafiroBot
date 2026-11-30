@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.update
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,22 +41,22 @@ fun UpdateDialog(updater: AppUpdater) {
     UpdateCard(
         onDismiss = updater::dismiss,
         confirm = when (current) {
-            is UpdateState.Available -> "Actualizar" to { updater.download(current.update) }
-            is UpdateState.Ready -> "Instalar" to { updater.install(current.apk) }
+            is UpdateState.Available -> tr("Actualizar") to { updater.download(current.update) }
+            is UpdateState.Ready -> tr("Instalar") to { updater.install(current.apk) }
             else -> null
         },
     ) {
         when (current) {
             is UpdateState.Available -> {
                 Column {
-                    Text("Versión actual: ${updater.versionName}")
-                    Text("Versión nueva: ${current.update.title}", color = MaterialTheme.colorScheme.primary)
+                    Text(tr("Versión actual: {0}", updater.versionName))
+                    Text(tr("Versión nueva: {0}", current.update.title), color = MaterialTheme.colorScheme.primary)
                 }
-                Notes("Novedades", current.update.notes)
+                Notes(tr("Novedades"), current.update.notes)
             }
 
             is UpdateState.Downloading -> {
-                Text("Descargando…")
+                Text(tr("Descargando…"))
                 val progress = current.progress
                 if (progress == null || progress < 0f) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -65,8 +66,8 @@ fun UpdateDialog(updater: AppUpdater) {
             }
 
             is UpdateState.Ready -> {
-                Text("Lista para instalar", style = MaterialTheme.typography.titleMedium)
-                Text("Tus datos se conservan. Si Android pide permiso, actívalo, vuelve y pulsa Instalar.")
+                Text(tr("Lista para instalar"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Tus datos se conservan. Si Android pide permiso, actívalo, vuelve y pulsa Instalar."))
             }
 
             is UpdateState.Failed -> Text(current.message)
@@ -82,21 +83,21 @@ fun UpdateSection(updater: AppUpdater) {
     val state by updater.state.collectAsStateWithLifecycle()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Acerca de", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Acerca de"), style = MaterialTheme.typography.titleMedium)
             Column {
                 LinkButton("GitHub: DDREMARC", GITHUB_URL)
-                LinkButton("Repositorio: ZafiroBotAss/ZafiroBot", REPO_URL)
+                LinkButton(tr("Repositorio: ZafiroBotAss/ZafiroBot"), REPO_URL)
             }
-            Text("Versión instalada: ${updater.versionName}")
-            Notes("Novedades de esta versión", Changelog)
+            Text(tr("Versión instalada: {0}", updater.versionName))
+            Notes(tr("Novedades de esta versión"), Changelog)
             Button(
                 onClick = { updater.check(silent = false) },
                 enabled = state != UpdateState.Checking,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (state == UpdateState.Checking) "Buscando…" else "Buscar actualización")
+                Text(if (state == UpdateState.Checking) tr("Buscando…") else tr("Buscar actualización"))
             }
-            if (state == UpdateState.UpToDate) Text("Ya tienes la última versión.")
+            if (state == UpdateState.UpToDate) Text(tr("Ya tienes la última versión."))
         }
     }
 }
@@ -125,7 +126,7 @@ private fun UpdateCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    TextButton(onClick = onDismiss) { Text(if (confirm != null) "Más tarde" else "Cerrar") }
+                    TextButton(onClick = onDismiss) { Text(if (confirm != null) tr("Más tarde") else tr("Cerrar")) }
                     if (confirm != null) Button(onClick = confirm.second) { Text(confirm.first) }
                 }
             }
@@ -145,11 +146,11 @@ private fun LinkButton(label: String, url: String) {
 private fun Notes(title: String, notes: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
-        if (notes.isEmpty()) Text("Sin notas para esta versión.")
+        if (notes.isEmpty()) Text(tr("Sin notas para esta versión."))
         notes.forEach { note ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("•")
-                Text(note)
+                Text(tr(note))
             }
         }
     }

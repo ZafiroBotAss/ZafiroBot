@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,7 +20,7 @@ fun RenameDialog(
     var text by remember { mutableStateOf(initialTitle) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Renombrar conversación") },
+        title = { Text(tr("Renombrar conversación")) },
         text = {
             OutlinedTextField(
                 value = text,
@@ -28,10 +29,10 @@ fun RenameDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(text) }) { Text("Guardar") }
+            TextButton(onClick = { onConfirm(text) }) { Text(tr("Guardar")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(tr("Cancelar")) }
         },
     )
 }
@@ -44,13 +45,13 @@ fun DeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Eliminar conversación") },
-        text = { Text("«$title» y todos sus mensajes se borrarán. ¿Continuar?") },
+        title = { Text(tr("Eliminar conversación")) },
+        text = { Text(tr("«{0}» y todos sus mensajes se borrarán. ¿Continuar?", title)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Eliminar") }
+            TextButton(onClick = onConfirm) { Text(tr("Eliminar")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(tr("Cancelar")) }
         },
     )
 }

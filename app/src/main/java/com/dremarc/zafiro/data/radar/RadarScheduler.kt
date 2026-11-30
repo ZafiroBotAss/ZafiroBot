@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.radar
 
+import com.dremarc.zafiro.i18n.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -57,7 +58,7 @@ internal object RadarNotifications {
     /** Crear el canal con la app visible hace que Android 13+ pida el permiso de notificaciones. */
     fun createChannel(context: Context) {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Radar y recordatorios", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL, tr("Radar y recordatorios"), NotificationManager.IMPORTANCE_HIGH),
         )
     }
 
@@ -104,10 +105,10 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             briefing.dollar,
             briefing.holiday?.let { "Feriado: $it" },
             data.reminders.size.takeIf { it > 0 }?.let { "Recordatorios: $it" },
-            data.items.size.takeIf { it > 0 }?.let { "Pendientes guardados: $it" },
+            data.items.size.takeIf { it > 0 }?.let { tr("Pendientes guardados: {0}", it) },
         )
         if (lines.isEmpty()) return Result.retry()
-        RadarNotifications.show(applicationContext, DAILY_ID, "Tu resumen de hoy", lines.joinToString("\n"))
+        RadarNotifications.show(applicationContext, DAILY_ID, tr("Tu resumen de hoy"), lines.joinToString("\n"))
         return Result.success()
     }
 

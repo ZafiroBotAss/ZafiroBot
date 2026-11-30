@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.media
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -40,7 +41,7 @@ class AndroidMediaRepository(private val context: Context) : MediaRepository {
                     name = name,
                     content = readBounded(parsed, MAX_TEXT_BYTES).toString(Charsets.UTF_8),
                 )
-                else -> throw IllegalArgumentException("Tipo de archivo no soportado: $mime")
+                else -> throw IllegalArgumentException(tr("Tipo de archivo no soportado: {0}", mime))
             }
             Result.success(attachment)
         } catch (e: Exception) {
@@ -59,7 +60,7 @@ class AndroidMediaRepository(private val context: Context) : MediaRepository {
         withContext(Dispatchers.IO) {
             try {
                 val output = context.contentResolver.openOutputStream(Uri.parse(destinationUri))
-                    ?: throw IllegalStateException("No se puede escribir en el destino elegido")
+                    ?: throw IllegalStateException(tr("No se puede escribir en el destino elegido"))
                 output.use { stream ->
                     File(localPath).inputStream().use { input -> input.copyTo(stream) }
                 }
@@ -77,7 +78,7 @@ class AndroidMediaRepository(private val context: Context) : MediaRepository {
     /** Reads at most [limit] bytes; fails early instead of loading a huge file. */
     private fun readBounded(uri: Uri, limit: Int): ByteArray {
         val input = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalStateException("No se puede abrir el archivo")
+            ?: throw IllegalStateException(tr("No se puede abrir el archivo"))
         input.use { stream ->
             val out = ByteArrayOutputStream()
             val buffer = ByteArray(BUFFER_SIZE)
@@ -86,7 +87,7 @@ class AndroidMediaRepository(private val context: Context) : MediaRepository {
                 val read = stream.read(buffer)
                 if (read == -1) break
                 total += read
-                require(total <= limit) { "Archivo demasiado grande (máximo ${limit / (1024 * 1024)} MB)" }
+                require(total <= limit) { tr("Archivo demasiado grande (máximo {0} MB)", limit / (1024 * 1024)) }
                 out.write(buffer, 0, read)
             }
             return out.toByteArray()
@@ -107,7 +108,7 @@ class AndroidMediaRepository(private val context: Context) : MediaRepository {
         while (longEdge / (sample * 2) >= MAX_IMAGE_SIDE) sample *= 2
         val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOptions) }
-            ?: throw IllegalStateException("No se pudo leer la imagen")
+            ?: throw IllegalStateException(tr("No se pudo leer la imagen"))
 
         val rotation = exifRotation(uri)
         val scale = MAX_IMAGE_SIDE.toFloat() / max(decoded.width, decoded.height)

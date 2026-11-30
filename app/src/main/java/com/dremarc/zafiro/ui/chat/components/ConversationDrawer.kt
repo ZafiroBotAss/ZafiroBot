@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,7 @@ fun ConversationDrawer(
             modifier = Modifier.padding(start = 28.dp, top = 24.dp, bottom = 12.dp),
         )
         NavigationDrawerItem(
-            label = { Text("Nuevo chat") },
+            label = { Text(tr("Nuevo chat")) },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
             selected = false,
             onClick = onNewChat,
@@ -63,7 +64,7 @@ fun ConversationDrawer(
 
         if (conversations.isEmpty()) {
             Text(
-                text = "Aún no tienes conversaciones.",
+                text = tr("Aún no tienes conversaciones."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
@@ -84,21 +85,21 @@ fun ConversationDrawer(
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
         NavigationDrawerItem(
-            label = { Text("Radar") },
+            label = { Text(tr("Radar")) },
             icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
             selected = false,
             onClick = onOpenRadar,
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
         )
         NavigationDrawerItem(
-            label = { Text("Terminal") },
+            label = { Text(tr("Terminal")) },
             icon = { Icon(Icons.Filled.Terminal, contentDescription = null) },
             selected = false,
             onClick = onOpenTerminal,
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
         )
         NavigationDrawerItem(
-            label = { Text("Ajustes") },
+            label = { Text(tr("Ajustes")) },
             icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
             selected = false,
             onClick = onOpenSettings,
@@ -136,10 +137,10 @@ private fun ConversationRow(
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onRename) {
-            Icon(Icons.Filled.Edit, contentDescription = "Renombrar")
+            Icon(Icons.Filled.Edit, contentDescription = tr("Renombrar"))
         }
         IconButton(onClick = onDelete) {
-            Icon(Icons.Filled.Delete, contentDescription = "Eliminar")
+            Icon(Icons.Filled.Delete, contentDescription = tr("Eliminar"))
         }
     }
 }

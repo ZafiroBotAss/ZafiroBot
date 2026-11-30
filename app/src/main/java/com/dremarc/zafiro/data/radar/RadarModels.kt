@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.radar
 
+import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -74,15 +75,15 @@ internal fun nextAt(hour: Int, now: ZonedDateTime): ZonedDateTime {
 }
 
 internal fun weatherText(code: Int): String = when (code) {
-    0 -> "despejado"
-    1, 2 -> "parcialmente nublado"
-    3 -> "nublado"
-    45, 48 -> "niebla"
-    in 51..57 -> "llovizna"
-    in 61..67, in 80..82 -> "lluvia"
-    in 71..77, 85, 86 -> "nieve"
-    in 95..99 -> "tormenta"
-    else -> "variable"
+    0 -> tr("despejado")
+    1, 2 -> tr("parcialmente nublado")
+    3 -> tr("nublado")
+    45, 48 -> tr("niebla")
+    in 51..57 -> tr("llovizna")
+    in 61..67, in 80..82 -> tr("lluvia")
+    in 71..77, 85, 86 -> tr("nieve")
+    in 95..99 -> tr("tormenta")
+    else -> tr("variable")
 }
 
 /** Respuesta de api.open-meteo.com/v1/forecast. */
@@ -96,8 +97,8 @@ internal fun parseWeather(json: String): String {
     val min = first("temperature_2m_min")?.let { Math.round(it) }
     val max = first("temperature_2m_max")?.let { Math.round(it) }
     val rain = first("precipitation_probability_max")?.toInt()
-    return "$now °C, ${weatherText(code)} (mín $min / máx $max)" +
-        (rain?.let { " · lluvia $it %" } ?: "")
+    return tr("{0} °C, {1} (mín {2} / máx {3})", now, weatherText(code), min, max) +
+        (rain?.let { tr(" · lluvia {0} %", it) } ?: "")
 }
 
 /** Respuesta de open.er-api.com/v6/latest/USD. */

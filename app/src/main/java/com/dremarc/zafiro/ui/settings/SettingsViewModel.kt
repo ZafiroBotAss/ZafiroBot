@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.lifecycle.ViewModel
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.repository.SettingsRepository
@@ -38,6 +39,6 @@ class SettingsViewModel(
 
     fun save() {
         settings.save(editing.value)
-        events.trySend(UiEvent.Message("Ajustes guardados"))
+        events.trySend(UiEvent.Message(tr("Ajustes guardados")))
     }
 }

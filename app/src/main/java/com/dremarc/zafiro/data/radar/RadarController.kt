@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.data.radar
 
+import com.dremarc.zafiro.i18n.I18n
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.ChatException
@@ -95,23 +97,23 @@ class RadarController(
         _status.update { it.copy(loadingItems = true, message = null) }
         scope.launch {
             val message = try {
-                val settings = AppSettings(model = RADAR_MODEL, systemPrompt = RADAR_PROMPT, googleEnabled = true)
+                val settings = AppSettings(model = RADAR_MODEL, systemPrompt = "$RADAR_PROMPT Escribe title y detail en el idioma \"${I18n.language}\".", googleEnabled = true)
                 val answer = StringBuilder()
                 claudeCode().streamReply(settings, emptyList(), "Revisa mis pendientes.", emptyList())
                     .collect { if (it is StreamEvent.TextDelta) answer.append(it.text) }
                 val items = parseRadar(answer.toString())
                 if (items == null) {
-                    answer.toString().takeLast(300).ifBlank { "Claude no devolvió pendientes." }
+                    answer.toString().takeLast(300).ifBlank { tr("Claude no devolvió pendientes.") }
                 } else {
                     save { it.copy(items = items, itemsAt = System.currentTimeMillis()) }
-                    if (items.isEmpty()) "No hay pendientes." else null
+                    if (items.isEmpty()) tr("No hay pendientes.") else null
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ChatException) {
                 e.error.userMessage
             } catch (e: Exception) {
-                "No se pudo revisar: ${e.message}"
+                tr("No se pudo revisar: {0}", e.message)
             }
             _status.update { it.copy(loadingItems = false, message = message) }
         }
@@ -150,7 +152,7 @@ class RadarController(
             .addQueryParameter("language", "es")
             .build().toString()
         val place = json.parseToJsonElement(get(search)).jsonObject["results"]?.jsonArray?.firstOrNull()?.jsonObject
-            ?: throw IOException("ciudad no encontrada")
+            ?: throw IOException(tr("ciudad no encontrada"))
         val latitude = place.getValue("latitude").jsonPrimitive.content
         val longitude = place.getValue("longitude").jsonPrimitive.content
         return parseWeather(

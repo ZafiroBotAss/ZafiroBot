@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.backup
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import android.net.Uri
 import com.dremarc.zafiro.data.radar.RadarController
@@ -40,9 +41,9 @@ class BackupManager(
             dailyHour = data.dailyHour,
         )
         // "wt" trunca si el usuario elige sobrescribir un archivo.
-        val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("no se pudo escribir")
+        val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(tr("no se pudo escribir"))
         stream.use { it.write(encodeBackup(backup).toByteArray()) }
-        "Copia guardada: ${saved.size} conversaciones"
+        tr("Copia guardada: {0} conversaciones", saved.size)
     }
 
     /** Añade lo que falta; no borra nada ni toca las claves. */
@@ -85,7 +86,7 @@ class BackupManager(
         backup.reminders.filter { it.at > now && (it.text to it.at) !in known }
             .forEach { radar.addReminder(it.text, it.at) }
         if (backup.dailyEnabled) radar.setDaily(true, backup.dailyHour.coerceIn(0, 23))
-        "Copia restaurada: $added conversaciones nuevas"
+        tr("Copia restaurada: {0} conversaciones nuevas", added)
     }
 
     private suspend fun readConversations(): List<BackupConversation> =
@@ -106,7 +107,7 @@ class BackupManager(
     private fun BackupConversation.signature() = "${messages.firstOrNull()?.createdAt}|${messages.firstOrNull()?.text}"
 
     private fun readText(uri: Uri): String {
-        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("no se pudo leer")
+        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("no se pudo leer"))
         return stream.use { input ->
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(64 * 1024)
@@ -114,7 +115,7 @@ class BackupManager(
                 val read = input.read(buffer)
                 if (read < 0) break
                 output.write(buffer, 0, read)
-                require(output.size() <= MAX_BYTES) { "El archivo es demasiado grande" }
+                require(output.size() <= MAX_BYTES) { tr("El archivo es demasiado grande") }
             }
             output.toString(Charsets.UTF_8.name())
         }

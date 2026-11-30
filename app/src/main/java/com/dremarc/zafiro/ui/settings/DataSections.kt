@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,7 +48,7 @@ fun BackupSection(backup: BackupManager, onRestored: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                "No se pudo completar: ${e.message}"
+                tr("No se pudo completar: {0}", e.message)
             }
             busy = false
         }
@@ -61,17 +62,16 @@ fun BackupSection(backup: BackupManager, onRestored: () -> Unit) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Guarda conversaciones, ajustes y recordatorios en un archivo.")
+        Text(tr("Guarda conversaciones, ajustes y recordatorios en un archivo."))
         Text(
-            "No incluye claves, sesión de Claude, imágenes ni Linux. El archivo no va cifrado: " +
-                "tus conversaciones se pueden leer.",
+            tr("No incluye claves, sesión de Claude, imágenes ni Linux. El archivo no va cifrado: tus conversaciones se pueden leer."),
             style = MaterialTheme.typography.bodySmall,
         )
         Button(onClick = { export.launch("zafiro-copia.json") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Text("Exportar copia")
+            Text(tr("Exportar copia"))
         }
         OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Text("Restaurar copia")
+            Text(tr("Restaurar copia"))
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         result?.let { Text(it) }
@@ -90,13 +90,13 @@ fun StorageSection() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val current = usage
         if (current == null) {
-            Text("Calculando…")
+            Text(tr("Calculando…"))
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else {
-            SizeRow("Linux y Claude Code", current.linux)
-            SizeRow("Conversaciones", current.chats)
-            SizeRow("Imágenes generadas", current.images)
-            SizeRow("Caché", current.cache)
+            SizeRow(tr("Linux y Claude Code"), current.linux)
+            SizeRow(tr("Conversaciones"), current.chats)
+            SizeRow(tr("Imágenes generadas"), current.images)
+            SizeRow(tr("Caché"), current.cache)
             OutlinedButton(
                 onClick = {
                     scope.launch {
@@ -105,7 +105,7 @@ fun StorageSection() {
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Vaciar caché") }
+            ) { Text(tr("Vaciar caché")) }
         }
     }
 }

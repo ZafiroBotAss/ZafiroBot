@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.backup
 
+import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -60,8 +61,8 @@ internal fun decodeBackup(text: String): BackupFile {
     val backup = runCatching { backupJson.decodeFromString<BackupFile>(text) }.getOrNull()
     // `format` tiene valor por defecto, así que además se exige que aparezca en el texto.
     require(backup != null && backup.format == BackupFile.FORMAT && "\"${BackupFile.FORMAT}\"" in text) {
-        "El archivo no es una copia de Zafiro"
+        tr("El archivo no es una copia de Zafiro")
     }
-    require(backup.version <= BackupFile.VERSION) { "La copia es de una versión más nueva de la app" }
+    require(backup.version <= BackupFile.VERSION) { tr("La copia es de una versión más nueva de la app") }
     return backup
 }

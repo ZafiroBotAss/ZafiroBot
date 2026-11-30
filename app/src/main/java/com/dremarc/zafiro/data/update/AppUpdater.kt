@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.update
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -57,7 +58,7 @@ class AppUpdater(
                     .header("Accept", "application/vnd.github+json")
                     .build()
                 val body = httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) throw IOException("GitHub respondió ${response.code}")
+                    if (!response.isSuccessful) throw IOException(tr("GitHub respondió {0}", response.code))
                     response.body?.string().orEmpty()
                 }
                 val update = findUpdate(body, versionCode)
@@ -69,7 +70,7 @@ class AppUpdater(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (!silent) _state.value = UpdateState.Failed("No se pudo buscar: ${e.message}")
+                if (!silent) _state.value = UpdateState.Failed(tr("No se pudo buscar: {0}", e.message))
             }
         }
     }
@@ -83,8 +84,8 @@ class AppUpdater(
                 file.parentFile?.mkdirs()
                 val digest = MessageDigest.getInstance("SHA-256")
                 httpClient.newCall(Request.Builder().url(update.url).build()).execute().use { response ->
-                    if (!response.isSuccessful) throw IOException("GitHub respondió ${response.code}")
-                    val body = response.body ?: throw IOException("Respuesta vacía")
+                    if (!response.isSuccessful) throw IOException(tr("GitHub respondió {0}", response.code))
+                    val body = response.body ?: throw IOException(tr("Respuesta vacía"))
                     val total = body.contentLength()
                     var done = 0L
                     var shown = -1
@@ -108,14 +109,14 @@ class AppUpdater(
                 }
                 val actual = digest.digest().joinToString("") { "%02x".format(it) }
                 if (update.sha256 != null && !actual.equals(update.sha256, ignoreCase = true)) {
-                    throw IOException("el archivo descargado no coincide con el publicado")
+                    throw IOException(tr("el archivo descargado no coincide con el publicado"))
                 }
                 _state.value = UpdateState.Ready(file)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 file.delete()
-                _state.value = UpdateState.Failed("No se pudo descargar: ${e.message}")
+                _state.value = UpdateState.Failed(tr("No se pudo descargar: {0}", e.message))
             }
         }
     }
@@ -137,7 +138,7 @@ class AppUpdater(
         try {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
-            _state.value = UpdateState.Failed("No se pudo abrir el instalador: ${e.message}")
+            _state.value = UpdateState.Failed(tr("No se pudo abrir el instalador: {0}", e.message))
         }
     }
 

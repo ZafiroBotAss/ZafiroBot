@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storage
@@ -31,6 +33,7 @@ internal enum class SettingsPage(
     CLAUDE("Claude", "Clave opcional, modelo y personalidad", Icons.Filled.SmartToy, true),
     FREE_AI("IA gratis", "Groq, Gemini, NVIDIA y OpenRouter", Icons.Filled.AutoAwesome, true),
     APPEARANCE("Apariencia y chat", "Tema y búsqueda web", Icons.Filled.Palette, true),
+    LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", Icons.Filled.Language, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", Icons.Filled.Backup, false),
     STORAGE("Almacenamiento", "Espacio usado y caché", Icons.Filled.Storage, false),
     ABOUT("Actualización y acerca de", "Versión, novedades y GitHub", Icons.Filled.Info, false),
@@ -42,8 +45,8 @@ internal fun SettingsMenu(onOpen: (SettingsPage) -> Unit) {
         SettingsPage.values().forEach { page ->
             Card(onClick = { onOpen(page) }, modifier = Modifier.fillMaxWidth()) {
                 ListItem(
-                    headlineContent = { Text(page.title) },
-                    supportingContent = { Text(page.summary) },
+                    headlineContent = { Text(tr(page.title)) },
+                    supportingContent = { Text(tr(page.summary)) },
                     leadingContent = { Icon(page.icon, contentDescription = null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )

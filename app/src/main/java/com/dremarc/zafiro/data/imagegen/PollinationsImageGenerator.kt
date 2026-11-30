@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.imagegen
 
+import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.domain.imagegen.GeneratedImage
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
 import kotlinx.coroutines.CancellationException
@@ -29,14 +30,14 @@ class PollinationsImageGenerator(
 
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return@withContext Result.failure(IOException("Pollinations respondió HTTP ${response.code}"))
+                    return@withContext Result.failure(IOException(tr("Pollinations respondió HTTP {0}", response.code)))
                 }
                 val body = response.body
-                    ?: return@withContext Result.failure(IOException("Respuesta vacía de Pollinations"))
+                    ?: return@withContext Result.failure(IOException(tr("Respuesta vacía de Pollinations")))
                 val contentType = body.contentType()
                 val mimeType = contentType?.let { "${it.type}/${it.subtype}" } ?: "image/jpeg"
                 if (!mimeType.startsWith("image/")) {
-                    return@withContext Result.failure(IOException("La respuesta no es una imagen ($mimeType)"))
+                    return@withContext Result.failure(IOException(tr("La respuesta no es una imagen ({0})", mimeType)))
                 }
                 Result.success(GeneratedImage(bytes = body.bytes(), mimeType = mimeType))
             }

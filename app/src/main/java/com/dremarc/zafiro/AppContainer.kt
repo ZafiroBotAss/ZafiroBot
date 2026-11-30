@@ -1,5 +1,6 @@
 package com.dremarc.zafiro
 
+import com.dremarc.zafiro.i18n.LanguageManager
 import com.dremarc.zafiro.data.backup.BackupManager
 import android.content.Context
 import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
@@ -33,6 +34,8 @@ class AppContainer(context: Context) {
         .readTimeout(120, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
+
+    val languages = LanguageManager(context.applicationContext, httpClient)
 
     private val database = AppDatabase.create(context)
 

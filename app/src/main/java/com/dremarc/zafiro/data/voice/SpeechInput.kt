@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.voice
 
+import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -26,7 +27,7 @@ class SpeechInput(private val context: Context) {
     ) {
         release()
         if (!isAvailable()) {
-            onFailure("Reconocimiento de voz no disponible en este dispositivo")
+            onFailure(tr("Reconocimiento de voz no disponible en este dispositivo"))
             onFinished()
             return
         }
@@ -79,10 +80,10 @@ class SpeechInput(private val context: Context) {
         getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
 
     private fun errorMessage(error: Int): String = when (error) {
-        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No se detectó voz"
-        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Sin conexión para el reconocimiento de voz"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permiso de micrófono denegado"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "El reconocedor de voz está ocupado"
-        else -> "Error de reconocimiento de voz ($error)"
+        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> tr("No se detectó voz")
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> tr("Sin conexión para el reconocimiento de voz")
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> tr("Permiso de micrófono denegado")
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> tr("El reconocedor de voz está ocupado")
+        else -> tr("Error de reconocimiento de voz ({0})", error)
     }
 }

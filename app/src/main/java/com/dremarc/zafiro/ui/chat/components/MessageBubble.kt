@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.i18n.tr
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -104,17 +105,17 @@ fun AssistantMessage(
         if (!isStreaming) {
             Row {
                 IconButton(onClick = { copyToClipboard(context, text) }) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar mensaje")
+                    Icon(Icons.Filled.ContentCopy, contentDescription = tr("Copiar mensaje"))
                 }
                 IconButton(onClick = if (isSpeaking) onStopSpeaking else onSpeak) {
                     Icon(
                         imageVector = if (isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-                        contentDescription = if (isSpeaking) "Detener lectura" else "Leer en voz alta",
+                        contentDescription = if (isSpeaking) tr("Detener lectura") else tr("Leer en voz alta"),
                     )
                 }
                 if (imagePath != null) {
                     IconButton(onClick = { onSaveImage(imagePath) }) {
-                        Icon(Icons.Filled.Download, contentDescription = "Guardar imagen")
+                        Icon(Icons.Filled.Download, contentDescription = tr("Guardar imagen"))
                     }
                 }
             }
@@ -177,7 +178,7 @@ private fun GeneratedImage(path: String) {
     bitmap?.let { image ->
         Image(
             bitmap = image,
-            contentDescription = "Imagen generada",
+            contentDescription = tr("Imagen generada"),
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
