@@ -52,10 +52,10 @@ class ClaudeCodeProtocolTest {
 
     @Test
     fun onlyEnablesWebSearchTool() {
-        val off = claudeArgs(AppSettings(webSearchEnabled = false))
+        val off = claudeArgs(AppSettings(webSearchEnabled = false), "hoy")
         assertEquals("", off[off.indexOf("--tools") + 1])
         assertFalse("--allowedTools" in off)
-        val on = claudeArgs(AppSettings(webSearchEnabled = true))
+        val on = claudeArgs(AppSettings(webSearchEnabled = true), "hoy")
         assertEquals("WebSearch", on[on.indexOf("--allowedTools") + 1])
     }
 
@@ -65,5 +65,18 @@ class ClaudeCodeProtocolTest {
         val input = claudeInput(AppSettings(), history, "ahora", emptyList())
         assertTrue("Usuario: antes" in input && "ahora" in input)
         assertFalse('\n' in input)
+    }
+
+    @Test
+    fun googleModeIsReadOnlyAndWithoutWeb() {
+        val args = claudeArgs(AppSettings(googleEnabled = true, webSearchEnabled = true), "hoy")
+        val allowed = args[args.indexOf("--allowedTools") + 1].split(",")
+        val blocked = args[args.indexOf("--disallowedTools") + 1].split(",")
+        assertEquals("ToolSearch", args[args.indexOf("--tools") + 1])
+        assertEquals("dontAsk", args[args.indexOf("--permission-mode") + 1])
+        assertFalse("WebSearch" in allowed)
+        assertFalse(allowed.any { it in blocked })
+        assertFalse(allowed.any { Regex("send|create|delete|trash|update|share|reply|forward").containsMatchIn(it) })
+        assertTrue("mcp__claude_ai_Gmail__send_message" in blocked)
     }
 }

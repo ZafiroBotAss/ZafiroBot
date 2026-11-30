@@ -50,6 +50,7 @@ data class ChatUiState(
     val draft: String = "",
     val attachments: List<Attachment> = emptyList(),
     val webSearchEnabled: Boolean = false,
+    val googleEnabled: Boolean = false,
 )
 
 /** Input and transient state that is not persisted. */
@@ -103,6 +104,7 @@ class ChatViewModel(
             draft = t.draft,
             attachments = t.attachments,
             webSearchEnabled = s.webSearchEnabled,
+            googleEnabled = s.googleEnabled,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState())
 
@@ -119,8 +121,15 @@ class ChatViewModel(
     }
 
     /** Toggles web search for following messages and remembers the choice in settings. */
+    // Web y datos de Google no van juntos: un correo malicioso podría sacar datos con una búsqueda.
     fun setWebSearch(enabled: Boolean) {
-        settings.save(settings.settings.value.copy(webSearchEnabled = enabled))
+        val current = settings.settings.value
+        settings.save(current.copy(webSearchEnabled = enabled, googleEnabled = current.googleEnabled && !enabled))
+    }
+
+    fun setGoogle(enabled: Boolean) {
+        val current = settings.settings.value
+        settings.save(current.copy(googleEnabled = enabled, webSearchEnabled = current.webSearchEnabled && !enabled))
     }
 
     fun selectConversation(id: String) {

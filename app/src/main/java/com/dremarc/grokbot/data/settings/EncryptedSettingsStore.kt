@@ -27,6 +27,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
             .putString(KEY_MODEL, settings.model.trim())
             .putString(KEY_SYSTEM_PROMPT, settings.systemPrompt)
             .putBoolean(KEY_WEB_SEARCH, settings.webSearchEnabled)
+            .putBoolean(KEY_GOOGLE, settings.googleEnabled)
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .apply()
         state.value = settings
@@ -39,6 +40,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         systemPrompt = prefs.getString(KEY_SYSTEM_PROMPT, null)
             ?: AppSettings.DEFAULT_SYSTEM_PROMPT,
         webSearchEnabled = prefs.getBoolean(KEY_WEB_SEARCH, false),
+        googleEnabled = prefs.getBoolean(KEY_GOOGLE, false),
         darkTheme = prefs.getBoolean(KEY_DARK_THEME, true),
     )
 
@@ -48,6 +50,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         const val KEY_MODEL = "model_id"
         const val KEY_SYSTEM_PROMPT = "system_prompt"
         const val KEY_WEB_SEARCH = "web_search_enabled"
+        const val KEY_GOOGLE = "google_connectors"
         const val KEY_DARK_THEME = "dark_theme"
 
         /**

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
@@ -57,6 +58,8 @@ fun Composer(
     onRemoveAttachment: (Int) -> Unit,
     webSearchEnabled: Boolean,
     onToggleWebSearch: (Boolean) -> Unit,
+    googleEnabled: Boolean,
+    onToggleGoogle: (Boolean) -> Unit,
     isStreaming: Boolean,
     isGeneratingImage: Boolean,
     isListening: Boolean,
@@ -94,6 +97,14 @@ fun Composer(
                 label = { Text("Búsqueda web") },
                 leadingIcon = {
                     Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+            )
+            FilterChip(
+                selected = googleEnabled,
+                onClick = { onToggleGoogle(!googleEnabled) },
+                label = { Text("Mi Google") },
+                leadingIcon = {
+                    Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
             )
             attachments.forEachIndexed { index, attachment ->

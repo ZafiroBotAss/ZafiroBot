@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import java.io.IOException
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Chat a través del Claude Code instalado en la Terminal, con la sesión que inició el usuario.
@@ -36,7 +39,7 @@ class ClaudeCodeAssistantRepository(
         if (linux.state.value != SetupState.Ready) throw ChatException(AppError.LinuxMissing)
 
         val input = claudeInput(settings, history, userText, attachments)
-        val process = linux.guestProcess(claudeArgs(settings)).redirectErrorStream(true).start()
+        val process = linux.guestProcess(claudeArgs(settings, now())).redirectErrorStream(true).start()
         // Botón de parar: matar el proceso desbloquea la lectura.
         val cancelHandle = currentCoroutineContext()[Job]
             ?.invokeOnCompletion(onCancelling = true) { process.destroy() }
@@ -65,7 +68,10 @@ class ClaudeCodeAssistantRepository(
     }.flowOn(Dispatchers.IO)
 }
 
-/** Con API key se usa la API; sin ella, Claude Code. */
+private fun now(): String =
+    ZonedDateTime.now().format(DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm VV", Locale("es")))
+
+/** Con API key se usa la API; sin ella, o para leer Google, Claude Code. */
 class SwitchingAssistantRepository(
     private val api: AssistantRepository,
     private val claudeCode: AssistantRepository,
@@ -75,6 +81,6 @@ class SwitchingAssistantRepository(
         history: List<ChatMessage>,
         userText: String,
         attachments: List<Attachment>,
-    ): Flow<StreamEvent> = (if (settings.apiKey.isBlank()) claudeCode else api)
+    ): Flow<StreamEvent> = (if (settings.apiKey.isBlank() || settings.googleEnabled) claudeCode else api)
         .streamReply(settings, history, userText, attachments)
 }

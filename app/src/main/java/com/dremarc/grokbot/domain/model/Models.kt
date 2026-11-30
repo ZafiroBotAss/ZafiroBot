@@ -46,6 +46,8 @@ data class AppSettings(
     val model: String = DEFAULT_MODEL,
     val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
     val webSearchEnabled: Boolean = false,
+    /** Lectura de Gmail, Calendar y Drive mediante Claude Code. Excluye la búsqueda web. */
+    val googleEnabled: Boolean = false,
     val darkTheme: Boolean = true,
 ) {
     companion object {

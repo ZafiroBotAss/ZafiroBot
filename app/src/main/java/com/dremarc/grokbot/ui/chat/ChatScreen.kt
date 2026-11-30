@@ -233,6 +233,8 @@ fun ChatScreen(
                     onRemoveAttachment = viewModel::removeAttachment,
                     webSearchEnabled = state.webSearchEnabled,
                     onToggleWebSearch = viewModel::setWebSearch,
+                    googleEnabled = state.googleEnabled,
+                    onToggleGoogle = viewModel::setGoogle,
                     isStreaming = state.isStreaming,
                     isGeneratingImage = state.isGeneratingImage,
                     isListening = listening,
