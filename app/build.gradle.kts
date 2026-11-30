@@ -13,7 +13,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.dremarc.zafiro"
+        applicationId = "com.dremarc.grokbot"
         minSdk = 26
         // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
         // por la restricción de ejecución desde el directorio de datos (Android 10+).

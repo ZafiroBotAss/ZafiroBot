@@ -51,6 +51,21 @@ class RadarController(
     private val _status = MutableStateFlow(RadarStatus())
     val status: StateFlow<RadarStatus> = _status.asStateFlow()
 
+    init {
+        rescheduleAfterRename()
+    }
+
+    /** Al cambiar el paquete en la 1.7.0, los avisos ya programados apuntan a clases que no existen. */
+    private fun rescheduleAfterRename() {
+        if (prefs.getBoolean(KEY_RESCHEDULED, false)) return
+        val current = _data.value
+        current.reminders.forEach { RadarScheduler.scheduleReminder(context, it) }
+        if (current.dailyEnabled) {
+            RadarScheduler.scheduleDaily(context, true, nextAt(current.dailyHour, ZonedDateTime.now()))
+        }
+        prefs.edit().putBoolean(KEY_RESCHEDULED, true).apply()
+    }
+
     fun refreshBriefing() {
         if (_status.value.loadingBriefing) return
         scope.launch { updateBriefing() }
@@ -175,6 +190,7 @@ class RadarController(
 
     private companion object {
         const val KEY = "data"
+        const val KEY_RESCHEDULED = "rescheduled_v7"
         const val RADAR_MODEL = "claude-haiku-5-5"
         const val RADAR_PROMPT =
             "Eres un detector de pendientes. Revisa los correos de los últimos 3 días que pidan una acción " +

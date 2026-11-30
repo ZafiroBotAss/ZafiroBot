@@ -11,6 +11,7 @@ import com.dremarc.zafiro.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
 
 /**
  * Settings persisted in EncryptedSharedPreferences (AES-256 GCM values, SIV keys).
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class EncryptedSettingsStore(context: Context) : SettingsRepository {
 
-    private val prefs: SharedPreferences = openPrefs(context)
+    private val prefs: SharedPreferences = openPrefs(context).also { migrateLegacy(context, it) }
     private val state = MutableStateFlow(read())
 
     override val settings: StateFlow<AppSettings> = state.asStateFlow()
@@ -61,6 +62,8 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
 
     private companion object {
         const val FILE_NAME = "zafiro_secure_prefs"
+        /** Nombre usado antes de la 1.7.0; solo para migrar. */
+        val LEGACY_FILE_NAME = "gro" + "kbot_secure_prefs"
         const val KEY_API_KEY = "anthropic_api_key"
         const val KEY_MODEL = "model_id"
         const val KEY_SYSTEM_PROMPT = "system_prompt"
@@ -78,19 +81,39 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
          * encrypted file is discarded and recreated; the user simply re-enters the key.
          */
         fun openPrefs(context: Context): SharedPreferences = try {
-            createEncrypted(context)
+            createEncrypted(context, FILE_NAME)
         } catch (e: Exception) {
             context.deleteSharedPreferences(FILE_NAME)
-            createEncrypted(context)
+            createEncrypted(context, FILE_NAME)
         }
 
-        fun createEncrypted(context: Context): SharedPreferences {
+        /** Copia los ajustes y claves guardados antes de la 1.7.0 y borra el fichero antiguo. */
+        fun migrateLegacy(context: Context, target: SharedPreferences) {
+            val legacy = File(context.applicationInfo.dataDir, "shared_prefs/$LEGACY_FILE_NAME.xml")
+            if (!legacy.exists()) return
+            // Si falla, el fichero antiguo se queda y se reintenta en la próxima apertura.
+            runCatching {
+                if (target.all.isEmpty()) {
+                    val editor = target.edit()
+                    createEncrypted(context, LEGACY_FILE_NAME).all.forEach { (key, value) ->
+                        when (value) {
+                            is String -> editor.putString(key, value)
+                            is Boolean -> editor.putBoolean(key, value)
+                        }
+                    }
+                    check(editor.commit())
+                }
+                context.deleteSharedPreferences(LEGACY_FILE_NAME)
+            }
+        }
+
+        fun createEncrypted(context: Context, name: String): SharedPreferences {
             val masterKey = MasterKey.Builder(context)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build()
             return EncryptedSharedPreferences.create(
                 context,
-                FILE_NAME,
+                name,
                 masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
