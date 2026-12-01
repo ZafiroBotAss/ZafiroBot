@@ -1,6 +1,10 @@
 package com.dremarc.zafiro.ui.chat
 
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.R
 import com.dremarc.zafiro.ui.chat.components.WhatsAppActions
@@ -67,7 +71,6 @@ import com.dremarc.zafiro.ui.common.UiEvent
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -245,9 +248,11 @@ fun ChatScreen(
             topBar = {
                 ChatTopBar(
                     haze = haze,
-                    title = state.activeTitle,
+                    conversation = state.conversations.firstOrNull { it.id == state.activeConversationId },
                     onMenu = { scope.launch { drawerState.open() } },
                     onNewChat = { viewModel.newChat() },
+                    onRename = { renameTarget = it },
+                    onDelete = { deleteTarget = it },
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -404,38 +409,54 @@ fun ChatScreen(
     }
 }
 
-/** Barra flotante de acrílico: menú, título y chat nuevo, cada uno en su pastilla. */
+/**
+ * Barra flotante de acrílico: menú a la izquierda y, a la derecha, chat nuevo con las opciones
+ * del chat abierto. El centro queda libre para leer.
+ */
 @Composable
-private fun ChatTopBar(haze: HazeState, title: String, onMenu: () -> Unit, onNewChat: () -> Unit) {
+private fun ChatTopBar(
+    haze: HazeState,
+    conversation: Conversation?,
+    onMenu: () -> Unit,
+    onNewChat: () -> Unit,
+    onRename: (Conversation) -> Unit,
+    onDelete: (Conversation) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         AcrylicBox(haze, CircleShape) {
             IconButton(onClick = onMenu) {
                 Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
             }
         }
-        Box(Modifier.weight(1f).padding(horizontal = Spacing.sm), contentAlignment = Alignment.Center) {
-            AcrylicBox(haze, CircleShape) {
-                Row(
-                    Modifier.heightIn(min = 48.dp).padding(horizontal = Spacing.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Icon(
-                        Icons.Filled.Diamond,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
         AcrylicBox(haze, CircleShape) {
-            IconButton(onClick = onNewChat) {
-                Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
+            Row {
+                IconButton(onClick = onNewChat) {
+                    Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
+                }
+                if (conversation != null) {
+                    var open by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { open = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = tr("Más opciones"))
+                        }
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            DropdownMenuItem(
+                                text = { Text(tr("Renombrar")) },
+                                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                                onClick = { open = false; onRename(conversation) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(tr("Eliminar")) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                                onClick = { open = false; onDelete(conversation) },
+                            )
+                        }
+                    }
+                }
             }
         }
     }

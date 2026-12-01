@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -70,6 +73,8 @@ import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.theme.GoldGradient
 import com.dremarc.zafiro.ui.theme.OnGold
 import com.dremarc.zafiro.ui.theme.Spacing
+import com.dremarc.zafiro.ui.theme.TextFont
+import androidx.compose.ui.text.font.FontWeight
 
 /** Herramienta del grupo inferior del menú: icono y etiqueta en una pastilla compacta. */
 private class DrawerTool(val label: String, val icon: ImageVector, val onClick: () -> Unit)
@@ -106,8 +111,10 @@ fun ConversationDrawer(
     ) { mutableStateOf(initialSelection) }
     var selecting by rememberSaveable { mutableStateOf(initialSelection.isNotEmpty()) }
     var confirming by remember { mutableStateOf(false) }
-    // Solo cuentan los chats que siguen existiendo.
-    val selected = marked.intersect(conversations.mapTo(HashSet()) { it.id })
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = remember(conversations, query) { filterByTitle(conversations, query) }
+    // Solo cuentan los chats a la vista: nunca se borra algo que el buscador esconde.
+    val selected = marked.intersect(shown.mapTo(HashSet()) { it.id })
 
     fun endSelection() {
         selecting = false
@@ -136,7 +143,7 @@ fun ConversationDrawer(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = {
-                    marked = if (selected.size == conversations.size) emptySet() else conversations.mapTo(HashSet()) { it.id }
+                    marked = if (selected.size == shown.size) emptySet() else shown.mapTo(HashSet()) { it.id }
                 }) {
                     Icon(Icons.Filled.SelectAll, contentDescription = tr("Elegir todas"))
                 }
@@ -155,7 +162,8 @@ fun ConversationDrawer(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(Icons.Filled.Diamond, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Z4firo", style = MaterialTheme.typography.headlineSmall)
+                // La marca va en Manrope: la 4 de Fraunces se confunde a este tamaño.
+                Text("Z4firo", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = TextFont, fontWeight = FontWeight.Bold))
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(CircleShape).background(GoldGradient)
@@ -168,6 +176,29 @@ fun ConversationDrawer(
                 Spacer(Modifier.width(8.dp))
                 Text(tr("Nuevo chat"), style = MaterialTheme.typography.labelLarge, color = OnGold)
             }
+        }
+
+        if (conversations.size > 3 || query.isNotEmpty()) {
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(tr("Buscar chats")) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = if (query.isEmpty()) null else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = tr("Borrar búsqueda"))
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
         }
 
         Row(
@@ -190,9 +221,9 @@ fun ConversationDrawer(
                 }
             }
         }
-        if (conversations.isEmpty()) {
+        if (shown.isEmpty()) {
             Text(
-                text = tr("Aún no tienes conversaciones."),
+                text = if (conversations.isEmpty()) tr("Aún no tienes conversaciones.") else tr("Ningún chat coincide."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
@@ -201,23 +232,34 @@ fun ConversationDrawer(
 
         val haptics = LocalHapticFeedback.current
         LazyColumn(modifier = Modifier.weight(1f)) {
-            items(conversations, key = { it.id }) { conversation ->
-                ConversationRow(
-                    conversation = conversation,
-                    active = conversation.id == activeId,
-                    selecting = selecting,
-                    marked = conversation.id in selected,
-                    onClick = { if (selecting) toggle(conversation.id) else onSelect(conversation.id) },
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (selecting) toggle(conversation.id) else {
-                            selecting = true
-                            marked = setOf(conversation.id)
-                        }
-                    },
-                    onRename = { onRename(conversation) },
-                    onDelete = { onDelete(conversation) },
-                )
+            val now = System.currentTimeMillis()
+            shown.groupBy { dateGroup(it.updatedAt, now) }.forEach { (group, chats) ->
+                item(key = "grupo-${group.name}") {
+                    Text(
+                        group.label(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 28.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                }
+                items(chats, key = { it.id }) { conversation ->
+                    ConversationRow(
+                        conversation = conversation,
+                        active = conversation.id == activeId,
+                        selecting = selecting,
+                        marked = conversation.id in selected,
+                        onClick = { if (selecting) toggle(conversation.id) else onSelect(conversation.id) },
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (selecting) toggle(conversation.id) else {
+                                selecting = true
+                                marked = setOf(conversation.id)
+                            }
+                        },
+                        onRename = { onRename(conversation) },
+                        onDelete = { onDelete(conversation) },
+                    )
+                }
             }
         }
 

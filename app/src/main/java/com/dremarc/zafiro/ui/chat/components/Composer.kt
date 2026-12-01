@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +26,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
@@ -186,7 +186,7 @@ fun Composer(
                 if (isStreaming) {
                     GoldButton(Icons.Filled.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)
                 } else {
-                    GoldButton(Icons.AutoMirrored.Filled.Send, tr("Enviar"), enabled = canSend, onClick = onSend)
+                    GoldButton(Icons.Filled.ArrowUpward, tr("Enviar"), enabled = canSend, onClick = onSend)
                 }
             }
         }

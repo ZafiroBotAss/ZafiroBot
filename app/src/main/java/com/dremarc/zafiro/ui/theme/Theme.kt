@@ -103,19 +103,24 @@ val GoldGradient = Brush.linearGradient(listOf(Color(0xFFFF8A00), Color(0xFFFFB2
 val OnGold = Color(0xFF1A0E00)
 
 @OptIn(ExperimentalTextApi::class)
-private fun variableFamily(resource: Int) = FontFamily(
+private fun variableFamily(resource: Int, vararg extra: FontVariation.Setting) = FontFamily(
     listOf(400, 500, 600, 700).map { weight ->
-        Font(resource, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+        Font(resource, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight), *extra))
     },
 )
 
 /** Fraunces para títulos y Manrope para el texto (ambas OFL, ver docs/licenses). */
-val DisplayFont = variableFamily(R.font.fraunces)
+@OptIn(ExperimentalTextApi::class)
+val DisplayFont = variableFamily(R.font.fraunces, FontVariation.Setting("opsz", 24f))
+
+/** Fraunces afinada para leer respuestas largas. */
+@OptIn(ExperimentalTextApi::class)
+val ReadingFont = variableFamily(R.font.fraunces, FontVariation.Setting("opsz", 14f))
 val TextFont = variableFamily(R.font.manrope)
 
-// Sin ligaduras: "fi" dejaba la i de Z4firo sin punto.
+// Sin ligaduras ("fi" dejaba la i de Z4firo sin punto) y con cifras alineadas en los títulos.
 private val ZafiroTypography = Typography().run {
-    fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontFeatureSettings = "liga 0")
+    fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontFeatureSettings = "liga 0, lnum")
     fun TextStyle.text() = copy(fontFamily = TextFont, fontFeatureSettings = "liga 0")
     fun TextStyle.strong() = text().copy(fontWeight = FontWeight.SemiBold)
     Typography(
