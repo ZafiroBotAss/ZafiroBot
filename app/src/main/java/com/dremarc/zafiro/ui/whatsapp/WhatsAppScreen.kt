@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.ui.whatsapp
 
+import com.dremarc.zafiro.ui.common.AcrylicTopBar
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -15,11 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -56,7 +56,6 @@ import com.dremarc.zafiro.ui.theme.Spacing
 
 private const val VISIBLE_MESSAGES = 6
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
     val state by whatsApp.state.collectAsStateWithLifecycle()
@@ -72,24 +71,17 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
     }
 
     // Misma estructura que ScreenColumn, con imePadding para que el campo de respuesta no quede tapado por el teclado.
+    val haze = remember { HazeState() }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("WhatsApp") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
-                    }
-                },
-            )
-        },
+        topBar = { AcrylicTopBar(haze, "WhatsApp", onBack) },
     ) { padding ->
         Column(
             modifier = Modifier
-                .padding(padding)
                 .fillMaxSize()
+                .haze(haze)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
+                .padding(padding)
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {

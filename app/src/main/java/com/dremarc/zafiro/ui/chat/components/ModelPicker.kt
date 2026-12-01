@@ -40,6 +40,10 @@ import com.dremarc.zafiro.domain.model.ClaudeModel
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.modelLabel
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.common.Engine
+import com.dremarc.zafiro.ui.common.EngineLogo
+import com.dremarc.zafiro.ui.common.engineOf
+import androidx.compose.foundation.shape.CircleShape
 
 /** Lo que responderá de verdad, con las mismas reglas que el enrutado. */
 internal fun engineLabel(
@@ -51,6 +55,13 @@ internal fun engineLabel(
     ChatRoute.Claude -> modelLabel(settings.model.ifBlank { AppSettings.DEFAULT_MODEL })
     is ChatRoute.Free -> if (route.strict) route.providers.first().label else automatic
 }
+
+/** Motor que responderá, para su logo. */
+private fun activeEngine(settings: AppSettings, history: List<ChatMessage>, attachments: List<Attachment>): Engine =
+    when (val route = ChatRouter.route(settings, history, attachments)) {
+        ChatRoute.Claude -> Engine.CLAUDE
+        is ChatRoute.Free -> if (route.strict) engineOf(route.providers.first()) else Engine.AUTO
+    }
 
 /** Modelo activo, junto al campo de texto para alcanzarlo con el pulgar; al tocarlo se elige. */
 @Composable
@@ -73,8 +84,10 @@ fun ModelChip(
         trailingIcon = {
             Icon(Icons.Filled.ArrowDropDown, contentDescription = tr("Elegir modelo"), modifier = Modifier.size(18.dp))
         },
-        // Tope de ancho: un nombre largo no deja sin sitio a los chips de la derecha.
-        modifier = Modifier.widthIn(max = 180.dp),
+        leadingIcon = { EngineLogo(activeEngine(settings, history, attachments), size = 22.dp) },
+        shape = CircleShape,
+        // Tope de ancho: un nombre largo no deja sin sitio a los botones de la derecha.
+        modifier = Modifier.widthIn(max = 200.dp),
     )
 }
 
@@ -105,6 +118,7 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
         Heading("Claude")
         ClaudeModel.values().forEach { model ->
             Option(
+                engine = Engine.CLAUDE,
                 title = model.label,
                 detail = tr(model.hint),
                 selected = claudeFixed && settings.model == model.id,
@@ -113,6 +127,7 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
         }
         Heading(tr("General"))
         Option(
+            engine = Engine.AUTO,
             title = tr("Automático"),
             detail = tr(
                 "Tus IA gratis si están activadas; si no, {0}",
@@ -145,6 +160,7 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
             others.forEach { provider ->
                 val name = settings.freeAi[provider]?.model.orEmpty().ifBlank { provider.defaultModel }
                 Option(
+                    engine = engineOf(provider),
                     title = provider.label,
                     detail = "$name · ${if (provider.paid) tr("De pago") else tr("Gratis")}",
                     selected = pinned == provider,
@@ -177,7 +193,7 @@ private fun Heading(text: String) {
 
 /** Opción compacta: fila de 56 dp; la elegida se marca con fondo tonal y un check. */
 @Composable
-private fun Option(title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
+private fun Option(engine: Engine, title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -190,6 +206,7 @@ private fun Option(title: String, detail: String, selected: Boolean, onClick: ()
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        EngineLogo(engine, size = 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,

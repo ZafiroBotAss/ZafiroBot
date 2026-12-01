@@ -32,6 +32,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.background
+import androidx.compose.material3.LocalContentColor
+import com.dremarc.zafiro.domain.whatsapp.ReplyPart
+import com.dremarc.zafiro.domain.whatsapp.parseReply
+import com.dremarc.zafiro.ui.common.EngineLogo
+import com.dremarc.zafiro.ui.common.engineNamed
+import com.dremarc.zafiro.ui.theme.GoldGradient
+import com.dremarc.zafiro.ui.theme.OnGold
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,12 +70,12 @@ fun UserMessage(
     attachments: List<AttachmentInfo>,
 ) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp),
-        ) {
+        val shape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+        CompositionLocalProvider(LocalContentColor provides OnGold) {
             Column(
                 modifier = Modifier
+                    .clip(shape)
+                    .background(GoldGradient)
                     .widthIn(max = 320.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -75,7 +85,7 @@ fun UserMessage(
                     Text(
                         text = text,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = OnGold,
                     )
                 }
             }
@@ -95,6 +105,7 @@ fun AssistantMessage(
     onStopSpeaking: () -> Unit,
     onSaveImage: (String) -> Unit,
     usage: UsageRecord? = null,
+    whatsApp: WhatsAppActions = WhatsAppActions(),
 ) {
     val context = LocalContext.current
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -102,7 +113,17 @@ fun AssistantMessage(
             GeneratedImage(imagePath)
         }
         if (text.isNotBlank()) {
-            MarkdownText(text = if (isStreaming) "$text ▍" else text)
+            if (isStreaming) {
+                MarkdownText(text = "$text ▍")
+            } else {
+                // Los bloques de WhatsApp se muestran como tarjeta de envío, no como código.
+                remember(text) { parseReply(text) }.forEach { part ->
+                    when (part) {
+                        is ReplyPart.Prose -> MarkdownText(text = part.text)
+                        is ReplyPart.Send -> WhatsAppCard(part.proposal, whatsApp)
+                    }
+                }
+            }
         } else if (isStreaming && imagePath == null) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         }
@@ -110,14 +131,17 @@ fun AssistantMessage(
             SourceChips(sources = sources, onOpen = { openUrl(context, it.url) })
         }
         usage?.let {
-            Text(
-                tr(
-                    "{0} · {1} entrada · {2} salida",
-                    modelLabel(it.model), formatTokens(it.totalInput), formatTokens(it.output),
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EngineLogo(engineNamed(it.source), size = 24.dp)
+                Text(
+                    tr(
+                        "{0} · {1} entrada · {2} salida",
+                        modelLabel(it.model), formatTokens(it.totalInput), formatTokens(it.output),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (!isStreaming) {
             Row {

@@ -1,5 +1,9 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.ui.common.AcrylicTopBar
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+import androidx.compose.foundation.layout.fillMaxSize
 import com.dremarc.zafiro.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -15,12 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,7 +35,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +57,6 @@ import com.dremarc.zafiro.ui.theme.Spacing
 
 private val MODEL_SUGGESTIONS = ClaudeModel.values().map { it.id }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -77,26 +77,19 @@ fun SettingsScreen(
         }
     }
 
+    val haze = remember { HazeState() }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(tr(page?.title ?: "Ajustes")) },
-                navigationIcon = {
-                    IconButton(onClick = { if (page == null) onBack() else page = null }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
-                    }
-                },
-            )
-        },
+        topBar = { AcrylicTopBar(haze, tr(page?.title ?: "Ajustes")) { if (page == null) onBack() else page = null } },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         // Cada página recuerda su propio desplazamiento y empieza arriba.
         val scroll = remember(page) { ScrollState(0) }
         Column(
             modifier = Modifier
-                .padding(padding)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .haze(haze)
                 .verticalScroll(scroll)
+                .padding(padding)
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {

@@ -1,7 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
 import com.dremarc.zafiro.i18n.tr
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,8 +56,7 @@ internal fun SettingsMenu(onOpen: (SettingsPage) -> Unit) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Column {
                     group.forEachIndexed { index, page ->

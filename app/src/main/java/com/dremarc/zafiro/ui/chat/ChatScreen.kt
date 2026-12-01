@@ -2,6 +2,12 @@ package com.dremarc.zafiro.ui.chat
 
 import androidx.compose.ui.text.style.TextOverflow
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.R
+import com.dremarc.zafiro.ui.chat.components.WhatsAppActions
+import com.dremarc.zafiro.ui.common.AcrylicBox
+import androidx.compose.foundation.layout.statusBarsPadding
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -10,12 +16,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +29,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -66,26 +66,16 @@ import com.dremarc.zafiro.ui.chat.components.UserMessage
 import com.dremarc.zafiro.ui.common.UiEvent
 import kotlinx.coroutines.launch
 import java.io.File
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Diamond
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.dremarc.zafiro.ui.theme.Spacing
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.dremarc.zafiro.ui.chat.components.ModelSheet
 import com.dremarc.zafiro.ui.chat.components.ModelChip
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
@@ -96,6 +86,7 @@ fun ChatScreen(
     onOpenUsage: () -> Unit,
     onOpenExtensions: () -> Unit = {},
     hasExtensions: Boolean = false,
+    whatsApp: WhatsAppActions = WhatsAppActions(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -103,6 +94,7 @@ fun ChatScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val haze = remember { HazeState() }
 
     val speech = remember { SpeechInput(context.applicationContext) }
     val tts = remember { TtsController(context.applicationContext) }
@@ -219,6 +211,8 @@ fun ChatScreen(
                 },
                 onRename = { renameTarget = it },
                 onDelete = { deleteTarget = it },
+                onDeleteMany = viewModel::deleteConversations,
+                isOpen = drawerState.isOpen,
                 onOpenSettings = {
                     scope.launch { drawerState.close() }
                     onOpenSettings()
@@ -246,27 +240,20 @@ fun ChatScreen(
             )
         },
     ) {
+        // El contenido ocupa toda la pantalla y pasa por detrás de las barras: es lo que desenfoca el acrílico.
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(state.activeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { viewModel.newChat() }) {
-                            Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
-                        }
-                    },
+                ChatTopBar(
+                    haze = haze,
+                    title = state.activeTitle,
+                    onMenu = { scope.launch { drawerState.open() } },
+                    onNewChat = { viewModel.newChat() },
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 Composer(
+                    haze = haze,
                     draft = state.draft,
                     onDraftChange = viewModel::onDraftChange,
                     attachments = state.attachments,
@@ -301,19 +288,32 @@ fun ChatScreen(
             },
         ) { padding ->
             val streamingText = state.streamingText
-            if (state.messages.isEmpty() && streamingText == null && !state.isGeneratingImage) {
-                EmptyState(onSuggestion = viewModel::onDraftChange, modifier = Modifier.padding(padding).fillMaxSize())
-            } else {
-                // reverseLayout keeps the newest item anchored at the bottom.
-                LazyColumn(
-                    state = listState,
-                    reverseLayout = true,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+            Box(Modifier.fillMaxSize().haze(haze)) {
+                if (state.messages.isEmpty() && streamingText == null && !state.isGeneratingImage) {
+                    HomeContent(
+                        cards = listOf(
+                            HomeCard(tr("Radar"), tr("Tu día de un vistazo"), R.drawable.photo_radar, onOpenRadar),
+                            HomeCard("WhatsApp", tr("Resume y responde"), R.drawable.photo_chat, onOpenWhatsApp),
+                            HomeCard(tr("Uso"), tr("Tokens y límites"), R.drawable.photo_usage, onOpenUsage),
+                            HomeCard(tr("Terminal"), tr("Linux y herramientas"), R.drawable.photo_terminal, onOpenTerminal),
+                        ),
+                        onSuggestion = viewModel::onDraftChange,
+                        insets = padding,
+                    )
+                } else {
+                    // reverseLayout keeps the newest item anchored at the bottom.
+                    LazyColumn(
+                        state = listState,
+                        reverseLayout = true,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = padding.calculateTopPadding() + 12.dp,
+                            bottom = padding.calculateBottomPadding() + 12.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
                     if (state.isGeneratingImage) {
                         item(key = "generating-image") {
                             Row(
@@ -345,6 +345,7 @@ fun ChatScreen(
                         } else {
                             AssistantMessage(
                                 usage = state.usage[message.id],
+                                whatsApp = whatsApp,
                                 text = message.text,
                                 sources = message.sources,
                                 imagePath = message.imagePath,
@@ -358,6 +359,7 @@ fun ChatScreen(
                                 },
                             )
                         }
+                    }
                     }
                 }
             }
@@ -402,85 +404,39 @@ fun ChatScreen(
     }
 }
 
+/** Barra flotante de acrílico: menú, título y chat nuevo, cada uno en su pastilla. */
 @Composable
-private fun EmptyState(onSuggestion: (String) -> Unit, modifier: Modifier) {
-    val suggestions: List<Pair<ImageVector, String>> = listOf(
-        Icons.Filled.Lightbulb to tr("Explícame algo difícil con un ejemplo"),
-        Icons.Filled.Event to tr("Ayúdame a organizar mi semana"),
-        Icons.Filled.AutoAwesome to ("/imagine " + tr("un zafiro brillante")),
-    )
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun ChatTopBar(haze: HazeState, title: String, onMenu: () -> Unit, onNewChat: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Marca en círculo tonal: punto de entrada visual de la pantalla vacía.
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = CircleShape,
-            modifier = Modifier.size(72.dp),
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Filled.Diamond,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(34.dp),
-                )
+        AcrylicBox(haze, CircleShape) {
+            IconButton(onClick = onMenu) {
+                Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
             }
         }
-        Spacer(modifier = Modifier.height(Spacing.lg))
-        Text(
-            text = "Z4firo",
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        Text(
-            text = tr("Pregúntame lo que quieras. Activa la búsqueda web para datos recientes o escribe /imagine seguido de una idea para generar una imagen."),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 340.dp),
-        )
-        Spacer(modifier = Modifier.height(Spacing.xl))
-        // Sugerencias en tarjetas: rellenan la caja; el usuario decide si enviar.
-        Column(
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            suggestions.forEach { (icon, suggestion) ->
-                SuggestionCard(icon = icon, text = suggestion, onClick = { onSuggestion(suggestion) })
+        Box(Modifier.weight(1f).padding(horizontal = Spacing.sm), contentAlignment = Alignment.Center) {
+            AcrylicBox(haze, CircleShape) {
+                Row(
+                    Modifier.heightIn(min = 48.dp).padding(horizontal = Spacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Icon(
+                        Icons.Filled.Diamond,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
-    }
-}
-
-/** Sugerencia en tarjeta: toda la fila es el área táctil (mínimo 56 dp de alto). */
-@Composable
-private fun SuggestionCard(icon: ImageVector, text: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 56.dp)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
+        AcrylicBox(haze, CircleShape) {
+            IconButton(onClick = onNewChat) {
+                Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
+            }
         }
     }
 }

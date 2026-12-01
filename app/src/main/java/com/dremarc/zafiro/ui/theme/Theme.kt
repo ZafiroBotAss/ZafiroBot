@@ -1,107 +1,139 @@
 package com.dremarc.zafiro.ui.theme
 
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.material3.Shapes
-import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.dremarc.zafiro.R
 
-// Paleta del usuario: #003049 azul noche, #D62828 rojo, #F77F00 naranja, #FCBF49 amarillo.
+// AMOLED: negro puro de fondo y grises neutros; el naranja dorado es lo único que sobresale.
 // Se definen todos los roles: lo que falte, Material lo pinta morado. Oscuro por defecto.
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFF77F00),
-    onPrimary = Color(0xFF1F0F00),
-    primaryContainer = Color(0xFF944B00),
-    onPrimaryContainer = Color(0xFFFFFFFF),
-    inversePrimary = Color(0xFF9A4F00),
-    secondary = Color(0xFFFCBF49),
-    onSecondary = Color(0xFF2A1D00),
-    secondaryContainer = Color(0xFF5C4300),
-    onSecondaryContainer = Color(0xFFFFE7B0),
-    tertiary = Color(0xFFFFA8A0),
-    onTertiary = Color(0xFF4A0508),
-    tertiaryContainer = Color(0xFF8F1A1C),
-    onTertiaryContainer = Color(0xFFFFE0DD),
-    background = Color(0xFF001B2A),
-    onBackground = Color(0xFFF3F1EC),
-    surface = Color(0xFF001B2A),
-    onSurface = Color(0xFFF3F1EC),
-    surfaceVariant = Color(0xFF103E58),
-    onSurfaceVariant = Color(0xFFC3D3DE),
-    surfaceTint = Color(0xFFF77F00),
-    inverseSurface = Color(0xFFF3F1EC),
-    inverseOnSurface = Color(0xFF002235),
-    surfaceContainerLowest = Color(0xFF001420),
-    surfaceContainerLow = Color(0xFF002438),
-    surfaceContainer = Color(0xFF003049),
-    surfaceContainerHigh = Color(0xFF06354F),
-    surfaceContainerHighest = Color(0xFF0D3A52),
-    outline = Color(0xFF7592A6),
-    outlineVariant = Color(0xFF1D4C68),
-    error = Color(0xFFFF9A92),
-    onError = Color(0xFF4A0003),
-    errorContainer = Color(0xFFD62828),
-    onErrorContainer = Color(0xFFFFFFFF),
+    primary = Color(0xFFFFA51F),
+    onPrimary = Color(0xFF1A0E00),
+    primaryContainer = Color(0xFF3D2700),
+    onPrimaryContainer = Color(0xFFFFD98A),
+    inversePrimary = Color(0xFF8A5200),
+    secondary = Color(0xFFFFD36B),
+    onSecondary = Color(0xFF231800),
+    secondaryContainer = Color(0xFF2E2410),
+    onSecondaryContainer = Color(0xFFFFE3A6),
+    tertiary = Color(0xFFFFA48C),
+    onTertiary = Color(0xFF3F0D00),
+    tertiaryContainer = Color(0xFF5C1D0A),
+    onTertiaryContainer = Color(0xFFFFDBD1),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF5F2EC),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFF5F2EC),
+    surfaceVariant = Color(0xFF222226),
+    onSurfaceVariant = Color(0xFFB9B4AB),
+    surfaceTint = Color(0xFFFFA51F),
+    inverseSurface = Color(0xFFF5F2EC),
+    inverseOnSurface = Color(0xFF141416),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0D0D0F),
+    surfaceContainer = Color(0xFF131315),
+    surfaceContainerHigh = Color(0xFF1A1A1D),
+    surfaceContainerHighest = Color(0xFF242428),
+    outline = Color(0xFF7D776D),
+    outlineVariant = Color(0xFF2A2A2F),
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF450004),
+    errorContainer = Color(0xFF8C1D18),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF003049),
+    primary = Color(0xFF8A5200),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFCBF49),
-    onPrimaryContainer = Color(0xFF002235),
-    inversePrimary = Color(0xFFF77F00),
-    secondary = Color(0xFF8F4900),
+    primaryContainer = Color(0xFFFFDDA8),
+    onPrimaryContainer = Color(0xFF2C1700),
+    inversePrimary = Color(0xFFFFA51F),
+    secondary = Color(0xFF775A0B),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFDDB5),
-    onSecondaryContainer = Color(0xFF3A1D00),
-    tertiary = Color(0xFFB01E1E),
+    secondaryContainer = Color(0xFFFFE6AE),
+    onSecondaryContainer = Color(0xFF251A00),
+    tertiary = Color(0xFFA33D22),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDAD6),
-    onTertiaryContainer = Color(0xFF410002),
-    background = Color(0xFFFFFAF2),
-    onBackground = Color(0xFF002235),
-    surface = Color(0xFFFFFAF2),
-    onSurface = Color(0xFF002235),
-    surfaceVariant = Color(0xFFF3E9D8),
-    onSurfaceVariant = Color(0xFF3F5666),
-    surfaceTint = Color(0xFF003049),
-    inverseSurface = Color(0xFF003049),
-    inverseOnSurface = Color(0xFFFFFAF2),
+    tertiaryContainer = Color(0xFFFFDBD1),
+    onTertiaryContainer = Color(0xFF3C0800),
+    background = Color(0xFFFCFAF6),
+    onBackground = Color(0xFF1C1B19),
+    surface = Color(0xFFFCFAF6),
+    onSurface = Color(0xFF1C1B19),
+    surfaceVariant = Color(0xFFECE7DE),
+    onSurfaceVariant = Color(0xFF4F4A42),
+    surfaceTint = Color(0xFF8A5200),
+    inverseSurface = Color(0xFF31302D),
+    inverseOnSurface = Color(0xFFF5F2EC),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFDF3E4),
-    surfaceContainer = Color(0xFFF9ECD9),
-    surfaceContainerHigh = Color(0xFFF4E5CF),
-    surfaceContainerHighest = Color(0xFFEEDDC4),
-    outline = Color(0xFF6C7E8A),
-    outlineVariant = Color(0xFFDCCBB0),
-    error = Color(0xFFC11F1F),
+    surfaceContainerLow = Color(0xFFF6F3EE),
+    surfaceContainer = Color(0xFFF1EDE6),
+    surfaceContainerHigh = Color(0xFFEBE6DE),
+    surfaceContainerHighest = Color(0xFFE4DFD6),
+    outline = Color(0xFF7D776D),
+    outlineVariant = Color(0xFFD5CEC2),
+    error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
 )
 
-// Títulos con más peso para marcar jerarquía. Sin ligaduras: "fi" dejaba la i de Z4firo sin punto.
+/** Naranja a dorado: acciones principales y mensajes propios. Encima va siempre [OnGold]. */
+val GoldGradient = Brush.linearGradient(listOf(Color(0xFFFF8A00), Color(0xFFFFB22E), Color(0xFFFFD875)))
+val OnGold = Color(0xFF1A0E00)
+
+@OptIn(ExperimentalTextApi::class)
+private fun variableFamily(resource: Int) = FontFamily(
+    listOf(400, 500, 600, 700).map { weight ->
+        Font(resource, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+    },
+)
+
+/** Fraunces para títulos y Manrope para el texto (ambas OFL, ver docs/licenses). */
+val DisplayFont = variableFamily(R.font.fraunces)
+val TextFont = variableFamily(R.font.manrope)
+
+// Sin ligaduras: "fi" dejaba la i de Z4firo sin punto.
 private val ZafiroTypography = Typography().run {
-    fun TextStyle.title() = copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "liga 0")
-    copy(
-        headlineLarge = headlineLarge.title().copy(letterSpacing = (-0.5).sp),
-        headlineMedium = headlineMedium.title().copy(letterSpacing = (-0.4).sp),
-        headlineSmall = headlineSmall.title().copy(letterSpacing = (-0.2).sp),
-        titleLarge = titleLarge.title().copy(letterSpacing = (-0.2).sp),
-        titleMedium = titleMedium.title(),
-        titleSmall = titleSmall.title(),
+    fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontFeatureSettings = "liga 0")
+    fun TextStyle.text() = copy(fontFamily = TextFont, fontFeatureSettings = "liga 0")
+    fun TextStyle.strong() = text().copy(fontWeight = FontWeight.SemiBold)
+    Typography(
+        displayLarge = displayLarge.display(),
+        displayMedium = displayMedium.display(),
+        displaySmall = displaySmall.display(),
+        headlineLarge = headlineLarge.display().copy(letterSpacing = (-0.5).sp),
+        headlineMedium = headlineMedium.display().copy(letterSpacing = (-0.4).sp),
+        headlineSmall = headlineSmall.display(),
+        titleLarge = titleLarge.display(),
+        titleMedium = titleMedium.strong(),
+        titleSmall = titleSmall.strong(),
+        bodyLarge = bodyLarge.text().copy(letterSpacing = 0.1.sp),
+        bodyMedium = bodyMedium.text(),
+        bodySmall = bodySmall.text(),
+        labelLarge = labelLarge.strong(),
+        labelMedium = labelMedium.strong(),
+        labelSmall = labelSmall.text(),
     )
 }
 

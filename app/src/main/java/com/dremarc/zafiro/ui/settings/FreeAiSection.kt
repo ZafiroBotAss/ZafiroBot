@@ -1,7 +1,8 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.ui.common.EngineLogo
+import com.dremarc.zafiro.ui.common.engineOf
 import com.dremarc.zafiro.i18n.tr
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -145,8 +144,7 @@ private fun FreeProviderFields(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
             Row(
@@ -158,7 +156,7 @@ private fun FreeProviderFields(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                KeyStatusBadge(hasKey = hasKey)
+                EngineLogo(engineOf(provider), size = 44.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(provider.label, style = MaterialTheme.typography.titleMedium)
                     MutedText(if (provider.paid) "$status · ${tr("De pago")}" else status)
@@ -209,26 +207,5 @@ private fun FreeProviderFields(
                 }
             }
         }
-    }
-}
-
-/** Icono de estado: llave si hay clave guardada, llave tachada si no. La clave nunca se muestra aquí. */
-@Composable
-private fun KeyStatusBadge(hasKey: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .background(
-                color = if (hasKey) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                shape = CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = if (hasKey) Icons.Filled.Key else Icons.Filled.KeyOff,
-            contentDescription = null,
-            tint = if (hasKey) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
     }
 }

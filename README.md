@@ -10,6 +10,8 @@ Asistente personal para Android (Kotlin, Jetpack Compose, Material 3). Usa **Cla
 - **Selector de modelo** junto al campo de texto (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, automático u otra IA) y pantalla **Uso** con tokens por respuesta, de hoy, 7 y 30 días y por modelo, y límites de tu plan de Claude.
 - **Extensiones**: skills (instrucciones en `SKILL.md`) y servidores **MCP** remotos en el chat. Cada herramienta MCP se marca a mano; los tokens se guardan cifrados. No se combinan con Mi Google. Un chat con servidores MCP sigue en Claude: sus datos no van a IA gratis.
 - **Chat** con Claude, con historial, adjuntos (imagen, PDF, texto), búsqueda web, dictado y lectura en voz alta.
+- **Diseño** negro AMOLED con barras acrílicas. Mantén pulsado un chat del menú para borrar varias conversaciones.
+- **Mensajes de WhatsApp desde el chat**: pide uno y aparece una tarjeta editable. Si el contacto tiene una notificación activa, se responde desde ella tras confirmar; si no, se abre WhatsApp y lo envías allí.
 - **Mi Google**: lectura de Gmail, Calendar y Drive con los conectores de tu cuenta de Claude. Solo lectura.
 - **Radar**: resumen del día (clima, dólar, feriados), pendientes, recordatorios y aviso diario.
 - **WhatsApp** (opcional): lee los mensajes de las notificaciones, los resume y redacta respuestas con Claude. No se guardan en el teléfono ni van a IA gratis; nada se envía sin tu confirmación.
@@ -63,3 +65,7 @@ Las dependencias se crean a mano en `AppContainer`. Las versiones están en `gra
 - Máximo 5 adjuntos por mensaje. PDF hasta 20 MB, texto hasta 512 KB.
 - Los adjuntos se envían solo en el turno en que se añaden.
 - El uso del chat y del Radar consume tu plan de Claude (o tu API key).
+
+## Créditos
+
+Imágenes, logos, fuentes y bibliotecas: [docs/licenses/CREDITOS-IMAGENES.md](docs/licenses/CREDITOS-IMAGENES.md).

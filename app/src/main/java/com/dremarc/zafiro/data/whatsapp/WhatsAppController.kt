@@ -130,10 +130,10 @@ class WhatsAppController(
     }
 
     /** Envía [text] con la respuesta rápida de la notificación. Solo tras confirmación del usuario. */
-    fun send(id: String, text: String) {
+    fun send(id: String, text: String): Boolean {
         val reply = replies[id]
         val body = text.trim()
-        if (body.isEmpty()) return
+        if (body.isEmpty()) return false
         val sent = reply != null && try {
             val intent = Intent()
             val results = Bundle().apply { putCharSequence(reply.input.resultKey, body) }
@@ -155,6 +155,7 @@ class WhatsAppController(
                 )
             }
         }
+        return sent
     }
 
     private suspend fun ask(prompt: String, text: String): Result<String> = try {

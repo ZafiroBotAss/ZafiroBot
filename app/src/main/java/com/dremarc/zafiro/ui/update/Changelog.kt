@@ -1,9 +1,10 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (1.13.0). Cambiar en cada versión. */
+/** Novedades de la versión instalada (1.14.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "Diseño nuevo en toda la app, con otra paleta de colores",
-    "El selector de modelo está abajo, junto al campo de texto",
-    "Menú lateral con las herramientas en cuadrícula",
-    "NVIDIA usa ahora el modelo Nemotron 3.5",
+    "Fondo negro AMOLED con naranja dorado y barras acrílicas",
+    "Inicio nuevo con fotos, fuentes nuevas y el logo de cada motor",
+    "Borra varias conversaciones a la vez desde el menú",
+    "Pide un mensaje de WhatsApp en el chat y envíalo desde una tarjeta",
+    "Búsqueda web, Mi Google y Extensiones ahora están en el botón +",
 )

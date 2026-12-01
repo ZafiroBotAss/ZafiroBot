@@ -41,6 +41,7 @@ import com.dremarc.zafiro.data.usage.UsageLog
 import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.TokenUsage
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import com.dremarc.zafiro.domain.whatsapp.WHATSAPP_RULE
 
 data class ChatUiState(
     val conversations: List<Conversation> = emptyList(),
@@ -177,11 +178,13 @@ class ChatViewModel(
         viewModelScope.launch { conversations.renameConversation(id, clean) }
     }
 
-    fun deleteConversation(id: String) {
+    fun deleteConversation(id: String) = deleteConversations(setOf(id))
+
+    fun deleteConversations(ids: Set<String>) {
         viewModelScope.launch {
-            if (transient.value.streamingConversationId == id) streamJob?.cancel()
-            conversations.deleteConversation(id)
-            if (activeId.value == id) activeId.value = null
+            if (transient.value.streamingConversationId in ids) streamJob?.cancel()
+            ids.forEach { conversations.deleteConversation(it) }
+            if (activeId.value in ids) activeId.value = null
         }
     }
 
@@ -220,7 +223,10 @@ class ChatViewModel(
             return
         }
 
-        val appSettings = settings.settings.value
+        // La regla de WhatsApp va solo en el chat: no se guarda en las instrucciones del usuario.
+        val appSettings = settings.settings.value.let {
+            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE).filter(String::isNotBlank).joinToString("\n\n"))
+        }
         transient.update {
             it.copy(
                 draft = "",
