@@ -12,7 +12,11 @@ sealed interface ChatRoute {
     data object Claude : ChatRoute
 
     /** Proveedores gratis con clave, en orden de prueba. Si todos fallan, Claude. */
-    data class Free(val providers: List<FreeProvider>) : ChatRoute
+    data class Free(
+        val providers: List<FreeProvider>,
+        /** true: el usuario eligió ese proveedor; si falla se muestra el error, no responde otro. */
+        val strict: Boolean = false,
+    ) : ChatRoute
 }
 
 /** Marca visible al final de una respuesta: de qué fuente sale. */
@@ -25,6 +29,12 @@ object ResponseMarks {
     const val GOOGLE_HEADER = "_vía ${GOOGLE}_\n\n"
 
     fun isGoogle(text: String): Boolean = text.contains("_vía ${GOOGLE}_")
+
+    /** Respuesta en la que había servidores MCP conectados. */
+    const val EXTENSIONS_HEADER = "_vía Extensiones_\n\n"
+
+    /** Puede contener datos privados: no se envía a una IA externa. */
+    fun isPrivate(text: String): Boolean = isGoogle(text) || text.contains("_vía Extensiones_")
 }
 
 /** Decide la ruta de un mensaje solo con ajustes, historial y adjuntos (sin coste de IA). */
@@ -37,11 +47,21 @@ object ChatRouter {
         val providers = FreeProvider.values().filter { settings.freeSettingsFor(it).apiKey.isNotBlank() }
         val needsClaude = settings.googleEnabled ||
             settings.webSearchEnabled ||
-            !settings.freeAiEnabled ||
-            providers.isEmpty() ||
+            settings.extensionsEnabled ||
             attachments.any { it is Attachment.Image || it is Attachment.Pdf } ||
-            // Datos de Google nunca se envían a un proveedor gratis.
-            history.any { it.role == Role.ASSISTANT && ResponseMarks.isGoogle(it.text) }
-        return if (needsClaude) ChatRoute.Claude else ChatRoute.Free(providers)
+            // Datos de Google o de servidores MCP nunca se envían a un proveedor externo.
+            history.any { it.role == Role.ASSISTANT && ResponseMarks.isPrivate(it.text) }
+        if (needsClaude) return ChatRoute.Claude
+        if (settings.engine != AppSettings.ENGINE_AUTO) {
+            // Claude, o un proveedor cuya clave se borró: nunca se pasa a otro (podría ser de pago).
+            val pinned = providers.firstOrNull { it.name == settings.engine } ?: return ChatRoute.Claude
+            return ChatRoute.Free(listOf(pinned), strict = true)
+        }
+        // En automático nunca se gasta saldo: los de pago solo responden si se eligen.
+        val free = providers.filterNot { it.paid }
+        return when {
+            settings.freeAiEnabled && free.isNotEmpty() -> ChatRoute.Free(free)
+            else -> ChatRoute.Claude
+        }
     }
 }

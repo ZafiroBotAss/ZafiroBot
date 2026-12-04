@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import com.dremarc.zafiro.domain.model.TokenUsage
 
 /**
  * Turns Anthropic SSE events into domain [StreamEvent]s.
@@ -92,4 +93,35 @@ internal class StreamDecoder {
 
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.contentOrNull
+}
+
+/** Une el consumo de `message_start` (entrada) y `message_delta` (salida final) de la API. */
+internal class AnthropicUsage {
+    private var usage: TokenUsage? = null
+
+    fun feed(data: String) {
+        val json = runCatching { Json.parseToJsonElement(data).jsonObject }.getOrNull() ?: return
+        val type = json.text("type")
+        if (type == "message_start") {
+            val message = json["message"] as? JsonObject ?: return
+            val counts = message["usage"] as? JsonObject ?: return
+            usage = TokenUsage(
+                source = "Claude",
+                model = message.text("model") ?: "claude",
+                input = counts.count("input_tokens") ?: 0,
+                output = counts.count("output_tokens") ?: 0,
+                cacheRead = counts.count("cache_read_input_tokens") ?: 0,
+                cacheWrite = counts.count("cache_creation_input_tokens") ?: 0,
+            )
+        } else if (type == "message_delta") {
+            val counts = json["usage"] as? JsonObject ?: return
+            usage = usage?.let { it.copy(output = counts.count("output_tokens") ?: it.output) }
+        }
+    }
+
+    fun result(): TokenUsage? = usage
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+    private fun JsonObject.count(key: String): Long? = text(key)?.toLongOrNull()
 }

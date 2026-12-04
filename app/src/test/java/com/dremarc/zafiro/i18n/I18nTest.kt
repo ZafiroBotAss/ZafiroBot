@@ -30,9 +30,15 @@ class I18nTest {
     @Test
     fun packsCoverEveryLiteralKey() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "lang").isDirectory }
-        val literal = Regex("""\btr\("((?:[^"\\$]|\\.)*)"""")
+        // tr( puede ir en otra línea, y su texto puede ser varios literales concatenados.
+        val call = Regex("""\btr\(\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+)""")
+        val literal = Regex(""""((?:[^"\\]|\\.)*)"""")
         val keys = File(root, "app/src/main/java").walk().filter { it.extension == "kt" }
-            .flatMap { file -> literal.findAll(file.readText()).map { it.groupValues[1] } }
+            .flatMap { file ->
+                call.findAll(file.readText()).map { c ->
+                    literal.findAll(c.groupValues[1]).joinToString("") { it.groupValues[1] }
+                }
+            }
             .map { it.replace("\\n", "\n").replace("\\\"", "\"") }
             .filter { it.isNotBlank() }
             .toSet()

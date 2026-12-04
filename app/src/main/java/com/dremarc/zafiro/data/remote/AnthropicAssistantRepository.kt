@@ -32,6 +32,7 @@ class AnthropicAssistantRepository(
     private val client: OkHttpClient,
 ) : AssistantRepository {
 
+    @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
     override fun streamReply(
         settings: AppSettings,
         history: List<ChatMessage>,
@@ -51,7 +52,8 @@ class AnthropicAssistantRepository(
 
         val call = client.newCall(request)
         // If the collector is cancelled while we block on the socket, abort the HTTP call.
-        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        val cancelHandle = currentCoroutineContext()[Job]
+            ?.invokeOnCompletion(onCancelling = true) { call.cancel() }
         try {
             val response = try {
                 call.execute()
@@ -67,6 +69,7 @@ class AnthropicAssistantRepository(
                 val source = resp.body?.source()
                     ?: throw ChatException(AppError.Unknown("respuesta vacía"))
                 val decoder = StreamDecoder()
+                val usage = AnthropicUsage()
                 var eventName: String? = null
                 val data = StringBuilder()
                 try {
@@ -76,6 +79,7 @@ class AnthropicAssistantRepository(
                             line.isEmpty() -> {
                                 // A blank line terminates one SSE event.
                                 if (data.isNotEmpty()) {
+                                    usage.feed(data.toString())
                                     for (event in decoder.decode(eventName, data.toString())) {
                                         emit(event)
                                     }
@@ -94,6 +98,7 @@ class AnthropicAssistantRepository(
                     currentCoroutineContext().ensureActive()
                     throw ChatException(AppError.Network)
                 }
+                usage.result()?.let { emit(StreamEvent.Usage(it)) }
             }
         } finally {
             cancelHandle?.dispose()

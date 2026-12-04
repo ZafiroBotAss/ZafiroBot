@@ -67,22 +67,67 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         }
     }
 
-    override fun launchSpec(): LaunchSpec {
+    override fun launchSpec(secrets: Map<String, String>): LaunchSpec {
         check(_state.value == SetupState.Ready) { "Ubuntu todavía no está instalado." }
         return LaunchSpec(
             executable = layout.proot.path,
-            args = ProotCommand.loginShell(layout),
-            env = ProotCommand.hostEnv(layout),
+            args = ProotCommand.loginShell(layout, inherit = secrets.isNotEmpty()),
+            env = ProotCommand.hostEnv(layout) + secrets.map { "${it.key}=${it.value}" },
             cwd = layout.baseDir.path,
         )
     }
 
+    override fun isInstalled(tool: AiTool): Boolean = isDone(toolStep(tool))
+
+    override suspend fun installTool(tool: AiTool): String? = mutex.withLock {
+        if (_state.value != SetupState.Ready) return tr("Instala Linux primero.")
+        try {
+            withContext(Dispatchers.IO) {
+                runInGuest(
+                    label = null,
+                    script = toolInstallScript(tool),
+                    timeoutMinutes = GUEST_TIMEOUT_MIN,
+                    errorPrefix = tr("No se pudo instalar {0}.", tool.label),
+                )
+                markDone(toolStep(tool))
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.message ?: tr("No se pudo instalar {0}.", tool.label)
+        }
+    }
+
+    private fun toolStep(tool: AiTool) = "tool-${tool.command}"
+
     /** Proceso sin TTY dentro de Ubuntu. Válido solo en estado [SetupState.Ready]. */
-    fun guestProcess(argv: List<String>): ProcessBuilder {
-        val builder = ProcessBuilder(ProotCommand.guestExec(layout, argv))
+    fun guestProcess(
+        argv: List<String>,
+        cwd: String = ProotCommand.GUEST_HOME,
+        /** Variables que solo deben viajar por el entorno, nunca en los argumentos. */
+        secrets: Map<String, String> = emptyMap(),
+    ): ProcessBuilder {
+        val builder = ProcessBuilder(ProotCommand.guestExec(layout, argv, cwd, inherit = secrets.isNotEmpty()))
         builder.environment().clear()
-        builder.environment().putAll(ProotCommand.toPairs(ProotCommand.hostEnv(layout)))
+        builder.environment().putAll(ProotCommand.toPairs(ProotCommand.hostEnv(layout)) + secrets)
         return builder
+    }
+
+    /**
+     * Deja en la carpeta del chat solo las skills activas ([files]: nombre a SKILL.md). Se rehace entera:
+     * así no quedan ajustes ni skills antiguas que Claude Code pudiera cargar. Devuelve su ruta en Ubuntu.
+     */
+    fun prepareChatFolder(files: Map<String, String>): String {
+        val folder = File(layout.rootfs, "root/$CHAT_FOLDER")
+        deleteTree(folder)
+        val skills = File(folder, ".claude/skills")
+        skills.mkdirs()
+        files.forEach { (name, content) ->
+            val dir = File(skills, name).apply { mkdirs() }
+            File(dir, "SKILL.md").writeText(content)
+        }
+        return "${ProotCommand.GUEST_HOME}/$CHAT_FOLDER"
     }
 
     // Marcadores
@@ -257,8 +302,8 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     }
 
     /** Lanza un script dentro de Ubuntu. Solo guarda las últimas líneas para el mensaje de error. */
-    private suspend fun runInGuest(label: String, script: String, timeoutMinutes: Long, errorPrefix: String) {
-        report(label, null)
+    private suspend fun runInGuest(label: String?, script: String, timeoutMinutes: Long, errorPrefix: String) {
+        label?.let { report(it, null) }
         val builder = ProcessBuilder(ProotCommand.guestScript(layout, script)).redirectErrorStream(true)
         builder.environment().clear()
         builder.environment().putAll(ProotCommand.toPairs(ProotCommand.hostEnv(layout)))
@@ -303,6 +348,7 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         private val STEPS = listOf("runtime", "rootfs", "config", "packages", "claude")
         private const val DOWNLOAD_STEP = "Descargando Ubuntu 26.04.1 (arm64)"
         private const val BUFFER = 64 * 1024
+        private const val CHAT_FOLDER = "zafiro-chat"
         private const val GUEST_TIMEOUT_MIN = 30L
         private const val TAIL_LINES = 20
         private const val LINE_CHARS = 200

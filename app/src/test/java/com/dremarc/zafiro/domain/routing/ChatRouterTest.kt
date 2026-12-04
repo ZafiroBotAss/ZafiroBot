@@ -103,4 +103,35 @@ class ChatRouterTest {
         val history = listOf(message(Role.ASSISTANT, "Hola" + ResponseMarks.via("Groq")))
         assertEquals(groq, ChatRouter.route(settings(), history, emptyList()))
     }
+
+    @Test
+    fun chatWithMcpDataStaysOnClaude() {
+        val settings = AppSettings(freeAiEnabled = true, freeAi = mapOf(FreeProvider.GROQ to FreeProviderSettings(apiKey = "k")))
+        val history = listOf(
+            ChatMessage(1, "c", Role.ASSISTANT, ResponseMarks.EXTENSIONS_HEADER + "dato", 0),
+        )
+        assertEquals(ChatRoute.Claude, ChatRouter.route(settings, history, emptyList()))
+    }
+
+    @Test
+    fun deletedKeyOfChosenProviderDoesNotFallToAnother() {
+        val settings = AppSettings(
+            freeAiEnabled = true,
+            engine = FreeProvider.GEMINI.name,
+            freeAi = mapOf(FreeProvider.GROK to FreeProviderSettings(apiKey = "k")),
+        )
+        assertEquals(ChatRoute.Claude, ChatRouter.route(settings, emptyList(), emptyList()))
+    }
+
+    @Test
+    fun paidProviderOnlyAnswersWhenChosen() {
+        val onlyPaid = settings(keys = mapOf(FreeProvider.GROK to "k"))
+        assertEquals(ChatRoute.Claude, ChatRouter.route(onlyPaid, emptyList(), emptyList()))
+        val mixed = settings(keys = mapOf(FreeProvider.GROK to "k", FreeProvider.GROQ to "k"))
+        assertEquals(groq, ChatRouter.route(mixed, emptyList(), emptyList()))
+        assertEquals(
+            ChatRoute.Free(listOf(FreeProvider.GROK), strict = true),
+            ChatRouter.route(onlyPaid.copy(engine = FreeProvider.GROK.name), emptyList(), emptyList()),
+        )
+    }
 }

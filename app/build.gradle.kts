@@ -18,8 +18,8 @@ android {
         // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
         // por la restricción de ejecución desde el directorio de datos (Android 10+).
         targetSdk = 28
-        versionCode = 9
-        versionName = "1.9.0"
+        versionCode = 17
+        versionName = "1.15.0"
 
         // Solo arm64-v8a: el motor Linux y el PTY de Termux se prueban solo en ese ABI.
         ndk {
@@ -71,6 +71,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.haze)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.lifecycle.runtime.ktx)

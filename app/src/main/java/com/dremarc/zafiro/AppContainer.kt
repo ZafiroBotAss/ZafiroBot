@@ -16,6 +16,7 @@ import com.dremarc.zafiro.data.radar.RadarController
 import com.dremarc.zafiro.data.routing.RoutingAssistantRepository
 import com.dremarc.zafiro.data.settings.EncryptedSettingsStore
 import com.dremarc.zafiro.data.update.AppUpdater
+import com.dremarc.zafiro.data.whatsapp.WhatsAppController
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.repository.ConversationRepository
@@ -24,6 +25,13 @@ import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.ui.terminal.TerminalSessionStore
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
+import com.dremarc.zafiro.data.linux.terminalKeys
+import com.dremarc.zafiro.data.usage.UsageLog
+import com.dremarc.zafiro.data.usage.UsageStore
+import com.dremarc.zafiro.data.usage.tracked
+import com.dremarc.zafiro.data.claudecode.McpDiscovery
+import com.dremarc.zafiro.data.extensions.ExtensionsRepository
+import com.dremarc.zafiro.data.extensions.ExtensionsStore
 
 /** Manual composition root: creates the data layer once and hands it to the ViewModels. */
 class AppContainer(context: Context) {
@@ -44,7 +52,7 @@ class AppContainer(context: Context) {
     val assistantRepository: AssistantRepository by lazy {
         RoutingAssistantRepository(
             anthropicApi = AnthropicAssistantRepository(httpClient),
-            claudeCode = ClaudeCodeAssistantRepository(proot),
+            claudeCode = ClaudeCodeAssistantRepository(proot) { extensions.data.value },
             free = OpenAiCompatibleClient(httpClient),
         )
     }
@@ -53,8 +61,14 @@ class AppContainer(context: Context) {
     val mediaRepository: MediaRepository = AndroidMediaRepository(context.applicationContext)
 
     private val proot = ProotLinuxEnvironment(context, httpClient)
+    val usage: UsageLog = UsageStore(context.applicationContext)
+    val extensions: ExtensionsRepository by lazy { ExtensionsStore(context.applicationContext) }
+    val mcpDiscovery = McpDiscovery(proot)
     val linuxEnvironment: LinuxEnvironment = proot
-    val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment)
-    val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot) }
+    val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment) {
+        terminalKeys(settingsRepository.settings.value)
+    }
+    val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
+    val whatsApp = WhatsAppController(context.applicationContext) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

@@ -11,6 +11,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /** Une las líneas de un flujo SSE en eventos: un evento termina con una línea vacía. */
 internal class SseEventParser {
@@ -73,6 +74,16 @@ internal object OpenAiChunkParser {
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 }
 
+/** (entrada sin caché, salida, caché) del fragmento que traiga `usage`; null si no lo trae. */
+internal fun parseOpenAiUsage(payload: String): Triple<Long, Long, Long>? {
+    val root = runCatching { Json.parseToJsonElement(payload) as? JsonObject }.getOrNull() ?: return null
+    val usage = root["usage"] as? JsonObject ?: return null
+    fun JsonObject.count(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull?.toLongOrNull()
+    val prompt = usage.count("prompt_tokens") ?: return null
+    val cached = (usage["prompt_tokens_details"] as? JsonObject)?.count("cached_tokens") ?: 0
+    return Triple((prompt - cached).coerceAtLeast(0), usage.count("completion_tokens") ?: 0, cached)
+}
+
 /** Cuerpo de POST /chat/completions. Los adjuntos de imagen/PDF nunca llegan aquí (van a Claude). */
 internal object OpenAiRequestBuilder {
     private const val MAX_TOKENS = 4096
@@ -83,10 +94,20 @@ internal object OpenAiRequestBuilder {
         history: List<ChatMessage>,
         userText: String,
         attachments: List<Attachment>,
+        includeUsage: Boolean = true,
+        /** Razonar antes de responder (Nemotron). El razonamiento llega aparte y no se muestra. */
+        thinking: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
+        if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
         put("max_tokens", MAX_TOKENS)
+        if (thinking) {
+            // Valores del ejemplo de NVIDIA para este modelo.
+            put("temperature", 1)
+            put("top_p", 0.95)
+            putJsonObject("chat_template_kwargs") { put("enable_thinking", true) }
+        }
         putJsonArray("messages") {
             if (systemPrompt.isNotBlank()) add(message("system", systemPrompt))
             for (item in history) {

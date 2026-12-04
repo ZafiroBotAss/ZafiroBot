@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.data.radar
 
+import java.time.format.DateTimeFormatter
+import java.time.LocalDate
+import com.dremarc.zafiro.i18n.I18n
 import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -111,7 +114,11 @@ internal fun parseDollar(json: String): String {
 /** Respuesta de date.nager.at/api/v3/NextPublicHolidays/PE. */
 internal fun parseHoliday(json: String): String? {
     val next = Json.parseToJsonElement(json).jsonArray.firstOrNull() as? JsonObject ?: return null
-    return "${next.text("localName")} · ${next.text("date")}"
+    val date = next.text("date")
+    val shown = runCatching {
+        LocalDate.parse(date).format(DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale(I18n.language)))
+    }.getOrDefault(date)
+    return "${next.text("localName")} · $shown"
 }
 
 private const val MAX_ITEMS = 8

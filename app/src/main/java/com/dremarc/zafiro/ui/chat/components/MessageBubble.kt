@@ -1,5 +1,9 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.ui.theme.ReadingFont
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import com.dremarc.zafiro.i18n.tr
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -32,6 +36,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import com.dremarc.zafiro.domain.whatsapp.ReplyPart
+import com.dremarc.zafiro.domain.whatsapp.parseReply
+import com.dremarc.zafiro.ui.common.EngineLogo
+import com.dremarc.zafiro.ui.common.engineNamed
+import com.dremarc.zafiro.ui.theme.GoldGradient
+import com.dremarc.zafiro.ui.theme.OnGold
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,36 +60,46 @@ import com.dremarc.zafiro.ui.common.copyToClipboard
 import com.dremarc.zafiro.ui.common.openUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.dremarc.zafiro.data.usage.UsageRecord
+import com.dremarc.zafiro.domain.model.modelLabel
+import com.dremarc.zafiro.ui.usage.formatTokens
 
+/** Mensaje del usuario: burbuja compacta alineada a la derecha, con esquina pequeña donde nace. */
 @Composable
 fun UserMessage(
     text: String,
     attachments: List<AttachmentInfo>,
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 320.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (attachments.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                attachments.forEach { AttachmentLabel(it) }
-                if (text.isNotBlank()) {
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
+                attachments.forEach { AttachmentCard(it) }
             }
+        }
+        if (text.isNotBlank()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = OnGold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp))
+                    .background(GoldGradient)
+                    .widthIn(max = 320.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
 }
 
+/** Respuesta del asistente: texto a ancho completo, sin burbuja, para leer cómodamente. */
 @Composable
 fun AssistantMessage(
     text: String,
@@ -88,38 +110,69 @@ fun AssistantMessage(
     onSpeak: () -> Unit,
     onStopSpeaking: () -> Unit,
     onSaveImage: (String) -> Unit,
+    usage: UsageRecord? = null,
+    whatsApp: WhatsAppActions = WhatsAppActions(),
 ) {
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (imagePath != null) {
             GeneratedImage(imagePath)
         }
         if (text.isNotBlank()) {
-            MarkdownText(text = if (isStreaming) "$text ▍" else text)
+            if (isStreaming) {
+                ReadingText("$text ▍")
+            } else {
+                // Los bloques de WhatsApp se muestran como tarjeta de envío, no como código.
+                remember(text) { parseReply(text) }.forEach { part ->
+                    when (part) {
+                        is ReplyPart.Prose -> ReadingText(part.text)
+                        is ReplyPart.Send -> WhatsAppCard(part.proposal, whatsApp)
+                    }
+                }
+            }
         } else if (isStreaming && imagePath == null) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         }
         if (sources.isNotEmpty()) {
             SourceChips(sources = sources, onOpen = { openUrl(context, it.url) })
         }
+        usage?.let {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EngineLogo(engineNamed(it.source), size = 24.dp)
+                Text(
+                    tr(
+                        "{0} · {1} entrada · {2} salida",
+                        modelLabel(it.model), formatTokens(it.totalInput), formatTokens(it.output),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (!isStreaming) {
             Row {
-                IconButton(onClick = { copyToClipboard(context, text) }) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = tr("Copiar mensaje"))
-                }
-                IconButton(onClick = if (isSpeaking) onStopSpeaking else onSpeak) {
-                    Icon(
-                        imageVector = if (isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-                        contentDescription = if (isSpeaking) tr("Detener lectura") else tr("Leer en voz alta"),
-                    )
-                }
+                MessageAction(Icons.Filled.ContentCopy, tr("Copiar mensaje")) { copyToClipboard(context, text) }
+                MessageAction(
+                    icon = if (isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+                    label = if (isSpeaking) tr("Detener lectura") else tr("Leer en voz alta"),
+                    onClick = if (isSpeaking) onStopSpeaking else onSpeak,
+                )
                 if (imagePath != null) {
-                    IconButton(onClick = { onSaveImage(imagePath) }) {
-                        Icon(Icons.Filled.Download, contentDescription = tr("Guardar imagen"))
-                    }
+                    MessageAction(Icons.Filled.Download, tr("Guardar imagen")) { onSaveImage(imagePath) }
                 }
             }
         }
+    }
+}
+
+/**
+ * Acción discreta: icono pequeño, pero sin tamaño fijo para que IconButton mantenga
+ * el área táctil mínima de 48 dp.
+ */
+@Composable
+private fun MessageAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -147,24 +200,42 @@ fun SourceChips(
     }
 }
 
+/** Adjunto enviado: tarjeta con el tipo y el nombre, encima del mensaje. */
 @Composable
-private fun AttachmentLabel(info: AttachmentInfo) {
+private fun AttachmentCard(info: AttachmentInfo) {
     val icon = when (info.kind) {
         AttachmentKind.IMAGE -> Icons.Filled.ImageIcon
         AttachmentKind.PDF -> Icons.Filled.PictureAsPdf
         AttachmentKind.TEXT -> Icons.Filled.Description
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(
+            modifier = Modifier.width(112.dp).height(96.dp).padding(10.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                text = info.name,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** El texto de las respuestas va en serif, como en un libro; el código mantiene su letra. */
+@Composable
+private fun ReadingText(text: String) {
+    val type = MaterialTheme.typography
+    MaterialTheme(
+        typography = type.copy(
+            bodyLarge = type.bodyLarge.copy(
+                fontFamily = ReadingFont, fontSize = 17.sp, lineHeight = 27.sp, fontFeatureSettings = "lnum",
+            ),
+        ),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(
-            text = info.name,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        MarkdownText(text = text)
     }
 }
 
@@ -182,7 +253,7 @@ private fun GeneratedImage(path: String) {
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(MaterialTheme.shapes.medium),
         )
     }
 }

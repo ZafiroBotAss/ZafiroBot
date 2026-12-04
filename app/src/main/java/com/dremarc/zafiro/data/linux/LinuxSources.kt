@@ -32,6 +32,10 @@ internal object LinuxSources {
 
     const val CLAUDE_INSTALL_URL = "https://claude.ai/install.sh"
 
+    /** Node.js 24 LTS para las herramientas de IA; hash de su SHASUMS256.txt (verificado el 30/11/2026). */
+    const val NODE_URL = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.gz"
+    const val NODE_SHA256 = "261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8"
+
     /** Ficheros de assets/linux/arm64, instalados en runtime/ con su SHA-256. */
     val RUNTIME_FILES = listOf(
         RuntimeFile("proot", "3621937c1c5a98d0d39ca599af573a6bc15128690606d535e8b05da00cec4f41", executable = true),

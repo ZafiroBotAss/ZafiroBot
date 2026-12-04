@@ -2,6 +2,7 @@ package com.dremarc.zafiro.data.radar
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -40,6 +41,7 @@ class RadarModelsTest {
         )
         assertEquals("27 °C, nublado (mín 20 / máx 28)", weather)
         assertEquals("1 USD = S/ 3.470", parseDollar("""{"rates":{"PEN":3.470132}}"""))
-        assertEquals("Navidad · 2026-12-25", parseHoliday("""[{"localName":"Navidad","date":"2026-12-25"}]"""))
+        val holiday = parseHoliday("""[{"localName":"Navidad","date":"2026-12-25"}]""")!!
+        assertTrue(holiday, holiday.startsWith("Navidad · ") && "25" in holiday && "2026-" !in holiday)
     }
 }

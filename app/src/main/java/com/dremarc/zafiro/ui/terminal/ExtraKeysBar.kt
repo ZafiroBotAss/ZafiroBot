@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,43 +19,51 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dremarc.zafiro.ui.theme.Spacing
 
 /** Teclas que el teclado Android no ofrece en un terminal. */
 @Composable
 fun ExtraKeysBar(store: TerminalSessionStore, modifier: Modifier = Modifier) {
     val ctrl by store.ctrlActive.collectAsStateWithLifecycle()
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        KeyText(tr("PEGAR")) { store.paste() }
-        KeyText(tr("ABRIR ENLACE")) { store.openLink() }
-        KeyText("ESC") { store.sendKey(KeyEvent.KEYCODE_ESCAPE) }
-        KeyText("TAB") { store.sendKey(KeyEvent.KEYCODE_TAB) }
-        KeyText("CTRL", active = ctrl) { store.toggleCtrl() }
-        KeyIcon(Icons.Filled.KeyboardArrowLeft, tr("Izquierda")) { store.sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
-        KeyIcon(Icons.Filled.KeyboardArrowUp, tr("Arriba")) { store.sendKey(KeyEvent.KEYCODE_DPAD_UP) }
-        KeyIcon(Icons.Filled.KeyboardArrowDown, tr("Abajo")) { store.sendKey(KeyEvent.KEYCODE_DPAD_DOWN) }
-        KeyIcon(Icons.Filled.KeyboardArrowRight, tr("Derecha")) { store.sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        KeyText("/") { store.sendChar('/') }
-        KeyText("-") { store.sendChar('-') }
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KeyText(tr("PEGAR")) { store.paste() }
+            KeyText(tr("ABRIR ENLACE")) { store.openLink() }
+            KeyText("ESC") { store.sendKey(KeyEvent.KEYCODE_ESCAPE) }
+            KeyText("TAB") { store.sendKey(KeyEvent.KEYCODE_TAB) }
+            KeyText("CTRL", active = ctrl) { store.toggleCtrl() }
+            KeyIcon(Icons.Filled.KeyboardArrowLeft, tr("Izquierda")) { store.sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
+            KeyIcon(Icons.Filled.KeyboardArrowUp, tr("Arriba")) { store.sendKey(KeyEvent.KEYCODE_DPAD_UP) }
+            KeyIcon(Icons.Filled.KeyboardArrowDown, tr("Abajo")) { store.sendKey(KeyEvent.KEYCODE_DPAD_DOWN) }
+            KeyIcon(Icons.Filled.KeyboardArrowRight, tr("Derecha")) { store.sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            KeyText("/") { store.sendChar('/') }
+            KeyText("-") { store.sendChar('-') }
+        }
     }
 }
 
+/** Tecla con texto. Altura mínima de 48 dp para que sea cómoda de pulsar. */
 @Composable
 private fun KeyText(label: String, active: Boolean = false, onClick: () -> Unit) {
     FilledTonalButton(
@@ -67,10 +76,11 @@ private fun KeyText(label: String, active: Boolean = false, onClick: () -> Unit)
         } else {
             ButtonDefaults.filledTonalButtonColors()
         },
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        modifier = Modifier.heightIn(min = 36.dp),
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = 0.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(label, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -78,8 +88,9 @@ private fun KeyText(label: String, active: Boolean = false, onClick: () -> Unit)
 private fun KeyIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-        modifier = Modifier.heightIn(min = 36.dp),
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = 0.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
     ) {
         Icon(icon, contentDescription = description)
     }

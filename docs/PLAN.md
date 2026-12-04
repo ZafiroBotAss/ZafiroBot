@@ -7,7 +7,7 @@ Meta: pestaña Terminal en Z4firo con Ubuntu (proot) y Claude Code. Sin Termux y
 2. Chat y voz usan Claude Code (`claude -p --output-format stream-json`).
 3. Gmail, Calendar y Drive con conectores de Claude, con confirmación.
 4. Radar, recordatorios, avisos.
-5. WhatsApp mediante notificaciones.
+5. WhatsApp mediante notificaciones: leer, resumir y responder solo con confirmación (1.10.0).
 
 ## Reglas
 - Claude Code sin modificar, instalado con su instalador oficial. La app nunca lee, guarda ni envía tokens o credenciales de Claude.

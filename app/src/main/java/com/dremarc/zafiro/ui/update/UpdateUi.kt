@@ -5,14 +5,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +33,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.update.AppUpdater
 import com.dremarc.zafiro.data.update.UpdateState
+import com.dremarc.zafiro.ui.common.IconBadge
+import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.openUrl
+import com.dremarc.zafiro.ui.theme.Spacing
 
 private const val GITHUB_URL = "https://github.com/DDREMARC"
 private const val REPO_URL = "https://github.com/ZafiroBotAss/ZafiroBot"
@@ -48,15 +60,32 @@ fun UpdateDialog(updater: AppUpdater) {
     ) {
         when (current) {
             is UpdateState.Available -> {
-                Column {
-                    Text(tr("Versión actual: {0}", updater.versionName))
-                    Text(tr("Versión nueva: {0}", current.update.title), color = MaterialTheme.colorScheme.primary)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        Text(
+                            tr("Versión actual: {0}", updater.versionName),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            tr("Versión nueva: {0}", current.update.title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
                 Notes(tr("Novedades"), current.update.notes)
             }
 
             is UpdateState.Downloading -> {
-                Text(tr("Descargando…"))
+                Text(tr("Descargando…"), style = MaterialTheme.typography.titleMedium)
                 val progress = current.progress
                 if (progress == null || progress < 0f) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -67,38 +96,51 @@ fun UpdateDialog(updater: AppUpdater) {
 
             is UpdateState.Ready -> {
                 Text(tr("Lista para instalar"), style = MaterialTheme.typography.titleMedium)
-                Text(tr("Tus datos se conservan. Si Android pide permiso, actívalo, vuelve y pulsa Instalar."))
+                MutedText(tr("Tus datos se conservan. Si Android pide permiso, actívalo, vuelve y pulsa Instalar."))
             }
 
-            is UpdateState.Failed -> Text(current.message)
+            is UpdateState.Failed -> Text(
+                current.message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
 
             UpdateState.Idle, UpdateState.Checking, UpdateState.UpToDate -> Unit
         }
     }
 }
 
-/** Tarjeta "Acerca de" de Ajustes: enlaces, versión instalada, novedades y búsqueda manual. */
+/** Secciones de Ajustes: versión instalada, novedades, búsqueda manual y enlaces. */
 @Composable
 fun UpdateSection(updater: AppUpdater) {
     val state by updater.state.collectAsStateWithLifecycle()
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("Acerca de"), style = MaterialTheme.typography.titleMedium)
-            Column {
-                LinkButton("GitHub: DDREMARC", GITHUB_URL)
-                LinkButton(tr("Repositorio: ZafiroBotAss/ZafiroBot"), REPO_URL)
-            }
-            Text(tr("Versión instalada: {0}", updater.versionName))
-            Notes(tr("Novedades de esta versión"), Changelog)
-            Button(
-                onClick = { updater.check(silent = false) },
-                enabled = state != UpdateState.Checking,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(if (state == UpdateState.Checking) tr("Buscando…") else tr("Buscar actualización"))
-            }
-            if (state == UpdateState.UpToDate) Text(tr("Ya tienes la última versión."))
+    SectionCard(title = tr("Versión instalada: {0}", updater.versionName), icon = Icons.Filled.SystemUpdate) {
+        Notes(tr("Novedades de esta versión"), Changelog)
+        Button(
+            onClick = { updater.check(silent = false) },
+            enabled = state != UpdateState.Checking,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Text(if (state == UpdateState.Checking) tr("Buscando…") else tr("Buscar actualización"))
         }
+        if (state == UpdateState.UpToDate) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(tr("Ya tienes la última versión."), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+    SectionCard(title = tr("Acerca de"), icon = Icons.Filled.Info) {
+        LinkButton("GitHub: DDREMARC", GITHUB_URL)
+        LinkButton(tr("Repositorio: ZafiroBotAss/ZafiroBot"), REPO_URL)
     }
 }
 
@@ -110,24 +152,34 @@ private fun UpdateCard(
     content: @Composable () -> Unit,
 ) {
     Dialog(onDismissRequest = {}) {
-        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    Text("Z4firo", style = MaterialTheme.typography.headlineSmall)
-                    LinkButton("GitHub: DDREMARC", GITHUB_URL)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    ) {
+                        IconBadge(Icons.Filled.SystemUpdate)
+                        Text("Z4firo", style = MaterialTheme.typography.headlineSmall)
+                    }
                     content()
+                    LinkButton("GitHub: DDREMARC", GITHUB_URL)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
                 ) {
-                    TextButton(onClick = onDismiss) { Text(if (confirm != null) tr("Más tarde") else tr("Cerrar")) }
-                    if (confirm != null) Button(onClick = confirm.second) { Text(confirm.first) }
+                    TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (confirm != null) tr("Más tarde") else tr("Cerrar")) }
+                    if (confirm != null) Button(onClick = confirm.second, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirm.first) }
                 }
             }
         }
@@ -137,20 +189,21 @@ private fun UpdateCard(
 @Composable
 private fun LinkButton(label: String, url: String) {
     val context = LocalContext.current
-    OutlinedButton(onClick = { openUrl(context, url) }, modifier = Modifier.fillMaxWidth()) {
-        Text(label)
+    OutlinedButton(onClick = { openUrl(context, url) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(label, modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }
 
 @Composable
 private fun Notes(title: String, notes: List<String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
-        if (notes.isEmpty()) Text(tr("Sin notas para esta versión."))
+        if (notes.isEmpty()) MutedText(tr("Sin notas para esta versión."))
         notes.forEach { note ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("•")
-                Text(tr(note))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text("•", color = MaterialTheme.colorScheme.primary)
+                Text(tr(note), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
     }

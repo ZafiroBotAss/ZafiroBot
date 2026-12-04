@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
+import com.dremarc.zafiro.domain.model.AppError
 
 /**
  * Reemplaza al antiguo SwitchingAssistantRepository. Elige la IA con [ChatRouter]:
@@ -37,7 +38,7 @@ class RoutingAssistantRepository(
         val route = ChatRouter.route(settings, history, attachments)
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {
-                if (tryFree(provider, settings, history, userText, attachments)) return@flow
+                if (tryFree(provider, route.strict, settings, history, userText, attachments)) return@flow
             }
         }
         emitClaude(settings, history, userText, attachments)
@@ -46,6 +47,7 @@ class RoutingAssistantRepository(
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
     private suspend fun FlowCollector<StreamEvent>.tryFree(
         provider: FreeProvider,
+        strict: Boolean,
         settings: AppSettings,
         history: List<ChatMessage>,
         userText: String,
@@ -56,10 +58,11 @@ class RoutingAssistantRepository(
         free.stream(provider, settings, history, userText, attachments)
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->
-                if (e !is ChatException || emittedText) throw e
+                if (e !is ChatException || emittedText || strict) throw e
                 failed = true
             }
             .collect { emit(it) }
+        if (strict && !emittedText) throw ChatException(AppError.Server("respuesta vacía"))
         if (failed || !emittedText) return false
         emit(StreamEvent.TextDelta(ResponseMarks.via(provider.label)))
         return true
@@ -72,7 +75,7 @@ class RoutingAssistantRepository(
         attachments: List<Attachment>,
     ) {
         // Como antes: con API key va a la API; sin ella, o con Google, Claude Code.
-        val upstream = if (settings.apiKey.isBlank() || settings.googleEnabled) claudeCode else anthropicApi
+        val upstream = if (settings.apiKey.isBlank() || settings.googleEnabled || settings.extensionsEnabled) claudeCode else anthropicApi
         var marked = false
         upstream.streamReply(settings, history, userText, attachments).collect { event ->
             if (settings.googleEnabled && !marked && event is StreamEvent.TextDelta) {

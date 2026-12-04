@@ -21,7 +21,7 @@ data class LanguagesState(
     val error: String? = null,
 )
 
-/** Descarga paquetes de idioma desde la versión `lang` de GitHub y recuerda el elegido. */
+/** Descarga paquetes de idioma desde el release de GitHub de esta versión y recuerda el elegido. */
 class LanguageManager(
     private val context: Context,
     private val httpClient: OkHttpClient,
@@ -29,6 +29,9 @@ class LanguageManager(
     private val prefs = context.getSharedPreferences("i18n", Context.MODE_PRIVATE)
     private val folder = File(context.filesDir, "lang")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Any()
+    // Petición que llega mientras hay una descarga en curso: se ejecuta al terminar.
+    private var queued: (() -> Unit)? = null
 
     private val _state = MutableStateFlow(LanguagesState())
     val state: StateFlow<LanguagesState> = _state.asStateFlow()
@@ -38,8 +41,8 @@ class LanguageManager(
         if (code != null) {
             val saved = runCatching { parsePack(packFile(code).readText()) }.getOrNull()
             if (saved != null) I18n.use(code, saved)
-            // Tras actualizar la app puede haber textos nuevos: se vuelve a bajar el paquete.
-            if (prefs.getLong(KEY_APP_VERSION, 0) != appVersion()) select(code)
+            // Tras actualizar la app puede haber textos nuevos, o el paquete guardado no se leyó: se vuelve a bajar.
+            if (saved == null || prefs.getLong(KEY_APP_VERSION, 0) != appVersion()) select(code)
         }
     }
 
@@ -66,8 +69,13 @@ class LanguageManager(
     }
 
     private fun run(block: () -> Unit) {
-        if (_state.value.busy) return
-        _state.value = _state.value.copy(busy = true, error = null)
+        synchronized(lock) {
+            if (_state.value.busy) {
+                queued = block
+                return
+            }
+            _state.value = _state.value.copy(busy = true, error = null)
+        }
         scope.launch {
             val error = try {
                 block()
@@ -77,12 +85,16 @@ class LanguageManager(
             } catch (e: Exception) {
                 tr("No se pudo descargar: {0}", e.message)
             }
-            _state.value = _state.value.copy(busy = false, error = error)
+            val next = synchronized(lock) {
+                _state.value = _state.value.copy(busy = false, error = error)
+                queued.also { queued = null }
+            }
+            next?.let { this@LanguageManager.run(it) }
         }
     }
 
     private fun download(name: String, limit: Long): String =
-        httpClient.newCall(Request.Builder().url(BASE_URL + name).build()).execute().use { response ->
+        httpClient.newCall(Request.Builder().url("$RELEASES_URL/build-${appVersion()}/$name").build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val source = response.body?.source() ?: throw IOException(tr("Respuesta vacía"))
             if (source.request(limit + 1)) throw IOException(tr("El archivo es demasiado grande"))
@@ -95,7 +107,8 @@ class LanguageManager(
         PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
 
     private companion object {
-        const val BASE_URL = "https://github.com/ZafiroBotAss/ZafiroBot/releases/download/lang/"
+        // Los releases son inmutables: los paquetes se publican junto al APK de cada versión.
+        const val RELEASES_URL = "https://github.com/ZafiroBotAss/ZafiroBot/releases/download"
         const val INDEX = "index.json"
         const val MAX_INDEX = 20_000L
         const val MAX_PACK = 300_000L

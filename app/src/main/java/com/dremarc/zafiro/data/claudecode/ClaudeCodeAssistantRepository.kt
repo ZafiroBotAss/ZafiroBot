@@ -20,6 +20,11 @@ import java.io.IOException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.dremarc.zafiro.data.extensions.ExtensionsData
+import com.dremarc.zafiro.data.extensions.chatExtensions
+import com.dremarc.zafiro.data.extensions.skillFile
+import com.dremarc.zafiro.domain.model.Role
+import com.dremarc.zafiro.domain.routing.ResponseMarks
 
 /**
  * Chat a través del Claude Code instalado en la Terminal, con la sesión que inició el usuario.
@@ -27,6 +32,8 @@ import java.util.Locale
  */
 class ClaudeCodeAssistantRepository(
     private val linux: ProotLinuxEnvironment,
+    /** Solo el chat las recibe; Radar y WhatsApp nunca. */
+    private val extensions: (() -> ExtensionsData)? = null,
 ) : AssistantRepository {
 
     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
@@ -39,11 +46,26 @@ class ClaudeCodeAssistantRepository(
         if (linux.state.value != SetupState.Ready) throw ChatException(AppError.LinuxMissing)
 
         val input = claudeInput(settings, history, userText, attachments)
-        val process = linux.guestProcess(claudeArgs(settings, now())).redirectErrorStream(true).start()
+        // Los datos de Google no van a servidores de terceros, ni en los turnos siguientes.
+        val data = extensions?.invoke()?.takeIf {
+            settings.extensionsEnabled && !settings.googleEnabled &&
+                history.none { it.role == Role.ASSISTANT && ResponseMarks.isGoogle(it.text) }
+        }
+        val active = data?.let(::chatExtensions)
+        val args = claudeArgs(settings, now(), active)
+        val builder = if (data == null || active == null) {
+            linux.guestProcess(args)
+        } else {
+            val folder = linux.prepareChatFolder(data.activeSkills.associate { it.name to skillFile(it) })
+            linux.guestProcess(args, folder, active.secrets)
+        }
+        val process = builder.redirectErrorStream(true).start()
         // Botón de parar: matar el proceso desbloquea la lectura.
         val cancelHandle = currentCoroutineContext()[Job]
             ?.invokeOnCompletion(onCancelling = true) { process.destroy() }
         val parser = ClaudeStreamParser()
+        // La marca va delante del texto: así queda aunque la respuesta se detenga a medias.
+        var mark = active?.mcpConfig != null
         var lastNoise = ""
         try {
             process.outputStream.bufferedWriter().use { it.write(input + "\n") }
@@ -51,7 +73,13 @@ class ClaudeCodeAssistantRepository(
                 while (!parser.finished) {
                     val line = reader.readLine() ?: break
                     if (!line.startsWith("{") && line.isNotBlank()) lastNoise = line.take(200)
-                    parser.parse(line).forEach { emit(it) }
+                    parser.parse(line).forEach { event ->
+                        if (mark && event is StreamEvent.TextDelta) {
+                            mark = false
+                            emit(StreamEvent.TextDelta(ResponseMarks.EXTENSIONS_HEADER))
+                        }
+                        emit(event)
+                    }
                 }
             }
             if (!parser.finished) {

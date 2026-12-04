@@ -1,6 +1,17 @@
 package com.dremarc.zafiro.ui.chat
 
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.R
+import com.dremarc.zafiro.ui.chat.components.WhatsAppActions
+import com.dremarc.zafiro.ui.common.AcrylicBox
+import androidx.compose.foundation.layout.statusBarsPadding
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -9,12 +20,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +33,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +41,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,8 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -66,14 +70,26 @@ import com.dremarc.zafiro.ui.chat.components.UserMessage
 import com.dremarc.zafiro.ui.common.UiEvent
 import kotlinx.coroutines.launch
 import java.io.File
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import com.dremarc.zafiro.ui.theme.Spacing
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.dremarc.zafiro.ui.chat.components.ModelSheet
+import com.dremarc.zafiro.ui.chat.components.ModelChip
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
     onOpenSettings: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenRadar: () -> Unit,
+    onOpenWhatsApp: () -> Unit,
+    onOpenUsage: () -> Unit,
+    onOpenExtensions: () -> Unit = {},
+    hasExtensions: Boolean = false,
+    whatsApp: WhatsAppActions = WhatsAppActions(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -81,6 +97,7 @@ fun ChatScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val haze = remember { HazeState() }
 
     val speech = remember { SpeechInput(context.applicationContext) }
     val tts = remember { TtsController(context.applicationContext) }
@@ -92,6 +109,10 @@ fun ChatScreen(
     var pendingSavePath by remember { mutableStateOf<String?>(null) }
     var renameTarget by remember { mutableStateOf<Conversation?>(null) }
     var deleteTarget by remember { mutableStateOf<Conversation?>(null) }
+    var choosingModel by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasExtensions, state.settings.extensionsEnabled) {
+        if (!hasExtensions && state.settings.extensionsEnabled) viewModel.setExtensions(false)
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -193,6 +214,8 @@ fun ChatScreen(
                 },
                 onRename = { renameTarget = it },
                 onDelete = { deleteTarget = it },
+                onDeleteMany = viewModel::deleteConversations,
+                isOpen = drawerState.isOpen,
                 onOpenSettings = {
                     scope.launch { drawerState.close() }
                     onOpenSettings()
@@ -205,34 +228,37 @@ fun ChatScreen(
                     scope.launch { drawerState.close() }
                     onOpenRadar()
                 },
+                onOpenWhatsApp = {
+                    scope.launch { drawerState.close() }
+                    onOpenWhatsApp()
+                },
+                onOpenUsage = {
+                    scope.launch { drawerState.close() }
+                    onOpenUsage()
+                },
+                onOpenExtensions = {
+                    scope.launch { drawerState.close() }
+                    onOpenExtensions()
+                },
             )
         },
     ) {
+        // El contenido ocupa toda la pantalla y pasa por detrás de las barras: es lo que desenfoca el acrílico.
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = state.activeTitle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { viewModel.newChat() }) {
-                            Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
-                        }
-                    },
+                ChatTopBar(
+                    haze = haze,
+                    conversation = state.conversations.firstOrNull { it.id == state.activeConversationId },
+                    onMenu = { scope.launch { drawerState.open() } },
+                    onNewChat = { viewModel.newChat() },
+                    onRename = { renameTarget = it },
+                    onDelete = { deleteTarget = it },
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 Composer(
+                    haze = haze,
                     draft = state.draft,
                     onDraftChange = viewModel::onDraftChange,
                     attachments = state.attachments,
@@ -255,23 +281,44 @@ fun ChatScreen(
                     onImageClick = { viewModel.onImageButton() },
                     onSend = { viewModel.send() },
                     onStop = { viewModel.stopGeneration() },
+                    extensionsEnabled = state.settings.extensionsEnabled,
+                    onToggleExtensions = { enable ->
+                        // Sin nada configurado se abre la pantalla para añadirlo.
+                        if (enable && !hasExtensions) onOpenExtensions() else viewModel.setExtensions(enable)
+                    },
+                    modelSelector = {
+                        ModelChip(state.settings, state.messages, state.attachments) { choosingModel = true }
+                    },
                 )
             },
         ) { padding ->
             val streamingText = state.streamingText
-            if (state.messages.isEmpty() && streamingText == null && !state.isGeneratingImage) {
-                EmptyState(modifier = Modifier.padding(padding).fillMaxSize())
-            } else {
-                // reverseLayout keeps the newest item anchored at the bottom.
-                LazyColumn(
-                    state = listState,
-                    reverseLayout = true,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+            Box(Modifier.fillMaxSize().haze(haze)) {
+                if (state.messages.isEmpty() && streamingText == null && !state.isGeneratingImage) {
+                    HomeContent(
+                        cards = listOf(
+                            HomeCard(tr("Radar"), tr("Tu día de un vistazo"), R.drawable.photo_radar, onOpenRadar),
+                            HomeCard("WhatsApp", tr("Resume y responde"), R.drawable.photo_chat, onOpenWhatsApp),
+                            HomeCard(tr("Uso"), tr("Tokens y límites"), R.drawable.photo_usage, onOpenUsage),
+                            HomeCard(tr("Terminal"), tr("Linux y herramientas"), R.drawable.photo_terminal, onOpenTerminal),
+                        ),
+                        onSuggestion = viewModel::onDraftChange,
+                        insets = padding,
+                    )
+                } else {
+                    // reverseLayout keeps the newest item anchored at the bottom.
+                    LazyColumn(
+                        state = listState,
+                        reverseLayout = true,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = padding.calculateTopPadding() + 12.dp,
+                            bottom = padding.calculateBottomPadding() + 12.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
                     if (state.isGeneratingImage) {
                         item(key = "generating-image") {
                             Row(
@@ -302,6 +349,8 @@ fun ChatScreen(
                             UserMessage(text = message.text, attachments = message.attachments)
                         } else {
                             AssistantMessage(
+                                usage = state.usage[message.id],
+                                whatsApp = whatsApp,
                                 text = message.text,
                                 sources = message.sources,
                                 imagePath = message.imagePath,
@@ -316,9 +365,25 @@ fun ChatScreen(
                             )
                         }
                     }
+                    }
                 }
             }
         }
+    }
+
+    if (choosingModel) {
+        ModelSheet(
+            settings = state.settings,
+            onSelect = { engine, model ->
+                viewModel.selectEngine(engine, model)
+                choosingModel = false
+            },
+            onOpenUsage = {
+                choosingModel = false
+                onOpenUsage()
+            },
+            onDismiss = { choosingModel = false },
+        )
     }
 
     renameTarget?.let { target ->
@@ -344,23 +409,55 @@ fun ChatScreen(
     }
 }
 
+/**
+ * Barra flotante de acrílico: menú a la izquierda y, a la derecha, chat nuevo con las opciones
+ * del chat abierto. El centro queda libre para leer.
+ */
 @Composable
-private fun EmptyState(modifier: Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun ChatTopBar(
+    haze: HazeState,
+    conversation: Conversation?,
+    onMenu: () -> Unit,
+    onNewChat: () -> Unit,
+    onRename: (Conversation) -> Unit,
+    onDelete: (Conversation) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            text = "Z4firo",
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = tr("Pregúntame lo que quieras. Activa la búsqueda web para datos recientes o escribe /imagine seguido de una idea para generar una imagen."),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        AcrylicBox(haze, CircleShape) {
+            IconButton(onClick = onMenu) {
+                Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
+            }
+        }
+        AcrylicBox(haze, CircleShape) {
+            Row {
+                IconButton(onClick = onNewChat) {
+                    Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
+                }
+                if (conversation != null) {
+                    var open by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { open = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = tr("Más opciones"))
+                        }
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            DropdownMenuItem(
+                                text = { Text(tr("Renombrar")) },
+                                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                                onClick = { open = false; onRename(conversation) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(tr("Eliminar")) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                                onClick = { open = false; onDelete(conversation) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
