@@ -402,5 +402,11 @@
  "{0} claves": "{0} keys",
  "Clave {0} de {1}": "Key {0} of {1}",
  "Quitar clave": "Remove key",
- "Añadir otra clave": "Add another key"
+ "Añadir otra clave": "Add another key",
+ "Probar conexión": "Test connection",
+ "Probando…": "Testing…",
+ "Clave {0}: ✓ OK (HTTP {1})": "Key {0}: ✓ OK (HTTP {1})",
+ "Clave {0}: ✗ {1}": "Key {0}: ✗ {1}",
+ "sin conexión": "no connection",
+ "Modelos disponibles (toca uno para usarlo):": "Available models (tap one to use it):"
 }

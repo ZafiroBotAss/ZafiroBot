@@ -71,6 +71,7 @@ class OpenAiCompatibleClient(
                         userText = userText,
                         attachments = attachments,
                         includeUsage = includeUsage,
+                        reasoningEffort = if (includeUsage) provider.reasoningEffort else null,
                         thinking = provider == FreeProvider.NVIDIA && providerSettings.model == provider.defaultModel,
                     ).toString().toRequestBody(JSON_MEDIA_TYPE),
                 )
@@ -111,19 +112,39 @@ class OpenAiCompatibleClient(
             val response = chosen ?: throw ChatException(AppError.Unknown("respuesta vacía"))
             if (response.isSuccessful) rotation.markGood(provider, chosenKey)
             response.use { resp ->
-                if (!resp.isSuccessful) throw ChatException(httpError(resp.code))
+                if (!resp.isSuccessful) {
+                    val body = runCatching { resp.body?.string().orEmpty() }.getOrDefault("")
+                    throw ChatException(httpError(resp.code, OpenAiChunkParser.errorMessage(body)))
+                }
                 val source = resp.body?.source()
                     ?: throw ChatException(AppError.Unknown("respuesta vacía"))
                 val sse = SseEventParser()
                 var usage: Triple<Long, Long, Long>? = null
+                var hadText = false
+                var finishReason: String? = null
+                val stray = StringBuilder()
                 try {
                     var done = false
                     while (!done) {
                         val line = source.readUtf8Line()
+                        if (line != null && line.isNotBlank() && !line.startsWith("data:") && !line.startsWith(":") &&
+                            stray.length < MAX_STRAY
+                        ) {
+                            stray.append(line)
+                        }
                         val payload = if (line == null) sse.finish() else sse.feed(line)
                         if (payload != null) {
                             parseOpenAiUsage(payload)?.let { usage = it }
-                            done = onPayload(payload)
+                            when (val chunk = OpenAiChunkParser.parse(payload)) {
+                                is OpenAiChunk.Text -> {
+                                    hadText = true
+                                    emit(StreamEvent.TextDelta(chunk.text))
+                                }
+                                is OpenAiChunk.Finish -> finishReason = chunk.reason
+                                is OpenAiChunk.Error -> throw ChatException(AppError.Server(chunk.message))
+                                OpenAiChunk.Done -> done = true
+                                OpenAiChunk.Empty -> Unit
+                            }
                         }
                         if (line == null) break
                     }
@@ -131,6 +152,7 @@ class OpenAiCompatibleClient(
                     currentCoroutineContext().ensureActive()
                     throw ChatException(AppError.Network)
                 }
+                if (!hadText) throw ChatException(AppError.Server(emptyReason(finishReason, stray.toString())))
                 usage?.let { (input, output, cached) ->
                     emit(
                         StreamEvent.Usage(
@@ -144,30 +166,35 @@ class OpenAiCompatibleClient(
         }
     }.flowOn(Dispatchers.IO)
 
-    /** Emite el texto del fragmento. Devuelve true al llegar [DONE]. */
-    private suspend fun FlowCollector<StreamEvent>.onPayload(payload: String): Boolean =
-        when (val chunk = OpenAiChunkParser.parse(payload)) {
-            is OpenAiChunk.Text -> {
-                emit(StreamEvent.TextDelta(chunk.text))
-                false
-            }
-            is OpenAiChunk.Error -> throw ChatException(AppError.Server(chunk.message))
-            OpenAiChunk.Done -> true
-            OpenAiChunk.Empty -> false
+    /** Motivo legible de una respuesta sin texto: error en cuerpo no SSE, motivo de fin o vacía. */
+    private fun emptyReason(finishReason: String?, stray: String): String {
+        OpenAiChunkParser.errorMessage(stray)?.let { return it }
+        return when (finishReason?.lowercase()) {
+            null -> "respuesta vacía"
+            "length" -> "respuesta vacía (se agotó el límite de tokens, probablemente razonando)"
+            "content_filter", "safety" -> "respuesta bloqueada por el filtro del proveedor"
+            else -> "respuesta vacía (motivo: $finishReason)"
         }
+    }
 
-    private fun httpError(code: Int): AppError = when (code) {
-        401, 403 -> AppError.InvalidApiKey
-        429 -> AppError.RateLimited
+    private fun httpError(code: Int, detail: String?): AppError = when {
+        code == 401 -> AppError.InvalidApiKey
+        detail != null -> AppError.Server("HTTP $code: $detail")
+        code == 429 -> AppError.RateLimited
         else -> AppError.Server("HTTP $code")
     }
 
     private companion object {
+        const val MAX_STRAY = 1000
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }
 
-private val FreeProvider.baseUrl: String
+/** Gemini razona por defecto y eso retrasa el primer texto; `low` es válido en la familia 3.x y 4. */
+private val FreeProvider.reasoningEffort: String?
+    get() = if (this == FreeProvider.GEMINI) "low" else null
+
+internal val FreeProvider.baseUrl: String
     get() = when (this) {
         FreeProvider.GROQ -> "https://api.groq.com/openai/v1"
         FreeProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/openai"

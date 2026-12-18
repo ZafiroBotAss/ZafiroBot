@@ -402,5 +402,11 @@
  "{0} claves": "{0} clés",
  "Clave {0} de {1}": "Clé {0} sur {1}",
  "Quitar clave": "Retirer la clé",
- "Añadir otra clave": "Ajouter une autre clé"
+ "Añadir otra clave": "Ajouter une autre clé",
+ "Probar conexión": "Tester la connexion",
+ "Probando…": "Test en cours…",
+ "Clave {0}: ✓ OK (HTTP {1})": "Clé {0} : ✓ OK (HTTP {1})",
+ "Clave {0}: ✗ {1}": "Clé {0} : ✗ {1}",
+ "sin conexión": "pas de connexion",
+ "Modelos disponibles (toca uno para usarlo):": "Modèles disponibles (touchez-en un pour l'utiliser) :"
 }

@@ -240,6 +240,7 @@ private fun FreeProviderFields(
                         supportingText = { Text(tr("Vacío: {0}", provider.defaultModel)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    ProviderConnectionTest(provider, apiKeys, onModelChange)
                 }
             }
         }
