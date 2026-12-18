@@ -29,12 +29,12 @@ class ProviderConnectionTester(private val client: OkHttpClient) {
     }
 
     private fun check(provider: FreeProvider, index: Int, key: String): KeyCheck {
-        val request = Request.Builder()
-            .url(provider.baseUrl + "/models")
-            .header("Authorization", "Bearer $key")
-            .get()
-            .build()
         return try {
+            val request = Request.Builder()
+                .url(provider.baseUrl + "/models")
+                .header("Authorization", "Bearer $key")
+                .get()
+                .build()
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (response.isSuccessful) {
@@ -44,6 +44,8 @@ class ProviderConnectionTester(private val client: OkHttpClient) {
                 }
             }
         } catch (e: IOException) {
+            KeyCheck(index, false, 0, e.javaClass.simpleName)
+        } catch (e: IllegalArgumentException) {
             KeyCheck(index, false, 0, e.javaClass.simpleName)
         }
     }
