@@ -20,6 +20,7 @@ import com.dremarc.zafiro.ui.update.UpdateSection
 import com.dremarc.zafiro.ui.whatsapp.WhatsAppScreen
 import com.dremarc.zafiro.ui.usage.UsageScreen
 import com.dremarc.zafiro.ui.extensions.ExtensionsScreen
+import com.dremarc.zafiro.ui.voice.VoiceScreen
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -37,6 +38,7 @@ private object Routes {
     const val WHATSAPP = "whatsapp"
     const val USAGE = "usage"
     const val EXTENSIONS = "extensions"
+    const val VOICE = "voice"
 }
 
 @Composable
@@ -75,10 +77,15 @@ fun AppNavHost(container: AppContainer) {
                 onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
                 onOpenUsage = { navController.navigate(Routes.USAGE) },
                 onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
+                onOpenVoice = { navController.navigate(Routes.VOICE) },
                 hasExtensions = extensions.usable,
                 isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
                 whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
             )
+        }
+
+        composable(Routes.VOICE) {
+            VoiceScreen(controller = container.voice, onBack = { navController.popBackStack() })
         }
 
         composable(Routes.RADAR) {

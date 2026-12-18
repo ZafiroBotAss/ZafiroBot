@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
@@ -116,6 +117,7 @@ fun Composer(
     onStop: () -> Unit,
     extensionsEnabled: Boolean = false,
     onToggleExtensions: (Boolean) -> Unit = {},
+    onOpenVoice: (() -> Unit)? = null,
     modelSelector: @Composable () -> Unit = {},
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -197,6 +199,11 @@ fun Composer(
                         contentDescription = if (isListening) tr("Detener dictado") else tr("Dictar por voz"),
                         tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (onOpenVoice != null) {
+                    IconButton(onClick = onOpenVoice) {
+                        Icon(Icons.Filled.GraphicEq, contentDescription = tr("Asistente de voz"), tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
                 if (isStreaming) {
                     GoldButton(Icons.Filled.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)

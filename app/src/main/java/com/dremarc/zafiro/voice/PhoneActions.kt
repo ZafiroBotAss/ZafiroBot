@@ -1,0 +1,219 @@
+package com.dremarc.zafiro.voice
+
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.AlarmClock
+import android.provider.MediaStore
+import com.dremarc.zafiro.i18n.tr
+import kotlinx.coroutines.delay
+import java.net.URLEncoder
+
+data class ActionResult(val ok: Boolean, val message: String)
+
+/** URLs de enlaces profundos, sin tocar Android para poder probarlas. */
+object LinkBuilder {
+    private fun enc(text: String): String = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+
+    /** Solo dígitos, sin "+" ni prefijo 00; vacío si no hay número válido. */
+    fun digits(number: String?): String {
+        val d = number.orEmpty().filter { it.isDigit() }
+        return if (d.startsWith("00")) d.drop(2) else d
+    }
+
+    fun whatsApp(number: String?, text: String): String {
+        val d = digits(number)
+        val query = if (text.isBlank()) "" else "?text=${enc(text)}"
+        return if (d.isEmpty()) "https://wa.me/$query" else "https://wa.me/$d$query"
+    }
+
+    fun searchUrl(query: String): String = "https://www.google.com/search?q=${enc(query)}"
+    fun mapsNavigation(destination: String): String = "google.navigation:q=${enc(destination)}"
+    fun geo(destination: String): String = "geo:0,0?q=${enc(destination)}"
+}
+
+/** Ejecuta órdenes ya confirmadas con intents estándar de Android. */
+class PhoneActions(
+    private val context: Context,
+    private val phone: () -> PhoneControl = { NoOpPhoneControl },
+) {
+
+    suspend fun execute(command: VoiceCommand): ActionResult = when (command) {
+        is VoiceCommand.OpenApp -> openApp(command.name)
+        is VoiceCommand.Call -> call(command)
+        is VoiceCommand.SendMessage -> send(command)
+        is VoiceCommand.SetAlarm -> alarm(command)
+        is VoiceCommand.SetTimer -> timer(command)
+        is VoiceCommand.Navigate -> navigate(command.destination)
+        is VoiceCommand.WebSearch -> webSearch(command.query)
+        is VoiceCommand.PlayMusic -> playMusic(command)
+        VoiceCommand.ListApps -> listApps()
+        VoiceCommand.ReadNotifications -> readNotifications()
+        is VoiceCommand.Reply -> ActionResult(true, command.text)
+        is VoiceCommand.Unknown -> ActionResult(false, tr("No he entendido la orden."))
+    }
+
+    private fun launch(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private fun view(uri: String, pkg: String? = null): Boolean =
+        launch(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply { if (pkg != null) setPackage(pkg) })
+
+    private fun launcherApps(): List<Pair<String, String>> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(intent, 0)
+            .map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
+            .distinctBy { it.second }
+            .sortedBy { it.first.lowercase() }
+    }
+
+    internal fun findApp(name: String, apps: List<Pair<String, String>>): Pair<String, String>? = bestApp(name, apps)
+
+    private fun openApp(name: String): ActionResult {
+        val app = findApp(name, launcherApps())
+            ?: return ActionResult(false, tr("No encuentro ninguna app llamada {0}.", name))
+        val intent = context.packageManager.getLaunchIntentForPackage(app.second)
+            ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
+        return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first))
+        else ActionResult(false, tr("No puedo abrir {0}.", app.first))
+    }
+
+    private fun call(command: VoiceCommand.Call): ActionResult {
+        val number = command.number ?: command.target.takeIf { it.any(Char::isDigit) && it.all { c -> c.isDigit() || c in "+ -()" } }
+        val who = command.displayName ?: command.target
+        if (number == null) return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos o dime el número.", who))
+        val ok = launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))))
+        return if (ok) ActionResult(true, tr("Marcando a {0}. Pulsa llamar para terminar.", who))
+        else ActionResult(false, tr("No puedo abrir el marcador."))
+    }
+
+    private suspend fun send(command: VoiceCommand.SendMessage): ActionResult {
+        val who = command.displayName ?: command.contact
+        return when (command.channel) {
+            MessageChannel.SMS -> {
+                if (command.number == null) return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos.", who))
+                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(command.number)))
+                    .putExtra("sms_body", command.text)
+                if (launch(intent)) ActionResult(true, tr("Mensaje para {0} preparado. Pulsa enviar en la app de SMS.", who))
+                else ActionResult(false, tr("No hay app de SMS disponible."))
+            }
+            MessageChannel.WHATSAPP -> {
+                val url = LinkBuilder.whatsApp(command.number, command.text)
+                val opened = view(url, "com.whatsapp") || view(url, "com.whatsapp.w4b") || view(url)
+                if (!opened) return ActionResult(false, tr("No puedo abrir WhatsApp."))
+                val control = phone()
+                if (control.isAvailable && command.number != null) {
+                    delay(SEND_BUTTON_DELAY_MS)
+                    val sent = SEND_LABELS.any { control.clickByText(it) }
+                    if (sent) return ActionResult(true, tr("Mensaje enviado a {0}.", who))
+                }
+                ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
+            }
+        }
+    }
+
+    private fun alarm(command: VoiceCommand.SetAlarm): ActionResult {
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM)
+            .putExtra(AlarmClock.EXTRA_HOUR, command.hour)
+            .putExtra(AlarmClock.EXTRA_MINUTES, command.minute)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, command.label.ifBlank { "Zafiro" })
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        val time = "%02d:%02d".format(command.hour, command.minute)
+        return if (launch(intent)) ActionResult(true, tr("Alarma puesta a las {0}.", time))
+        else ActionResult(false, tr("No hay app de reloj disponible."))
+    }
+
+    private fun timer(command: VoiceCommand.SetTimer): ActionResult {
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER)
+            .putExtra(AlarmClock.EXTRA_LENGTH, command.seconds)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, command.label.ifBlank { "Zafiro" })
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        return if (launch(intent)) ActionResult(true, tr("Temporizador de {0} puesto.", describeSeconds(command.seconds)))
+        else ActionResult(false, tr("No hay app de reloj disponible."))
+    }
+
+    private fun navigate(destination: String): ActionResult {
+        val ok = view(LinkBuilder.mapsNavigation(destination)) || view(LinkBuilder.geo(destination))
+        return if (ok) ActionResult(true, tr("Navegando a {0}.", destination))
+        else ActionResult(false, tr("No hay app de mapas disponible."))
+    }
+
+    private fun webSearch(query: String): ActionResult {
+        val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
+        val ok = launch(intent) || view(LinkBuilder.searchUrl(query))
+        return if (ok) ActionResult(true, tr("Buscando {0}.", query))
+        else ActionResult(false, tr("No hay navegador disponible."))
+    }
+
+    private fun playMusic(command: VoiceCommand.PlayMusic): ActionResult {
+        val apps = launcherApps()
+        val preferred = command.app.takeIf { it.isNotBlank() }?.let { findApp(it, apps) }
+        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            putExtra(SearchManager.QUERY, command.query)
+            preferred?.let { setPackage(it.second) }
+        }
+        if (launch(intent)) return ActionResult(true, tr("Reproduciendo {0}.", command.query.ifBlank { tr("música") }))
+        val app = preferred ?: findApp("spotify", apps) ?: findApp("youtube music", apps)
+        val launchIntent = app?.let { context.packageManager.getLaunchIntentForPackage(it.second) }
+        if (launchIntent != null && launch(launchIntent)) return ActionResult(true, tr("Abriendo {0}.", app.first))
+        return ActionResult(false, tr("No encuentro una app de música."))
+    }
+
+    private fun listApps(): ActionResult {
+        val names = launcherApps().map { it.first }
+        if (names.isEmpty()) return ActionResult(false, tr("No puedo ver las apps instaladas."))
+        val shown = names.take(MAX_LISTED_APPS).joinToString(", ")
+        val extra = if (names.size > MAX_LISTED_APPS) " " + tr("y {0} más.", names.size - MAX_LISTED_APPS) else ""
+        return ActionResult(true, tr("Tienes {0} apps: {1}.", names.size, shown) + extra)
+    }
+
+    private fun readNotifications(): ActionResult {
+        val control = phone()
+        if (!control.isAvailable) {
+            return ActionResult(false, tr("Para leer notificaciones activa el acceso de Zafiro en Ajustes del sistema."))
+        }
+        val items = control.readNotifications().take(MAX_NOTIFICATIONS)
+        if (items.isEmpty()) return ActionResult(true, tr("No tienes notificaciones."))
+        return ActionResult(true, items.joinToString(". ") { "${it.app}: ${it.title} ${it.text}".trim() })
+    }
+
+    private fun describeSeconds(seconds: Int): String {
+        val h = seconds / 3600
+        val m = seconds % 3600 / 60
+        val s = seconds % 60
+        return listOfNotNull(
+            h.takeIf { it > 0 }?.let { tr("{0} h", it) },
+            m.takeIf { it > 0 }?.let { tr("{0} min", it) },
+            s.takeIf { it > 0 }?.let { tr("{0} s", it) },
+        ).joinToString(" ")
+    }
+
+    private companion object {
+        const val SEND_BUTTON_DELAY_MS = 2_000L
+        const val MAX_LISTED_APPS = 25
+        const val MAX_NOTIFICATIONS = 8
+        val SEND_LABELS = listOf("Enviar", "Send", "Envoyer")
+    }
+}
+
+/** Elige la app instalada cuyo nombre mejor casa con lo dicho: exacto, prefijo, palabra o contenido. */
+internal fun bestApp(name: String, apps: List<Pair<String, String>>): Pair<String, String>? {
+    val wanted = fold(name).trim()
+    if (wanted.isEmpty()) return null
+    val folded = apps.map { it to fold(it.first) }
+    return folded.firstOrNull { it.second == wanted }?.first
+        ?: folded.firstOrNull { it.second.startsWith(wanted) }?.first
+        ?: folded.firstOrNull { wanted in it.second.split(' ', '-', '.') }?.first
+        ?: folded.firstOrNull { wanted in it.second }?.first
+        ?: folded.firstOrNull { it.second.length >= 3 && it.second in wanted }?.first
+}
