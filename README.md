@@ -4,6 +4,8 @@
 
 Asistente personal para Android (Kotlin, Jetpack Compose, Material 3). Usa **Claude Code** dentro de un Linux que corre en la propia app, con tu cuenta de Claude. No necesita API key.
 
+Guía para usuarios: [docs/GUIA-USUARIO.md](docs/GUIA-USUARIO.md)
+
 ## Características
 
 - **Terminal**: Ubuntu (proot) descargable desde la app, con Claude Code instalado mediante su instalador oficial. Botón para instalar OpenCode, Gemini CLI, Codex CLI y Qwen Code, y opción (apagada por defecto) para pasarles tus claves.
