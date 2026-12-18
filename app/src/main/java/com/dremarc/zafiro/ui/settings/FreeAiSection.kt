@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.OpenInNew
@@ -87,10 +89,10 @@ fun FreeAiSection(
                 val stored = draft.freeAi[provider] ?: FreeProviderSettings()
                 FreeProviderFields(
                     provider = provider,
-                    apiKey = stored.apiKey,
+                    apiKeys = stored.apiKeys,
                     model = stored.model,
-                    onKeyChange = { value ->
-                        onEdit { it.withFreeProvider(provider) { p -> p.copy(apiKey = value) } }
+                    onKeysChange = { value ->
+                        onEdit { it.withFreeProvider(provider) { p -> p.copy(apiKeys = value) } }
                     },
                     onModelChange = { value ->
                         onEdit { it.withFreeProvider(provider) { p -> p.copy(model = value) } }
@@ -125,16 +127,21 @@ internal fun PrivacyNotice(text: String) {
 @Composable
 private fun FreeProviderFields(
     provider: FreeProvider,
-    apiKey: String,
+    apiKeys: List<String>,
     model: String,
-    onKeyChange: (String) -> Unit,
+    onKeysChange: (List<String>) -> Unit,
     onModelChange: (String) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     var showKey by remember { mutableStateOf(false) }
     var open by rememberSaveable(provider.name) { mutableStateOf(false) }
-    val hasKey = apiKey.isNotBlank()
-    val status = if (hasKey) tr("Con clave") else tr("Sin clave")
+    val fields = apiKeys.ifEmpty { listOf("") }
+    val keyCount = apiKeys.count { it.isNotBlank() }
+    val status = when {
+        keyCount > 1 -> tr("{0} claves", keyCount)
+        keyCount == 1 -> tr("Con clave")
+        else -> tr("Sin clave")
+    }
     val note = when (provider) {
         FreeProvider.GROQ -> tr("Con q: no es Grok. Tiene plan gratis.")
         FreeProvider.GROK -> tr("Con k, de xAI: no es Groq. De pago: cada respuesta consume tu saldo.")
@@ -173,23 +180,52 @@ private fun FreeProviderFields(
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     note?.let { MutedText(it) }
-                    OutlinedTextField(
-                        value = apiKey,
-                        onValueChange = onKeyChange,
-                        label = { Text(tr("Clave de {0}", provider.label)) },
-                        singleLine = true,
-                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            IconButton(onClick = { showKey = !showKey }) {
-                                Icon(
-                                    imageVector = if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = if (showKey) tr("Ocultar") else tr("Mostrar"),
-                                )
+                    fields.forEachIndexed { index, key ->
+                        val supporting: (@Composable () -> Unit)? =
+                            if (index == 0) ({ Text(tr("Opcional. Se guarda cifrada en este dispositivo.")) }) else null
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        ) {
+                            OutlinedTextField(
+                                value = key,
+                                onValueChange = { value ->
+                                    onKeysChange(fields.toMutableList().also { it[index] = value })
+                                },
+                                label = {
+                                    Text(
+                                        if (fields.size > 1) tr("Clave {0} de {1}", index + 1, provider.label)
+                                        else tr("Clave de {0}", provider.label),
+                                    )
+                                },
+                                singleLine = true,
+                                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(onClick = { showKey = !showKey }) {
+                                        Icon(
+                                            imageVector = if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                            contentDescription = if (showKey) tr("Ocultar") else tr("Mostrar"),
+                                        )
+                                    }
+                                },
+                                supportingText = supporting,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (fields.size > 1 || key.isNotBlank()) {
+                                IconButton(
+                                    onClick = { onKeysChange(fields.toMutableList().also { it.removeAt(index) }) },
+                                    modifier = Modifier.padding(top = Spacing.sm).size(48.dp),
+                                ) {
+                                    Icon(Icons.Filled.Close, contentDescription = tr("Quitar clave"))
+                                }
                             }
-                        },
-                        supportingText = { Text(tr("Opcional. Se guarda cifrada en este dispositivo.")) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                        }
+                    }
+                    TextButton(onClick = { onKeysChange(fields + "") }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(tr("Añadir otra clave"))
+                    }
                     TextButton(onClick = { uriHandler.openUri(provider.keyPageUrl) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(Spacing.sm))
