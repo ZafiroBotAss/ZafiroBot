@@ -1,7 +1,23 @@
 package com.dremarc.zafiro.ui.chat.components
 
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import com.dremarc.zafiro.ui.common.GlassSheet
+import com.dremarc.zafiro.ui.common.pressScale
+import com.dremarc.zafiro.ui.theme.Glow
+import com.dremarc.zafiro.ui.theme.LocalReduceMotion
+import com.dremarc.zafiro.ui.theme.Motion
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,7 +59,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -205,24 +220,56 @@ fun Composer(
     }
 }
 
-/** Botón redondo con el degradado dorado; apagado queda en gris. Área táctil de 48 dp. */
+/**
+ * Botón redondo con degradado y halo dorados. Al activarse crece con un muelle; el icono cambia
+ * con un fundido. Apagado queda en gris. Área táctil de 48 dp.
+ */
 @Composable
 private fun GoldButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val reduce = LocalReduceMotion.current
+    val ready by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0f,
+        animationSpec = if (reduce) tween(Motion.Short) else Motion.settle(),
+        label = "sendReady",
+    )
     Box(
-        Modifier.size(48.dp).padding(2.dp).clip(CircleShape)
-            .then(
-                if (enabled) Modifier.background(GoldGradient)
-                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(48.dp).padding(2.dp)
+            .graphicsLayer {
+                val grow = 0.9f + 0.1f * ready
+                scaleX = grow
+                scaleY = grow
+            }
+            .pressScale(source)
+            .drawBehind {
+                if (ready > 0.01f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Glow.gold.copy(alpha = Glow.strong * ready), Color.Transparent),
+                            radius = size.maxDimension,
+                        ),
+                        radius = size.maxDimension,
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .drawBehind { drawRect(GoldGradient, alpha = ready) }
+            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = if (enabled) OnGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.size(22.dp),
-        )
+        AnimatedContent(
+            targetState = icon,
+            transitionSpec = { fadeIn(tween(Motion.Short)) togetherWith fadeOut(tween(Motion.Instant)) },
+            label = "sendIcon",
+        ) { current ->
+            Icon(
+                current,
+                contentDescription = label,
+                tint = if (enabled) OnGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }
 
@@ -237,7 +284,7 @@ private fun ToolSheet(
     onImageClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    GlassSheet(onDismiss = onDismiss) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
