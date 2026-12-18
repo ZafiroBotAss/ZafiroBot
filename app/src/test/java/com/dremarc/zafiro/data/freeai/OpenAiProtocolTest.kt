@@ -41,13 +41,13 @@ class OpenAiProtocolTest {
     }
 
     @Test
-    fun roleOnlyAndFinishChunksAreEmpty() {
+    fun roleOnlyChunkIsEmptyAndFinishChunkKeepsReason() {
         assertEquals(
             OpenAiChunk.Empty,
             OpenAiChunkParser.parse("""{"choices":[{"delta":{"role":"assistant"}}]}"""),
         )
         assertEquals(
-            OpenAiChunk.Empty,
+            OpenAiChunk.Finish("stop"),
             OpenAiChunkParser.parse("""{"choices":[{"delta":{"content":null},"finish_reason":"stop"}]}"""),
         )
     }
