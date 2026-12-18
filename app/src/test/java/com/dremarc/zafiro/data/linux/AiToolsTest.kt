@@ -56,4 +56,11 @@ class AiToolsTest {
             assertTrue(script.endsWith("${tool.command} --version"))
         }
     }
+
+    @Test
+    fun bundledTcodeMatchesItsPublishedHash() {
+        val asset = File("src/main/assets/${LinuxSources.TCODE_ASSET}")
+        assertTrue(asset.isFile)
+        assertEquals(LinuxSources.TCODE_SHA256, sha256Hex(asset))
+    }
 }

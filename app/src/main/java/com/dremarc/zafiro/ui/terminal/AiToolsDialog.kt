@@ -51,6 +51,37 @@ internal fun AiToolsDialog(store: TerminalSessionStore, onDismiss: () -> Unit) {
                 MutedText(
                     tr("Se descargan con npm; ocupan bastante: usa Wi-Fi. Cada una tiene sus propias condiciones y costes."),
                 )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("T-Code", style = MaterialTheme.typography.titleSmall)
+                                MutedText(tr("Editor de código para terminal, incluido en la app. Sin descargas."))
+                            }
+                            if (state.tcodeInstalled) {
+                                TextButton(
+                                    onClick = {
+                                        store.openTcode()
+                                        onDismiss()
+                                    },
+                                    enabled = !state.busy,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) { Text(tr("Abrir")) }
+                            }
+                            TextButton(onClick = { store.installTcode() }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(if (state.tcodeInstalled) tr("Actualizar") else tr("Instalar"))
+                            }
+                        }
+                        if (state.installingTcode) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
                 AiTool.values().forEach { tool ->
                     val installed = tool in state.installed
                     Surface(
@@ -84,7 +115,7 @@ internal fun AiToolsDialog(store: TerminalSessionStore, onDismiss: () -> Unit) {
                                         }
                                     }
                                 }
-                                TextButton(onClick = { store.installTool(tool) }, enabled = state.installing == null, modifier = Modifier.heightIn(min = 48.dp)) {
+                                TextButton(onClick = { store.installTool(tool) }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                                     Text(if (installed) tr("Actualizar") else tr("Instalar"))
                                 }
                             }

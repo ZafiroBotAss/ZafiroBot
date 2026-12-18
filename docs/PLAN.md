@@ -34,3 +34,7 @@ Agentes en paralelo: no ejecutar Gradle, no hacer commit, no tocar el teléfono.
 - Drawer > Terminal abre, instala Linux con progreso y deja un shell usable.
 - `claude --version` responde dentro de la terminal.
 - Caja de texto del chat ancha y sin quedar bajo la barra de gestos.
+
+## T-Code (rama `integracion-tcode`)
+- Tarjeta en Terminal → Herramientas de IA con Instalar, Actualizar y Abrir. Detalle en el README.
+- Pendiente: compilar el APK en la PC con Windows, probarlo en el teléfono y decidir si la rama pasa a `feature/terminal`.

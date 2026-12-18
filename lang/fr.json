@@ -416,5 +416,7 @@
  "OpenCode necesita una clave. Añade tu clave en Ajustes → Integración API's.": "OpenCode a besoin d'une clé. Ajoutez votre clé dans Réglages → Intégration d'API.",
  "Otras IAs": "Autres IA",
  "No instalado. Instálalo en Terminal → Herramientas de IA": "Non installé. Installez-le dans Terminal → Outils d'IA",
- "Añade tu clave en Ajustes → Integración API's": "Ajoutez votre clé dans Réglages → Intégration d'API"
+ "Añade tu clave en Ajustes → Integración API's": "Ajoutez votre clé dans Réglages → Intégration d'API",
+ "Abrir": "Ouvrir",
+ "Editor de código para terminal, incluido en la app. Sin descargas.": "Éditeur de code pour terminal, inclus dans l'app. Sans téléchargement."
 }
