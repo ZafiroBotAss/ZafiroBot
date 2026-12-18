@@ -16,6 +16,9 @@ import kotlinx.serialization.json.jsonPrimitive
 private const val HISTORY_MESSAGES = 20
 private const val HISTORY_CHARS = 12_000
 
+/** El prompt va como un solo argumento: Linux limita cada uno a 128 KiB. */
+private const val FILES_CHARS = 60_000
+
 /** Identificador del proveedor en OpenCode (models.dev). */
 internal val FreeProvider.openCodeId: String
     get() = when (this) {
@@ -64,6 +67,7 @@ internal fun openCodePrompt(
         .takeLast(HISTORY_CHARS)
     val files = attachments.filterIsInstance<Attachment.Text>()
         .joinToString("") { "\n\nArchivo ${it.name}:\n${it.content}" }
+        .take(FILES_CHARS)
     return buildString {
         append("Instrucciones: ").append(settings.systemPrompt).append("\n\n")
         if (previous.isNotEmpty()) append("Conversación previa, solo como contexto:\n\n").append(previous).append("\n\n")

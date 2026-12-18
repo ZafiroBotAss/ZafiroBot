@@ -45,7 +45,11 @@ class OpenCodeAssistantRepository(
             AppError.Unavailable(tr("OpenCode necesita una clave. Añade tu clave en Ajustes → Integración API's.")),
         )
         val args = openCodeArgs(model, openCodePrompt(settings, history, userText, attachments))
-        val process = linux.guestProcess(args, secrets = openCodeEnv(settings)).redirectErrorStream(true).start()
+        val process = try {
+            linux.guestProcess(args, secrets = openCodeEnv(settings)).redirectErrorStream(true).start()
+        } catch (e: IOException) {
+            throw ChatException(AppError.Unknown(e.javaClass.simpleName))
+        }
         // Botón de parar: matar el proceso desbloquea la lectura.
         val cancelHandle = currentCoroutineContext()[Job]
             ?.invokeOnCompletion(onCancelling = true) { process.destroy() }
