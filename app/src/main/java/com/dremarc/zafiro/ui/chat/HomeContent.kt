@@ -1,7 +1,20 @@
 package com.dremarc.zafiro.ui.chat
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
+import com.dremarc.zafiro.ui.common.glassStroke
+import com.dremarc.zafiro.ui.common.pressScale
+import com.dremarc.zafiro.ui.theme.LocalReduceMotion
+import com.dremarc.zafiro.ui.theme.Motion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -62,6 +74,11 @@ fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val reduce = LocalReduceMotion.current
+    val entered = remember { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        entered.animateTo(1f, tween(if (reduce) Motion.Short else Motion.Long, easing = Motion.Decelerate))
+    }
     val suggestions = listOf(
         tr("Explícame algo difícil con un ejemplo"),
         tr("Avisa por WhatsApp que llego tarde"),
@@ -69,11 +86,15 @@ fun HomeContent(
     )
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets)
-            .padding(vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            .padding(vertical = Spacing.sm)
+            .graphicsLayer {
+                alpha = entered.value
+                translationY = (1f - entered.value) * 16.dp.toPx()
+            },
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(190.dp)) {
+            Box(Modifier.fillMaxWidth().height(210.dp)) {
                 Image(
                     painterResource(R.drawable.photo_hero),
                     contentDescription = null,
@@ -90,7 +111,7 @@ fun HomeContent(
             }
             Text(
                 greeting(hour),
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.displaySmall.copy(letterSpacing = (-0.6).sp),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = Spacing.xl).semantics { heading() },
             )
@@ -99,12 +120,12 @@ fun HomeContent(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
+                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.sm),
             )
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             items(cards, key = { it.title }) { PhotoCard(it) }
         }
@@ -114,14 +135,16 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             suggestions.forEach { suggestion ->
-                Surface(
-                    onClick = { onSuggestion(suggestion) },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                val source = remember { MutableInteractionSource() }
+                Box(
+                    Modifier.pressScale(source).heightIn(min = 48.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(glassStroke(), CircleShape)
+                        .clickable(interactionSource = source, indication = null, role = Role.Button) { onSuggestion(suggestion) }
+                        .padding(horizontal = Spacing.xl, vertical = Spacing.md),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Box(Modifier.heightIn(min = 48.dp).padding(horizontal = Spacing.lg, vertical = Spacing.md), Alignment.CenterStart) {
-                        Text(suggestion, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    Text(suggestion, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -130,8 +153,13 @@ fun HomeContent(
 
 @Composable
 private fun PhotoCard(card: HomeCard) {
-    Surface(onClick = card.onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Box(Modifier.width(156.dp).height(132.dp).clip(MaterialTheme.shapes.large)) {
+    val source = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.large
+    Box(
+        Modifier.pressScale(source).clip(shape).border(glassStroke(), shape)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = card.onClick),
+    ) {
+        Box(Modifier.width(164.dp).height(144.dp)) {
             Image(
                 painterResource(card.photo),
                 contentDescription = null,
