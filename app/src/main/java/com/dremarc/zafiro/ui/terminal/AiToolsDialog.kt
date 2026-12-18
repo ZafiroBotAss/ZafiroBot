@@ -97,7 +97,7 @@ internal fun AiToolsDialog(store: TerminalSessionStore, onDismiss: () -> Unit) {
                 }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 MutedText(
-                    tr("Para pasar tus claves a la Terminal: Ajustes → IA gratis y Grok. Después reinicia la terminal."),
+                    tr("Para pasar tus claves a la Terminal: Ajustes → Integración API's. Después reinicia la terminal."),
                 )
             }
         },

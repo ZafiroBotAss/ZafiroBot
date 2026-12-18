@@ -15,7 +15,7 @@ Asistente personal para Android (Kotlin, Jetpack Compose, Material 3). Usa **Cla
 - **Mi Google**: lectura de Gmail, Calendar y Drive con los conectores de tu cuenta de Claude. Solo lectura.
 - **Radar**: resumen del día (clima, dólar, feriados), pendientes, recordatorios y aviso diario.
 - **WhatsApp** (opcional): lee los mensajes de las notificaciones, los resume y redacta respuestas con Claude. No se guardan en el teléfono ni van a IA gratis; nada se envía sin tu confirmación.
-- **IA gratis y Grok** (opcional): Groq, Gemini, NVIDIA y OpenRouter (planes gratis) y Grok de xAI (de pago) para chat simple, con tus claves. En Automático solo se usan los gratis; Grok responde si lo eliges. Groq y Grok son empresas distintas. Los datos de Google nunca se envían a estos servicios.
+- **Integración API's** (opcional): Groq, Gemini, NVIDIA y OpenRouter (planes gratis) y Grok de xAI (de pago) para chat simple, con tus claves. En Automático solo se usan los gratis; Grok responde si lo eliges. Groq y Grok son empresas distintas. Los datos de Google nunca se envían a estos servicios.
 - Imágenes con `/imagine <descripción>`, mediante **Pollinations** (servicio independiente de Anthropic).
 - Copia de seguridad en JSON (sin claves), idiomas descargables (inglés, portugués, francés) y actualizador interno.
 
