@@ -4,7 +4,10 @@ import com.dremarc.zafiro.domain.routing.ChatRouter
 import com.dremarc.zafiro.domain.routing.ChatRoute
 import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.Attachment
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,11 +24,8 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +46,10 @@ import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.common.Engine
 import com.dremarc.zafiro.ui.common.EngineLogo
 import com.dremarc.zafiro.ui.common.engineOf
+import com.dremarc.zafiro.ui.common.GlassCard
+import com.dremarc.zafiro.ui.common.GlassSheet
+import com.dremarc.zafiro.ui.common.SectionHeader
+import com.dremarc.zafiro.ui.common.pressScale
 import androidx.compose.foundation.shape.CircleShape
 
 /** Lo que responderá de verdad, con las mismas reglas que el enrutado. */
@@ -110,7 +114,7 @@ fun ModelSheet(
     isOpenCodeInstalled: () -> Boolean = { false },
 ) {
     val openCodeInstalled = remember { isOpenCodeInstalled() }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismiss = onDismiss) {
         ModelList(settings, onSelect, onOpenUsage, openCodeInstalled)
     }
 }
@@ -154,18 +158,15 @@ internal fun ModelList(
             selected = auto,
             onClick = { onSelect(AppSettings.ENGINE_AUTO, null) },
         )
-        HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         Heading(tr("Otras IAs"))
-        Surface(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.medium,
+        GlassCard(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            contentPadding = 12.dp,
         ) {
             Text(
                 tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(12.dp),
             )
         }
         val openCodeHint = when {
@@ -212,15 +213,10 @@ internal fun ModelList(
 
 @Composable
 private fun Heading(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
-    )
+    SectionHeader(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp))
 }
 
-/** Opción compacta: fila de 56 dp; la elegida se marca con fondo tonal y un check. */
+/** Opción compacta: fila de 56 dp; la elegida se marca con cristal dorado, borde de luz y un check. */
 @Composable
 private fun Option(
     engine: Engine,
@@ -230,14 +226,31 @@ private fun Option(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
+    val shape = MaterialTheme.shapes.medium
+    val source = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
             .padding(horizontal = 12.dp, vertical = 2.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .pressScale(source, 0.98f)
+            .clip(shape)
+            .then(
+                if (selected) {
+                    Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)), shape)
+                } else {
+                    Modifier.background(Color.Transparent)
+                },
+            )
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                interactionSource = source,
+                indication = null,
+                onClick = onClick,
+            )
             .heightIn(min = 56.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

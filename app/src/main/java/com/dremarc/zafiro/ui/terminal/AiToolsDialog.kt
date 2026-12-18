@@ -16,7 +16,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.linux.AiTool
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.common.GlassCard
 import com.dremarc.zafiro.ui.common.IconBadge
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -51,78 +51,60 @@ internal fun AiToolsDialog(store: TerminalSessionStore, onDismiss: () -> Unit) {
                 MutedText(
                     tr("Se descargan con npm; ocupan bastante: usa Wi-Fi. Cada una tiene sus propias condiciones y costes."),
                 )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("T-Code", style = MaterialTheme.typography.titleSmall)
-                                MutedText(tr("Editor de código para terminal, incluido en la app. Sin descargas."))
-                            }
-                            if (state.tcodeInstalled) {
-                                TextButton(
-                                    onClick = {
-                                        store.openTcode()
-                                        onDismiss()
-                                    },
-                                    enabled = !state.busy,
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                ) { Text(tr("Abrir")) }
-                            }
-                            TextButton(onClick = { store.installTcode() }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Text(if (state.tcodeInstalled) tr("Actualizar") else tr("Instalar"))
-                            }
+                GlassCard(contentPadding = Spacing.md) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("T-Code", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            MutedText(tr("Editor de código para terminal, incluido en la app. Sin descargas."))
                         }
-                        if (state.installingTcode) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (state.tcodeInstalled) {
+                            TextButton(
+                                onClick = {
+                                    store.openTcode()
+                                    onDismiss()
+                                },
+                                enabled = !state.busy,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(tr("Abrir")) }
+                        }
+                        TextButton(onClick = { store.installTcode() }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(if (state.tcodeInstalled) tr("Actualizar") else tr("Instalar"))
+                        }
                     }
+                    if (state.installingTcode) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
                 AiTool.values().forEach { tool ->
                     val installed = tool in state.installed
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(Spacing.md),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(tool.label, style = MaterialTheme.typography.titleSmall)
-                                    if (installed) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.CheckCircle,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                            Text(
-                                                tr("Escribe: {0}", tool.command),
-                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
+                    GlassCard(contentPadding = Spacing.md) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(tool.label, style = MaterialTheme.typography.titleSmall)
+                                if (installed) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.CheckCircle,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Text(
+                                            tr("Escribe: {0}", tool.command),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
                                 }
-                                TextButton(onClick = { store.installTool(tool) }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Text(if (installed) tr("Actualizar") else tr("Instalar"))
-                                }
                             }
-                            if (state.installing == tool) {
-                                LinearProgressIndicator(Modifier.fillMaxWidth())
-                                MutedText(tr("Instalando… puede tardar varios minutos."))
+                            TextButton(onClick = { store.installTool(tool) }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(if (installed) tr("Actualizar") else tr("Instalar"))
                             }
+                        }
+                        if (state.installing == tool) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            MutedText(tr("Instalando… puede tardar varios minutos."))
                         }
                     }
                 }

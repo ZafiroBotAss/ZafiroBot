@@ -3,9 +3,9 @@ package com.dremarc.zafiro.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +19,9 @@ import com.dremarc.zafiro.data.freeai.KeyCheck
 import com.dremarc.zafiro.data.freeai.ProviderConnectionTester
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.GlowButton
+import com.dremarc.zafiro.ui.common.PillChip
+import com.dremarc.zafiro.ui.common.SectionHeader
 import com.dremarc.zafiro.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -45,19 +47,21 @@ internal fun ProviderConnectionTest(
     val active = keys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        OutlinedButton(
+        GlowButton(
+            text = if (running) tr("Probando…") else tr("Probar conexión"),
             onClick = {
                 running = true
                 scope.launch {
-                    results = ProviderConnectionTester(testClient).test(provider, active)
-                    running = false
+                    try {
+                        results = ProviderConnectionTester(testClient).test(provider, active)
+                    } finally {
+                        running = false
+                    }
                 }
             },
+            icon = Icons.Filled.NetworkCheck,
             enabled = active.isNotEmpty() && !running,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(if (running) tr("Probando…") else tr("Probar conexión"))
-        }
+        )
         results?.forEach { check ->
             val label = if (check.ok) tr("Clave {0}: ✓ OK (HTTP {1})", check.index + 1, check.code)
             else tr("Clave {0}: ✗ {1}", check.index + 1, failure(check))
@@ -69,9 +73,9 @@ internal fun ProviderConnectionTest(
         }
         val models = results?.firstOrNull { it.ok }?.models.orEmpty()
         if (provider == FreeProvider.GEMINI && models.isNotEmpty()) {
-            MutedText(tr("Modelos disponibles (toca uno para usarlo):"))
+            SectionHeader(tr("Modelos disponibles (toca uno para usarlo):"))
             ProviderConnectionTester.suggestedGemini(models).forEach { id ->
-                TextButton(onClick = { onPickModel(id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(id) }
+                PillChip(label = id, selected = false, onClick = { onPickModel(id) })
             }
         }
     }

@@ -3,7 +3,8 @@ package com.dremarc.zafiro.ui.settings
 import com.dremarc.zafiro.ui.common.EngineLogo
 import com.dremarc.zafiro.ui.common.engineOf
 import com.dremarc.zafiro.i18n.tr
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,10 @@ import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.FreeProviderSettings
 import com.dremarc.zafiro.domain.model.withFreeProvider
 import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.GlassCard
 import com.dremarc.zafiro.ui.common.SectionCard
+import com.dremarc.zafiro.ui.common.goldGlow
+import com.dremarc.zafiro.ui.common.pressScale
 import com.dremarc.zafiro.ui.theme.Spacing
 
 /** Ajustes de chat simple con IAs gratis. Los cambios se guardan con el botón Guardar. */
@@ -111,6 +115,7 @@ internal fun PrivacyNotice(text: String) {
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
     ) {
         Row(
             modifier = Modifier.padding(Spacing.md),
@@ -135,6 +140,7 @@ private fun FreeProviderFields(
     val uriHandler = LocalUriHandler.current
     var showKey by remember { mutableStateOf(false) }
     var open by rememberSaveable(provider.name) { mutableStateOf(false) }
+    val headerSource = remember { MutableInteractionSource() }
     val fields = apiKeys.ifEmpty { listOf("") }
     val keyCount = apiKeys.count { it.isNotBlank() }
     val status = when {
@@ -148,22 +154,19 @@ private fun FreeProviderFields(
         else -> null
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+    GlassCard(contentPadding = 0.dp) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 72.dp)
-                    .clickable(role = Role.Button) { open = !open }
+                    .pressScale(headerSource, 0.98f)
+                    .clickable(interactionSource = headerSource, indication = null, role = Role.Button) { open = !open }
                     .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                EngineLogo(engineOf(provider), size = 44.dp)
+                EngineLogo(engineOf(provider), size = 44.dp, modifier = if (keyCount > 0) Modifier.goldGlow() else Modifier)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(provider.label, style = MaterialTheme.typography.titleMedium)
                     MutedText(if (provider.paid) "$status · ${tr("De pago")}" else status)
