@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -28,6 +29,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +57,8 @@ internal fun engineLabel(
 ): String = when (val route = ChatRouter.route(settings, history, attachments)) {
     ChatRoute.Claude -> modelLabel(settings.model.ifBlank { AppSettings.DEFAULT_MODEL })
     is ChatRoute.Free -> if (route.strict) route.providers.first().label else automatic
+    ChatRoute.OpenCode -> "OpenCode"
+    is ChatRoute.Unavailable -> route.label
 }
 
 /** Motor que responderá, para su logo. */
@@ -61,6 +66,9 @@ private fun activeEngine(settings: AppSettings, history: List<ChatMessage>, atta
     when (val route = ChatRouter.route(settings, history, attachments)) {
         ChatRoute.Claude -> Engine.CLAUDE
         is ChatRoute.Free -> if (route.strict) engineOf(route.providers.first()) else Engine.AUTO
+        ChatRoute.OpenCode -> Engine.OPENCODE
+        is ChatRoute.Unavailable ->
+            FreeProvider.values().firstOrNull { it.name == settings.engine }?.let(::engineOf) ?: Engine.AUTO
     }
 
 /** Modelo activo, junto al campo de texto para alcanzarlo con el pulgar; al tocarlo se elige. */
@@ -98,17 +106,28 @@ fun ModelSheet(
     onSelect: (engine: String, model: String?) -> Unit,
     onOpenUsage: () -> Unit,
     onDismiss: () -> Unit,
+    /** Se consulta al abrir la hoja: OpenCode se instala desde la Terminal. */
+    isOpenCodeInstalled: () -> Boolean = { false },
 ) {
+    val openCodeInstalled = remember { isOpenCodeInstalled() }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        ModelList(settings, onSelect, onOpenUsage)
+        ModelList(settings, onSelect, onOpenUsage, openCodeInstalled)
     }
 }
 
 @Composable
-internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Unit, onOpenUsage: () -> Unit) {
-    val others = FreeProvider.values().filter { settings.freeAi[it]?.apiKey?.isNotBlank() == true }
-    val pinned = others.firstOrNull { it.name == settings.engine }
-    val claudeFixed = settings.engine != AppSettings.ENGINE_AUTO && pinned == null
+internal fun ModelList(
+    settings: AppSettings,
+    onSelect: (String, String?) -> Unit,
+    onOpenUsage: () -> Unit,
+    openCodeInstalled: Boolean = false,
+) {
+    val auto = settings.engine == AppSettings.ENGINE_AUTO
+    val openCodeChosen = settings.engine == AppSettings.ENGINE_OPENCODE
+    val pinned = FreeProvider.values().firstOrNull { it.name == settings.engine }
+    val claudeFixed = !auto && !openCodeChosen && pinned == null
+    val openCodeModel = FreeProvider.values().firstOrNull { settings.freeAi[it]?.apiKey?.isNotBlank() == true }
+        ?.let { "${it.label} · ${settings.freeAi[it]?.model.orEmpty().ifBlank { it.defaultModel }}" }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text(
             tr("Elegir modelo"),
@@ -125,7 +144,6 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
                 onClick = { onSelect(AppSettings.ENGINE_CLAUDE, model.id) },
             )
         }
-        Heading(tr("General"))
         Option(
             engine = Engine.AUTO,
             title = tr("Automático"),
@@ -133,40 +151,51 @@ internal fun ModelList(settings: AppSettings, onSelect: (String, String?) -> Uni
                 "Tus IA gratis si están activadas; si no, {0}",
                 modelLabel(settings.model.ifBlank { AppSettings.DEFAULT_MODEL }),
             ),
-            selected = !claudeFixed && pinned == null,
+            selected = auto,
             onClick = { onSelect(AppSettings.ENGINE_AUTO, null) },
         )
-        if (others.isEmpty()) {
+        HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Heading(tr("Otras IAs"))
+        Surface(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = MaterialTheme.shapes.medium,
+        ) {
             Text(
-                tr("Para usar otras IA, añade sus claves en Ajustes."),
+                tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.padding(12.dp),
             )
-        } else {
-            Heading(tr("Otras IA"))
-            Surface(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Text(
-                    tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-            others.forEach { provider ->
-                val name = settings.freeAi[provider]?.model.orEmpty().ifBlank { provider.defaultModel }
-                Option(
-                    engine = engineOf(provider),
-                    title = provider.label,
-                    detail = "$name · ${if (provider.paid) tr("De pago") else tr("Gratis")}",
-                    selected = pinned == provider,
-                    onClick = { onSelect(provider.name, null) },
-                )
-            }
+        }
+        val openCodeHint = when {
+            !openCodeInstalled -> tr("No instalado. Instálalo en Terminal → Herramientas de IA")
+            openCodeModel == null -> tr("Añade tu clave en Ajustes → Integración API's")
+            else -> openCodeModel
+        }
+        Option(
+            engine = Engine.OPENCODE,
+            title = "OpenCode",
+            detail = openCodeHint,
+            selected = openCodeChosen,
+            enabled = openCodeInstalled && openCodeModel != null,
+            onClick = { onSelect(AppSettings.ENGINE_OPENCODE, null) },
+        )
+        FreeProvider.values().forEach { provider ->
+            val configured = settings.freeAi[provider]?.apiKey?.isNotBlank() == true
+            val name = settings.freeAi[provider]?.model.orEmpty().ifBlank { provider.defaultModel }
+            Option(
+                engine = engineOf(provider),
+                title = provider.label,
+                detail = if (configured) {
+                    "$name · ${if (provider.paid) tr("De pago") else tr("Gratis")}"
+                } else {
+                    tr("Añade tu clave en Ajustes → Integración API's")
+                },
+                selected = pinned == provider,
+                enabled = configured,
+                onClick = { onSelect(provider.name, null) },
+            )
         }
         Text(
             tr(
@@ -193,14 +222,22 @@ private fun Heading(text: String) {
 
 /** Opción compacta: fila de 56 dp; la elegida se marca con fondo tonal y un check. */
 @Composable
-private fun Option(engine: Engine, title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
+private fun Option(
+    engine: Engine,
+    title: String,
+    detail: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
             .padding(horizontal = 12.dp, vertical = 2.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

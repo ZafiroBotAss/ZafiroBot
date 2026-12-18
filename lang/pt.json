@@ -402,5 +402,13 @@
  "{0} claves": "{0} chaves",
  "Clave {0} de {1}": "Chave {0} de {1}",
  "Quitar clave": "Remover chave",
- "Añadir otra clave": "Adicionar outra chave"
+ "Añadir otra clave": "Adicionar outra chave",
+ "{0} no tiene clave. Añade tu clave en Ajustes → Integración API's o elige otra IA.": "{0} não tem chave. Adicione sua chave em Ajustes → Integração de API's ou escolha outra IA.",
+ "OpenCode no está disponible.": "O OpenCode não está disponível.",
+ "respuesta vacía": "resposta vazia",
+ "OpenCode no está instalado. Instálalo en Terminal → Herramientas de IA.": "O OpenCode não está instalado. Instale em Terminal → Ferramentas de IA.",
+ "OpenCode necesita una clave. Añade tu clave en Ajustes → Integración API's.": "O OpenCode precisa de uma chave. Adicione sua chave em Ajustes → Integração de API's.",
+ "Otras IAs": "Outras IAs",
+ "No instalado. Instálalo en Terminal → Herramientas de IA": "Não instalado. Instale em Terminal → Ferramentas de IA",
+ "Añade tu clave en Ajustes → Integración API's": "Adicione sua chave em Ajustes → Integração de API's"
 }
