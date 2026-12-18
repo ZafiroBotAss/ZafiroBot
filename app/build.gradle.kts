@@ -13,7 +13,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.dremarc.grokbot"
+        applicationId = "com.dremarc.grokbot" + (providers.gradleProperty("testSuffix").orNull ?: "")
+        manifestPlaceholders["appLabel"] = providers.gradleProperty("testSuffix").orNull
+            ?.let { "Z4firo " + it.trimStart('.') } ?: "@string/app_name"
         minSdk = 26
         // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
         // por la restricción de ejecución desde el directorio de datos (Android 10+).
