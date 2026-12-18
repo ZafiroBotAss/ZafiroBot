@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -77,7 +77,7 @@ fun Modifier.pressScale(source: MutableInteractionSource, pressedScale: Float = 
     }
 }
 
-/** Halo suave detras del elemento; se dibuja en la fase de dibujo, sin recomponer. */
+/** Halo neón (zafiro) detras del elemento; se dibuja en la fase de dibujo, sin recomponer. */
 fun Modifier.goldGlow(strength: Float = Glow.soft, radius: Float = 1.15f): Modifier = drawBehind {
     val r = size.maxDimension * radius
     drawCircle(
@@ -91,11 +91,14 @@ fun Modifier.goldGlow(strength: Float = Glow.soft, radius: Float = 1.15f): Modif
     )
 }
 
-/** Borde de cristal: brillo arriba y casi nada abajo. */
+/** Contorno neón de 1 dp: zafiro intenso arriba a la izquierda y cian tenue al otro lado. */
 @Composable
 fun glassStroke(): BorderStroke {
-    val line = MaterialTheme.colorScheme.onSurface
-    return BorderStroke(1.dp, Brush.verticalGradient(listOf(line.copy(alpha = 0.16f), line.copy(alpha = 0.04f))))
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    return remember(primary, secondary) {
+        BorderStroke(1.dp, Brush.linearGradient(listOf(primary.copy(alpha = 0.55f), secondary.copy(alpha = 0.18f))))
+    }
 }
 
 /**
@@ -114,7 +117,7 @@ fun GlassCard(
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val fill = if (haze != null) Modifier.acrylic(haze, shape) else Modifier.clip(shape).background(
-        Brush.verticalGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainer)),
+        Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.07f).compositeOver(colors.surfaceContainer), colors.surfaceContainer)),
     )
     var base = modifier.fillMaxWidth()
     if (onClick != null) base = base.pressScale(source, 0.98f)
@@ -123,7 +126,7 @@ fun GlassCard(
     Column(base.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(Spacing.sm), content = content)
 }
 
-/** Boton principal dorado con halo y muelle al pulsar. Alto minimo de 52 dp. */
+/** Boton principal zafiro neón con halo y muelle al pulsar. Alto minimo de 52 dp. */
 @Composable
 fun GlowButton(
     text: String,
@@ -136,7 +139,7 @@ fun GlowButton(
     val colors = MaterialTheme.colorScheme
     Box(modifier.then(if (enabled) Modifier.goldGlow(Glow.soft, 0.9f) else Modifier)) {
         Row(
-            Modifier.pressScale(source).heightIn(min = 52.dp).clip(CircleShape)
+            Modifier.pressScale(source).heightIn(min = 52.dp).clip(MaterialTheme.shapes.medium)
                 .background(if (enabled) GoldGradient else Brush.linearGradient(listOf(colors.surfaceContainerHighest, colors.surfaceContainerHighest)))
                 .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.xl),
@@ -155,8 +158,8 @@ fun GlowButton(
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+        color = MaterialTheme.colorScheme.secondary,
         modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xs).semantics { heading() },
     )
 }
@@ -174,9 +177,9 @@ fun PillChip(
     val colors = MaterialTheme.colorScheme
     Box(modifier.heightIn(min = 48.dp).pressScale(source), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.clip(CircleShape)
+            Modifier.clip(MaterialTheme.shapes.small)
                 .background(if (selected) colors.primaryContainer else colors.surfaceContainerHigh)
-                .border(BorderStroke(1.dp, if (selected) colors.primary.copy(alpha = 0.5f) else colors.outlineVariant), CircleShape)
+                .border(BorderStroke(1.dp, if (selected) colors.primary.copy(alpha = 0.7f) else colors.outlineVariant), MaterialTheme.shapes.small)
                 .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
                 .semantics { this.selected = selected }
                 .padding(horizontal = Spacing.lg, vertical = 8.dp),
@@ -190,7 +193,7 @@ fun PillChip(
     }
 }
 
-/** Hoja inferior con esquinas amplias, fondo oscuro y borde de cristal. */
+/** Hoja inferior con esquinas de 20 dp, fondo oscuro azulado y filo neón arriba. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -198,7 +201,7 @@ fun GlassSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Uni
         onDismissRequest = onDismiss,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = Color.Black.copy(alpha = 0.6f),
+        scrimColor = Color.Black.copy(alpha = 0.65f),
         content = content,
     )
 }

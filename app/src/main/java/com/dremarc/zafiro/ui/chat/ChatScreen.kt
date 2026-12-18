@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
@@ -433,13 +434,13 @@ private fun ChatTopBar(
     ) {
         AcrylicBox(haze, CircleShape) {
             IconButton(onClick = onMenu) {
-                Icon(Icons.Filled.Menu, contentDescription = tr("Abrir conversaciones"))
+                Icon(ZIcons.Menu, contentDescription = tr("Abrir conversaciones"))
             }
         }
         AcrylicBox(haze, CircleShape) {
             Row {
                 IconButton(onClick = onNewChat) {
-                    Icon(Icons.Filled.Add, contentDescription = tr("Nuevo chat"))
+                    Icon(ZIcons.NewChat, contentDescription = tr("Nuevo chat"))
                 }
                 if (conversation != null) {
                     var open by remember { mutableStateOf(false) }

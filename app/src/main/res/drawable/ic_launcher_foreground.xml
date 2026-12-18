@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Simple chat bubble with a spark, drawn in the 108x108 adaptive icon safe zone. -->
+<!-- Gema de zafiro en contorno, en la zona segura de 66 dp del icono adaptativo de 108 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M30,34 H78 A8,8 0 0 1 86,42 V66 A8,8 0 0 1 78,74 H54 L40,86 V74 H30 A8,8 0 0 1 22,66 V42 A8,8 0 0 1 30,34 Z" />
+        android:pathData="M37,34 H71 L84,50 L54,84 L24,50 Z"
+        android:strokeColor="#FF4D8DFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <path
-        android:fillColor="#FF0B0B0F"
-        android:pathData="M54,44 L58,54 L68,58 L58,62 L54,72 L50,62 L40,58 L50,54 Z" />
+        android:pathData="M24,50 H84"
+        android:strokeColor="#FF22D3EE"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M43,34 L38,50 L54,84 L70,50 L65,34"
+        android:strokeColor="#FF4D8DFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

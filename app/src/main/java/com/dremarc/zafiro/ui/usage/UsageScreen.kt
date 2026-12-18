@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.usage
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -126,7 +127,7 @@ fun UsageScreen(usage: UsageLog, onBack: () -> Unit) {
 
         val models = byModel(month)
         if (models.isNotEmpty()) {
-            SectionCard(title = tr("Por modelo (30 días)"), icon = Icons.Filled.SmartToy) {
+            SectionCard(title = tr("Por modelo (30 días)"), icon = ZIcons.Auto) {
                 val max = models.first().second.total.coerceAtLeast(1)
                 models.forEachIndexed { index, (model, sum) ->
                     if (index > 0) HorizontalDivider()

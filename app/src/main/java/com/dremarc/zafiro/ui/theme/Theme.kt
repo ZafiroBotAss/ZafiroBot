@@ -25,113 +25,113 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.dremarc.zafiro.R
 
-// AMOLED: negro puro de fondo y grises neutros; el naranja dorado es lo único que sobresale.
+// Oscuro futurista: casi negro con matiz azul y neones. Zafiro eléctrico (primario), cian y violeta.
 // Se definen todos los roles: lo que falte, Material lo pinta morado. Oscuro por defecto.
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFFA51F),
-    onPrimary = Color(0xFF1A0E00),
-    primaryContainer = Color(0xFF3D2700),
-    onPrimaryContainer = Color(0xFFFFD98A),
-    inversePrimary = Color(0xFF8A5200),
-    secondary = Color(0xFFFFD36B),
-    onSecondary = Color(0xFF231800),
-    secondaryContainer = Color(0xFF2E2410),
-    onSecondaryContainer = Color(0xFFFFE3A6),
-    tertiary = Color(0xFFFFA48C),
-    onTertiary = Color(0xFF3F0D00),
-    tertiaryContainer = Color(0xFF5C1D0A),
-    onTertiaryContainer = Color(0xFFFFDBD1),
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFF5F2EC),
-    surface = Color(0xFF000000),
-    onSurface = Color(0xFFF5F2EC),
-    surfaceVariant = Color(0xFF1E1E22),
-    onSurfaceVariant = Color(0xFFBDB8AF),
-    surfaceTint = Color(0xFFFFA51F),
-    inverseSurface = Color(0xFFF5F2EC),
-    inverseOnSurface = Color(0xFF141416),
-    surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF0D0D0F),
-    surfaceContainer = Color(0xFF131315),
-    surfaceContainerHigh = Color(0xFF1A1A1D),
-    surfaceContainerHighest = Color(0xFF242428),
-    outline = Color(0xFF7D776D),
-    outlineVariant = Color(0xFF2A2A2F),
-    error = Color(0xFFFF8A80),
-    onError = Color(0xFF450004),
-    errorContainer = Color(0xFF8C1D18),
-    onErrorContainer = Color(0xFFFFDAD6),
+    primary = Color(0xFF4D8DFF),
+    onPrimary = Color(0xFF020A1F),
+    primaryContainer = Color(0xFF0F2A66),
+    onPrimaryContainer = Color(0xFFD3E2FF),
+    inversePrimary = Color(0xFF1F57D6),
+    secondary = Color(0xFF22D3EE),
+    onSecondary = Color(0xFF00222A),
+    secondaryContainer = Color(0xFF0A3440),
+    onSecondaryContainer = Color(0xFFBDF4FF),
+    tertiary = Color(0xFFA78BFA),
+    onTertiary = Color(0xFF1D0B4A),
+    tertiaryContainer = Color(0xFF34267A),
+    onTertiaryContainer = Color(0xFFE6DEFF),
+    background = Color(0xFF05070D),
+    onBackground = Color(0xFFE8EEFC),
+    surface = Color(0xFF05070D),
+    onSurface = Color(0xFFE8EEFC),
+    surfaceVariant = Color(0xFF151D30),
+    onSurfaceVariant = Color(0xFFA9B6D3),
+    surfaceTint = Color(0xFF4D8DFF),
+    inverseSurface = Color(0xFFE8EEFC),
+    inverseOnSurface = Color(0xFF0B1020),
+    surfaceContainerLowest = Color(0xFF03050A),
+    surfaceContainerLow = Color(0xFF0A0F1B),
+    surfaceContainer = Color(0xFF0E1525),
+    surfaceContainerHigh = Color(0xFF141D32),
+    surfaceContainerHighest = Color(0xFF1C2742),
+    outline = Color(0xFF6F7FA5),
+    outlineVariant = Color(0xFF22304F),
+    error = Color(0xFFFF6B81),
+    onError = Color(0xFF4A0010),
+    errorContainer = Color(0xFF7A1226),
+    onErrorContainer = Color(0xFFFFD9DF),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF8A5200),
+    primary = Color(0xFF1F57D6),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFDDA8),
-    onPrimaryContainer = Color(0xFF2C1700),
-    inversePrimary = Color(0xFFFFA51F),
-    secondary = Color(0xFF775A0B),
+    primaryContainer = Color(0xFFD3E2FF),
+    onPrimaryContainer = Color(0xFF001A4D),
+    inversePrimary = Color(0xFF4D8DFF),
+    secondary = Color(0xFF00677A),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFE6AE),
-    onSecondaryContainer = Color(0xFF251A00),
-    tertiary = Color(0xFFA33D22),
+    secondaryContainer = Color(0xFFBDF4FF),
+    onSecondaryContainer = Color(0xFF001F26),
+    tertiary = Color(0xFF5B3FC4),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDBD1),
-    onTertiaryContainer = Color(0xFF3C0800),
-    background = Color(0xFFFCFAF6),
-    onBackground = Color(0xFF1C1B19),
-    surface = Color(0xFFFCFAF6),
-    onSurface = Color(0xFF1C1B19),
-    surfaceVariant = Color(0xFFECE7DE),
-    onSurfaceVariant = Color(0xFF4F4A42),
-    surfaceTint = Color(0xFF8A5200),
-    inverseSurface = Color(0xFF31302D),
-    inverseOnSurface = Color(0xFFF5F2EC),
+    tertiaryContainer = Color(0xFFE6DEFF),
+    onTertiaryContainer = Color(0xFF1A0A52),
+    background = Color(0xFFF6F8FE),
+    onBackground = Color(0xFF0B1020),
+    surface = Color(0xFFF6F8FE),
+    onSurface = Color(0xFF0B1020),
+    surfaceVariant = Color(0xFFE3E8F5),
+    onSurfaceVariant = Color(0xFF414B63),
+    surfaceTint = Color(0xFF1F57D6),
+    inverseSurface = Color(0xFF1B2236),
+    inverseOnSurface = Color(0xFFE8EEFC),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF6F3EE),
-    surfaceContainer = Color(0xFFF1EDE6),
-    surfaceContainerHigh = Color(0xFFEBE6DE),
-    surfaceContainerHighest = Color(0xFFE4DFD6),
-    outline = Color(0xFF7D776D),
-    outlineVariant = Color(0xFFD5CEC2),
-    error = Color(0xFFBA1A1A),
+    surfaceContainerLow = Color(0xFFEFF3FC),
+    surfaceContainer = Color(0xFFE8EDF9),
+    surfaceContainerHigh = Color(0xFFE1E7F5),
+    surfaceContainerHighest = Color(0xFFD9E0F1),
+    outline = Color(0xFF6F7FA5),
+    outlineVariant = Color(0xFFC3CCE2),
+    error = Color(0xFFBA1A2E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
+    errorContainer = Color(0xFFFFD9DF),
+    onErrorContainer = Color(0xFF410010),
 )
 
-/** Naranja a dorado: acciones principales y mensajes propios. Encima va siempre [OnGold]. */
-val GoldGradient = Brush.linearGradient(listOf(Color(0xFFFF8A00), Color(0xFFFFB22E), Color(0xFFFFD875)))
-val OnGold = Color(0xFF1A0E00)
+/** Zafiro a cian neón: acciones principales y mensajes propios. Encima va siempre [OnSapphire]. */
+val SapphireGradient = Brush.linearGradient(listOf(Color(0xFF3F7DFF), Color(0xFF4D8DFF), Color(0xFF22D3EE)))
+val OnSapphire = Color(0xFF020A1F)
+
+/** Nombres anteriores, conservados para que el resto de pantallas compile. */
+val GoldGradient = SapphireGradient
+val OnGold = OnSapphire
 
 @OptIn(ExperimentalTextApi::class)
 private fun variableFamily(resource: Int, vararg extra: FontVariation.Setting) = FontFamily(
-    listOf(400, 500, 600, 700).map { weight ->
+    listOf(400, 500, 600, 700, 800).map { weight ->
         Font(resource, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight), *extra))
     },
 )
 
-/** Fraunces para títulos y Manrope para el texto (ambas OFL, ver docs/licenses). */
-@OptIn(ExperimentalTextApi::class)
-val DisplayFont = variableFamily(R.font.fraunces, FontVariation.Setting("opsz", 24f))
-
-/** Fraunces afinada para leer respuestas largas. */
-@OptIn(ExperimentalTextApi::class)
-val ReadingFont = variableFamily(R.font.fraunces, FontVariation.Setting("opsz", 14f))
+/** Manrope, sans geométrica (OFL, ver docs/licenses), para todo: títulos, lectura e interfaz. */
 val TextFont = variableFamily(R.font.manrope)
+val DisplayFont = TextFont
+val ReadingFont = TextFont
 
-// Sin ligaduras ("fi" dejaba la i de Z4firo sin punto) y con cifras alineadas en los títulos.
+// Sin ligaduras ("fi" dejaba la i de Z4firo sin punto), cifras alineadas y tracking algo negativo en títulos.
 private val ZafiroTypography = Typography().run {
-    fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontFeatureSettings = "liga 0, lnum")
+    fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "liga 0, lnum")
     fun TextStyle.text() = copy(fontFamily = TextFont, fontFeatureSettings = "liga 0")
     fun TextStyle.strong() = text().copy(fontWeight = FontWeight.SemiBold)
     Typography(
-        displayLarge = displayLarge.display(),
-        displayMedium = displayMedium.display(),
-        displaySmall = displaySmall.display(),
-        headlineLarge = headlineLarge.display().copy(letterSpacing = (-0.5).sp),
-        headlineMedium = headlineMedium.display().copy(letterSpacing = (-0.4).sp),
-        headlineSmall = headlineSmall.display(),
-        titleLarge = titleLarge.display().copy(letterSpacing = (-0.2).sp),
+        displayLarge = displayLarge.display().copy(letterSpacing = (-0.8).sp),
+        displayMedium = displayMedium.display().copy(letterSpacing = (-0.6).sp),
+        displaySmall = displaySmall.display().copy(letterSpacing = (-0.5).sp),
+        headlineLarge = headlineLarge.display().copy(letterSpacing = (-0.4).sp),
+        headlineMedium = headlineMedium.display().copy(letterSpacing = (-0.3).sp),
+        headlineSmall = headlineSmall.display().copy(letterSpacing = (-0.2).sp),
+        titleLarge = titleLarge.display().copy(letterSpacing = (-0.1).sp),
         titleMedium = titleMedium.strong(),
         titleSmall = titleSmall.strong(),
         bodyLarge = bodyLarge.text().copy(letterSpacing = 0.1.sp),
@@ -139,11 +139,11 @@ private val ZafiroTypography = Typography().run {
         bodySmall = bodySmall.text(),
         labelLarge = labelLarge.strong(),
         labelMedium = labelMedium.strong(),
-        labelSmall = labelSmall.text(),
+        labelSmall = labelSmall.text().copy(fontWeight = FontWeight.Medium),
     )
 }
 
-/** Esquinas amplias y coherentes en toda la app. */
+/** Esquinas contenidas (14 a 20 dp) y coherentes en toda la app. */
 private val ZafiroShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(Radius.chip),
@@ -152,7 +152,7 @@ private val ZafiroShapes = Shapes(
     extraLarge = RoundedCornerShape(Radius.sheet),
 )
 
-/** Separaciones en múltiplos de 4. */
+/** Separaciones sobre una rejilla de 8 dp (4 y 12 como medios pasos). */
 object Spacing {
     val xs = 4.dp
     val sm = 8.dp

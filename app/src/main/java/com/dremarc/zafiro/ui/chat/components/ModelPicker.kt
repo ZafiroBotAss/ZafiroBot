@@ -97,7 +97,7 @@ fun ModelChip(
             Icon(Icons.Filled.ArrowDropDown, contentDescription = tr("Elegir modelo"), modifier = Modifier.size(18.dp))
         },
         leadingIcon = { EngineLogo(activeEngine(settings, history, attachments), size = 22.dp) },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         // Tope de ancho: un nombre largo no deja sin sitio a los botones de la derecha.
         modifier = Modifier.widthIn(max = 200.dp),
     )

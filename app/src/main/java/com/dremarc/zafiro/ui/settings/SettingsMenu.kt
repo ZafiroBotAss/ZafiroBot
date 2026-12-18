@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,17 +37,17 @@ import com.dremarc.zafiro.ui.theme.Spacing
 internal enum class SettingsPage(
     val title: String,
     val summary: String,
-    val icon: ImageVector,
+    val icon: @Composable () -> ImageVector,
     /** Las páginas con campos muestran el botón Guardar. */
     val editable: Boolean,
 ) {
-    CLAUDE("Claude", "Clave opcional, modelo y personalidad", Icons.Filled.SmartToy, true),
-    FREE_AI("Integración API's", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", Icons.Filled.AutoAwesome, true),
-    APPEARANCE("Apariencia y chat", "Tema y búsqueda web", Icons.Filled.Palette, true),
-    LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", Icons.Filled.Language, false),
-    BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", Icons.Filled.Backup, false),
-    STORAGE("Almacenamiento", "Espacio usado y caché", Icons.Filled.Storage, false),
-    ABOUT("Actualización y acerca de", "Versión, novedades y GitHub", Icons.Filled.Info, false),
+    CLAUDE("Claude", "Clave opcional, modelo y personalidad", { ZIcons.Claude }, true),
+    FREE_AI("Integración API's", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", { ZIcons.OpenRouter }, true),
+    APPEARANCE("Apariencia y chat", "Tema y búsqueda web", { ZIcons.Settings }, true),
+    LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", { Icons.Filled.Language }, false),
+    BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", { Icons.Filled.Backup }, false),
+    STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),
+    ABOUT("Actualización y acerca de", "Versión, novedades y GitHub", { Icons.Filled.Info }, false),
 }
 
 /** Menú agrupado: las entradas van de dos en dos, en el orden de [SettingsPage]. */
@@ -83,7 +84,7 @@ private fun MenuRow(page: SettingsPage, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        IconBadge(page.icon)
+        IconBadge(page.icon())
         Column(modifier = Modifier.weight(1f)) {
             Text(tr(page.title), style = MaterialTheme.typography.titleMedium)
             MutedText(tr(page.summary))

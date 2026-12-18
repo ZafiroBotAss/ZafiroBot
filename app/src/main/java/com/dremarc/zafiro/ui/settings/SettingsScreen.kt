@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.common.AcrylicTopBar
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -95,7 +96,7 @@ fun SettingsScreen(
         ) {
             when (page) {
                 null -> SettingsMenu(onOpen = { page = it })
-                SettingsPage.CLAUDE -> SectionCard(title = "Anthropic", icon = Icons.Filled.SmartToy) {
+                SettingsPage.CLAUDE -> SectionCard(title = "Anthropic", icon = ZIcons.Auto) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         OutlinedTextField(
                             value = draft.apiKey,
