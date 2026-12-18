@@ -19,6 +19,17 @@ Asistente personal para Android (Kotlin, Jetpack Compose, Material 3). Usa **Cla
 - Imágenes con `/imagine <descripción>`, mediante **Pollinations** (servicio independiente de Anthropic).
 - Copia de seguridad en JSON (sin claves), idiomas descargables (inglés, portugués, francés) y actualizador interno.
 
+## T-Code en la Terminal
+
+En **Terminal → Herramientas de IA** aparece la tarjeta **T-Code** (editor de código para terminal) con estos botones:
+
+- **Instalar** (o **Actualizar**, si ya está): copia el binario de la app al Ubuntu, en `/usr/local/bin/tcode`, y verifica su SHA-256 antes de dejarlo.
+- **Abrir** (solo cuando está instalado): escribe `tcode` y Enter en la sesión de terminal activa. Si hay otro programa en primer plano, el texto le llega a él.
+
+El binario es un build estático arm64 de T-CODE (rama `termux` de tcode-rs, commit `59863db`), incluido en `app/src/main/assets/linux/arm64/tcode` (4,6 MB). SHA-256: `060c983401863251aa5e182ae5406726990ff9af3cb04ea80f4626c52f196118`.
+
+**Estado:** sin compilar (la PC de desarrollo no tiene Android SDK) y sin probar como APK en un teléfono. El binario suelto se ejecutó a mano con adb dentro del Ubuntu de la app y funcionó.
+
 ## Instalar
 
 1. Descarga `Z4firo.apk` y permite instalar apps de esa fuente. Requiere Android 8 o superior y procesador `arm64-v8a`.
