@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.terminal
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -187,7 +188,7 @@ private fun InstallContent(state: SetupState, onInstall: () -> Unit) {
                     }
 
                     is SetupState.Working -> {
-                        InstallHeroIcon(Icons.Filled.Terminal)
+                        InstallHeroIcon(ZIcons.Terminal)
                         Text(state.step, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                         val progress = state.progress
                         if (progress != null) {

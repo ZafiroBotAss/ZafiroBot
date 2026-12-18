@@ -94,7 +94,7 @@ fun UserMessage(
                 color = OnGold,
                 modifier = Modifier
                     .goldGlow(Glow.soft * 0.6f, 0.7f)
-                    .clip(RoundedCornerShape(24.dp, 24.dp, 6.dp, 24.dp))
+                    .clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
                     .background(GoldGradient)
                     .widthIn(max = 320.dp)
                     .padding(horizontal = 18.dp, vertical = 12.dp),

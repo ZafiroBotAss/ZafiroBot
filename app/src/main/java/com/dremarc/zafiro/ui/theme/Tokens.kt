@@ -15,10 +15,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 object Radius {
-    val chip = 12.dp
+    val chip = 14.dp
     val control = 16.dp
-    val card = 24.dp
-    val sheet = 32.dp
+    val card = 18.dp
+    val sheet = 20.dp
 }
 
 object Elevation {
@@ -28,9 +28,13 @@ object Elevation {
 }
 
 object Glow {
-    val gold = Color(0xFFFFA51F)
-    const val soft = 0.14f
-    const val strong = 0.32f
+    /** Azul zafiro neón (nombre histórico, ya no es dorado). */
+    val gold = Color(0xFF4D8DFF)
+    val neon = gold
+    val cyan = Color(0xFF22D3EE)
+    val violet = Color(0xFFA78BFA)
+    const val soft = 0.16f
+    const val strong = 0.40f
 }
 
 object Motion {

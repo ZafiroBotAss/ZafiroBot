@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -26,7 +27,7 @@ import dev.chrisbanes.haze.hazeChild
 fun Modifier.acrylic(state: HazeState, shape: Shape): Modifier {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.5f
-    val base = if (dark) Color(0xFF16161A) else Color(0xFFFFFDF9)
+    val base = if (dark) Color(0xFF0B1224) else Color(0xFFF6F8FE)
     val style = HazeStyle(
         backgroundColor = colors.background,
         tint = HazeTint(base.copy(alpha = if (dark) 0.64f else 0.72f)),
@@ -37,11 +38,14 @@ fun Modifier.acrylic(state: HazeState, shape: Shape): Modifier {
     return clip(shape).hazeChild(state, style = style)
 }
 
-/** Borde fino con brillo arriba: separa el acrílico del negro. */
+/** Contorno neón fino: separa el acrílico del fondo. */
 @Composable
 fun acrylicBorder(): BorderStroke {
-    val line = MaterialTheme.colorScheme.onSurface
-    return BorderStroke(1.dp, Brush.verticalGradient(listOf(line.copy(alpha = 0.20f), line.copy(alpha = 0.06f))))
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    return remember(primary, secondary) {
+        BorderStroke(1.dp, Brush.linearGradient(listOf(primary.copy(alpha = 0.5f), secondary.copy(alpha = 0.16f))))
+    }
 }
 
 /** Caja de acrílico para barras y paneles flotantes. */

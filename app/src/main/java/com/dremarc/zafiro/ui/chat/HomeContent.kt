@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.sp
+import com.dremarc.zafiro.ui.common.SapphireHueShift
 import com.dremarc.zafiro.ui.common.glassStroke
 import com.dremarc.zafiro.ui.common.pressScale
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
@@ -99,6 +100,7 @@ fun HomeContent(
                     painterResource(R.drawable.photo_hero),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    colorFilter = SapphireHueShift,
                     modifier = Modifier.fillMaxSize(),
                 )
                 // Funde la foto con el fondo para que no se vea un rectángulo.
@@ -137,9 +139,9 @@ fun HomeContent(
             suggestions.forEach { suggestion ->
                 val source = remember { MutableInteractionSource() }
                 Box(
-                    Modifier.pressScale(source).heightIn(min = 48.dp).clip(CircleShape)
+                    Modifier.pressScale(source).heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .border(glassStroke(), CircleShape)
+                        .border(glassStroke(), MaterialTheme.shapes.medium)
                         .clickable(interactionSource = source, indication = null, role = Role.Button) { onSuggestion(suggestion) }
                         .padding(horizontal = Spacing.xl, vertical = Spacing.md),
                     contentAlignment = Alignment.CenterStart,
@@ -164,6 +166,7 @@ private fun PhotoCard(card: HomeCard) {
                 painterResource(card.photo),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                colorFilter = SapphireHueShift,
                 modifier = Modifier.fillMaxSize(),
             )
             // Velo oscuro: el texto blanco se lee sobre cualquier foto, también en tema claro.
@@ -177,7 +180,7 @@ private fun PhotoCard(card: HomeCard) {
                 Text(
                     card.detail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFE8E2D8),
+                    color = Color(0xFFD5DDF2),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

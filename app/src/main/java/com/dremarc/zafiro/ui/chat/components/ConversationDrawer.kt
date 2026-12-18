@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.Conversation
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.GoldGradient
 import com.dremarc.zafiro.ui.theme.OnGold
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -136,7 +138,7 @@ fun ConversationDrawer(
 
     ModalDrawerSheet(
         modifier = Modifier.width(320.dp),
-        drawerShape = RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp),
+        drawerShape = RoundedCornerShape(topEnd = Radius.sheet, bottomEnd = Radius.sheet),
         drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         if (selecting) {
@@ -171,18 +173,18 @@ fun ConversationDrawer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Filled.Diamond, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                // La marca va en Manrope: la 4 de Fraunces se confunde a este tamaño.
+                Icon(ZIcons.Gem, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                // La marca va en Manrope: marca nítida a este tamaño.
                 Text("Z4firo", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = TextFont, fontWeight = FontWeight.Bold))
             }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(CircleShape).background(GoldGradient)
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(MaterialTheme.shapes.medium).background(GoldGradient)
                     .clickable(onClick = onNewChat)
                     .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = OnGold, modifier = Modifier.size(18.dp))
+                Icon(ZIcons.NewChat, contentDescription = null, tint = OnGold, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(tr("Nuevo chat"), style = MaterialTheme.typography.labelLarge, color = OnGold)
             }
@@ -202,7 +204,7 @@ fun ConversationDrawer(
                     }
                 },
                 singleLine = true,
-                shape = CircleShape,
+                shape = MaterialTheme.shapes.medium,
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,

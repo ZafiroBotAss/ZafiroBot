@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.terminal
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +41,7 @@ internal fun AiToolsDialog(store: TerminalSessionStore, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { IconBadge(Icons.Filled.Terminal) },
+        icon = { IconBadge(ZIcons.Terminal) },
         title = { Text(tr("Herramientas de IA")) },
         shape = MaterialTheme.shapes.extraLarge,
         text = {

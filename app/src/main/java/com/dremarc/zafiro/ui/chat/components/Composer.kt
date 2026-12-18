@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -123,7 +123,7 @@ fun Composer(
     val tools = listOf(
         Tool(tr("Búsqueda web"), Icons.Filled.Language, webSearchEnabled, onToggleWebSearch),
         Tool(tr("Mi Google"), Icons.Filled.Email, googleEnabled, onToggleGoogle),
-        Tool(tr("Extensiones"), Icons.Filled.Extension, extensionsEnabled, onToggleExtensions),
+        Tool(tr("Extensiones"), ZIcons.Apps, extensionsEnabled, onToggleExtensions),
     )
     val shape = MaterialTheme.shapes.extraLarge
 
@@ -193,15 +193,15 @@ fun Composer(
                 Box(Modifier.weight(1f)) { modelSelector() }
                 IconButton(onClick = onMicClick) {
                     Icon(
-                        imageVector = if (isListening) Icons.Filled.MicOff else Icons.Filled.Mic,
+                        imageVector = if (isListening) Icons.Filled.MicOff else ZIcons.Mic,
                         contentDescription = if (isListening) tr("Detener dictado") else tr("Dictar por voz"),
                         tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (isStreaming) {
-                    GoldButton(Icons.Filled.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)
+                    GoldButton(ZIcons.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)
                 } else {
-                    GoldButton(Icons.Filled.ArrowUpward, tr("Enviar"), enabled = canSend, onClick = onSend)
+                    GoldButton(ZIcons.Send, tr("Enviar"), enabled = canSend, onClick = onSend)
                 }
             }
         }
@@ -221,7 +221,7 @@ fun Composer(
 }
 
 /**
- * Botón redondo con degradado y halo dorados. Al activarse crece con un muelle; el icono cambia
+ * Botón con degradado y halo neón zafiro. Al activarse crece con un muelle; el icono cambia
  * con un fundido. Apagado queda en gris. Área táctil de 48 dp.
  */
 @Composable
@@ -252,7 +252,7 @@ private fun GoldButton(icon: ImageVector, label: String, enabled: Boolean, onCli
                     )
                 }
             }
-            .clip(CircleShape)
+            .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .drawBehind { drawRect(GoldGradient, alpha = ready) }
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),

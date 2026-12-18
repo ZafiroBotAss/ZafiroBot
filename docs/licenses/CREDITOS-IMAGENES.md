@@ -18,7 +18,6 @@ Las licencias de Wikimedia se comprobaron en la API de Commons; las de Flickr y 
 
 ## Fuentes (`res/font/`), SIL OFL 1.1
 
-- [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces): `OFL-Fraunces.txt`.
 - [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope): `OFL-Manrope.txt`.
 
 ## Desenfoque
