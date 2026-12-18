@@ -89,8 +89,8 @@ class UsageTest {
     @Test
     fun pinnedEngineNeverFallsBackSilentlyButGoogleStaysWithClaude() {
         val keys = mapOf(
-            FreeProvider.GROQ to FreeProviderSettings(apiKey = "g"),
-            FreeProvider.GROK to FreeProviderSettings(apiKey = "x"),
+            FreeProvider.GROQ to FreeProviderSettings(apiKeys = listOf("g")),
+            FreeProvider.GROK to FreeProviderSettings(apiKeys = listOf("x")),
         )
         val pinned = AppSettings(freeAi = keys, engine = "GROK")
         assertEquals(ChatRoute.Free(listOf(FreeProvider.GROK), strict = true), ChatRouter.route(pinned, emptyList(), emptyList()))

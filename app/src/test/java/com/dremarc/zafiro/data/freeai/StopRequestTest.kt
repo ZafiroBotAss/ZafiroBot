@@ -28,7 +28,7 @@ class StopRequestTest {
                     chain.proceed(local)
                 }
                 .build()
-            val settings = AppSettings(freeAi = mapOf(FreeProvider.GROQ to FreeProviderSettings(apiKey = "k")))
+            val settings = AppSettings(freeAi = mapOf(FreeProvider.GROQ to FreeProviderSettings(apiKeys = listOf("k"))))
             runBlocking {
                 val job = launch(Dispatchers.IO) {
                     OpenAiCompatibleClient(client).stream(FreeProvider.GROQ, settings, emptyList(), "hola", emptyList())

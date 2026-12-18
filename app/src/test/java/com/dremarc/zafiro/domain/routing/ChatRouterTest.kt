@@ -20,7 +20,7 @@ class ChatRouterTest {
         freeAiEnabled = freeOn,
         googleEnabled = google,
         webSearchEnabled = web,
-        freeAi = keys.mapValues { FreeProviderSettings(apiKey = it.value) },
+        freeAi = keys.mapValues { FreeProviderSettings(apiKeys = listOf(it.value)) },
     )
 
     private fun message(role: Role, text: String) = ChatMessage(
@@ -106,7 +106,7 @@ class ChatRouterTest {
 
     @Test
     fun chatWithMcpDataStaysOnClaude() {
-        val settings = AppSettings(freeAiEnabled = true, freeAi = mapOf(FreeProvider.GROQ to FreeProviderSettings(apiKey = "k")))
+        val settings = AppSettings(freeAiEnabled = true, freeAi = mapOf(FreeProvider.GROQ to FreeProviderSettings(apiKeys = listOf("k"))))
         val history = listOf(
             ChatMessage(1, "c", Role.ASSISTANT, ResponseMarks.EXTENSIONS_HEADER + "dato", 0),
         )
@@ -118,7 +118,7 @@ class ChatRouterTest {
         val settings = AppSettings(
             freeAiEnabled = true,
             engine = FreeProvider.GEMINI.name,
-            freeAi = mapOf(FreeProvider.GROK to FreeProviderSettings(apiKey = "k")),
+            freeAi = mapOf(FreeProvider.GROK to FreeProviderSettings(apiKeys = listOf("k"))),
         )
         assertEquals(ChatRoute.Claude, ChatRouter.route(settings, emptyList(), emptyList()))
     }

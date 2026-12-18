@@ -16,10 +16,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
 import com.dremarc.zafiro.domain.model.TokenUsage
 
@@ -37,9 +39,11 @@ interface FreeProviderStream {
 /**
  * Cliente único (OkHttp + SSE) para los proveedores compatibles con OpenAI.
  * Falla con ChatException; el enrutador decide si pasa al siguiente. Nunca registra la clave.
+ * Con varias claves por proveedor, pasa a la siguiente si la actual da 401, 402, 403 o 429.
  */
 class OpenAiCompatibleClient(
     private val client: OkHttpClient,
+    private val rotation: KeyRotation = KeyRotation(),
 ) : FreeProviderStream {
 
     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
@@ -51,12 +55,13 @@ class OpenAiCompatibleClient(
         attachments: List<Attachment>,
     ): Flow<StreamEvent> = flow {
         val providerSettings = settings.freeSettingsFor(provider)
-        if (providerSettings.apiKey.isBlank()) throw ChatException(AppError.MissingApiKey)
+        val keys = rotation.order(provider, providerSettings.activeKeys)
+        if (keys.isEmpty()) throw ChatException(AppError.MissingApiKey)
 
-        fun call(includeUsage: Boolean) = client.newCall(
+        fun call(key: String, includeUsage: Boolean) = client.newCall(
             Request.Builder()
                 .url(provider.baseUrl + "/chat/completions")
-                .header("Authorization", "Bearer ${providerSettings.apiKey.trim()}")
+                .header("Authorization", "Bearer $key")
                 .header("accept", "text/event-stream")
                 .post(
                     OpenAiRequestBuilder.build(
@@ -72,26 +77,39 @@ class OpenAiCompatibleClient(
                 .build(),
         )
 
-        var active = call(includeUsage = true)
+        var active: Call = call(keys.first(), includeUsage = true)
         // Si el colector se cancela (botón Parar), se aborta la llamada HTTP.
         val cancelHandle = currentCoroutineContext()[Job]
             ?.invokeOnCompletion(onCancelling = true) { active.cancel() }
         try {
-            val response = try {
-                val first = active.execute()
-                // Algún proveedor puede rechazar stream_options: se repite sin pedir el consumo.
-                if (first.code != 400) {
-                    first
-                } else {
-                    first.close()
-                    active = call(includeUsage = false)
-                    currentCoroutineContext().ensureActive()
-                    active.execute()
+            var chosen: Response? = null
+            var chosenKey = keys.first()
+            try {
+                for ((index, key) in keys.withIndex()) {
+                    active = call(key, includeUsage = true)
+                    var current = active.execute()
+                    // Algún proveedor puede rechazar stream_options: se repite sin pedir el consumo.
+                    if (current.code == 400) {
+                        current.close()
+                        active = call(key, includeUsage = false)
+                        currentCoroutineContext().ensureActive()
+                        current = active.execute()
+                    }
+                    if (KeyRotation.shouldRotate(current.code) && index < keys.lastIndex) {
+                        current.close()
+                        currentCoroutineContext().ensureActive()
+                        continue
+                    }
+                    chosen = current
+                    chosenKey = key
+                    break
                 }
             } catch (e: IOException) {
                 currentCoroutineContext().ensureActive()
                 throw ChatException(AppError.Network)
             }
+            val response = chosen ?: throw ChatException(AppError.Unknown("respuesta vacía"))
+            if (response.isSuccessful) rotation.markGood(provider, chosenKey)
             response.use { resp ->
                 if (!resp.isSuccessful) throw ChatException(httpError(resp.code))
                 val source = resp.body?.source()

@@ -71,7 +71,7 @@ class RoutingAssistantRepositoryTest {
         apiKey = apiKey,
         freeAiEnabled = true,
         googleEnabled = google,
-        freeAi = keys.mapValues { FreeProviderSettings(apiKey = it.value) },
+        freeAi = keys.mapValues { FreeProviderSettings(apiKeys = listOf(it.value)) },
     )
 
     private fun replyOf(

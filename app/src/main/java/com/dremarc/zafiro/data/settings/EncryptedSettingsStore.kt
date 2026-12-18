@@ -38,7 +38,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
             .putBoolean(KEY_EXTENSIONS, settings.extensionsEnabled)
         for (provider in FreeProvider.values()) {
             val free = settings.freeAi[provider] ?: FreeProviderSettings()
-            editor.putString(freeKeyName(provider), free.apiKey.trim())
+            editor.putString(freeKeyName(provider), FreeKeysCodec.encode(free.apiKeys))
                 .putString(freeModelName(provider), free.model.trim())
         }
         editor.apply()
@@ -56,7 +56,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         freeAiEnabled = prefs.getBoolean(KEY_FREE_AI, false),
         freeAi = FreeProvider.values().associateWith { provider ->
             FreeProviderSettings(
-                apiKey = prefs.getString(freeKeyName(provider), null).orEmpty(),
+                apiKeys = FreeKeysCodec.decode(prefs.getString(freeKeyName(provider), null)),
                 model = prefs.getString(freeModelName(provider), null).orEmpty(),
             )
         },

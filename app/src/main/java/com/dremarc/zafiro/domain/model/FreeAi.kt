@@ -15,13 +15,19 @@ enum class FreeProvider(
     GROK("Grok", "https://console.x.ai/team/default/api-keys", "grok-4.3", paid = true),
 }
 
-/** Clave y modelo de un proveedor gratis. La clave nunca aparece en toString. */
+/** Claves y modelo de un proveedor gratis. Las claves nunca aparecen en toString. */
 data class FreeProviderSettings(
-    val apiKey: String = "",
+    val apiKeys: List<String> = emptyList(),
     val model: String = "",
 ) {
+    /** Primera clave no vacía; para comprobar si hay clave y para la Terminal. */
+    val apiKey: String get() = apiKeys.firstOrNull { it.isNotBlank() }.orEmpty()
+
+    /** Claves recortadas, sin vacías ni repetidas, en orden. */
+    val activeKeys: List<String> get() = apiKeys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
     override fun toString(): String =
-        "FreeProviderSettings(apiKey=${if (apiKey.isBlank()) "vacía" else "***"}, model=$model)"
+        "FreeProviderSettings(apiKeys=${activeKeys.size}, model=$model)"
 }
 
 /** Ajustes del proveedor con el modelo por defecto si el usuario lo dejó vacío. */

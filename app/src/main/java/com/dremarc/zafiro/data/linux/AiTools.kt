@@ -12,14 +12,14 @@ enum class AiTool(val label: String, val command: String, val npmPackage: String
 }
 
 /**
- * Claves de Ajustes como variables de entorno para la Terminal, solo si el usuario lo activó.
+ * Primera clave de cada proveedor de Ajustes como variable de entorno para la Terminal, solo si el usuario lo activó.
  * La de Anthropic nunca se pasa: cambiaría Claude Code a cobro por API.
  */
 fun terminalKeys(settings: AppSettings): Map<String, String> {
     if (!settings.terminalKeys) return emptyMap()
     return FreeProvider.values().mapNotNull { provider ->
-        val key = settings.freeAi[provider]?.apiKey?.trim().orEmpty()
-        if (key.isEmpty()) null else provider.envName to key
+        val key = settings.freeAi[provider]?.activeKeys?.firstOrNull()
+        if (key == null) null else provider.envName to key
     }.toMap()
 }
 

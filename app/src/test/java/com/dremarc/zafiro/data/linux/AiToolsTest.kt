@@ -11,9 +11,9 @@ import java.io.File
 
 class AiToolsTest {
     private val keys = mapOf(
-        FreeProvider.GROQ to FreeProviderSettings(apiKey = " g1 "),
-        FreeProvider.GROK to FreeProviderSettings(apiKey = "x1"),
-        FreeProvider.GEMINI to FreeProviderSettings(apiKey = ""),
+        FreeProvider.GROQ to FreeProviderSettings(apiKeys = listOf(" g1 ")),
+        FreeProvider.GROK to FreeProviderSettings(apiKeys = listOf("x1")),
+        FreeProvider.GEMINI to FreeProviderSettings(apiKeys = listOf("")),
     )
 
     @Test
@@ -21,6 +21,16 @@ class AiToolsTest {
         assertTrue(terminalKeys(AppSettings(apiKey = "sk-ant", freeAi = keys)).isEmpty())
         val env = terminalKeys(AppSettings(apiKey = "sk-ant", freeAi = keys, terminalKeys = true))
         assertEquals(mapOf("GROQ_API_KEY" to "g1", "XAI_API_KEY" to "x1"), env)
+    }
+
+    @Test
+    fun onlyFirstActiveKeyIsPassed() {
+        val multi = mapOf(
+            FreeProvider.GROQ to FreeProviderSettings(apiKeys = listOf("", " g1 ", "g2")),
+            FreeProvider.GEMINI to FreeProviderSettings(apiKeys = listOf(" ", "")),
+        )
+        val env = terminalKeys(AppSettings(freeAi = multi, terminalKeys = true))
+        assertEquals(mapOf("GROQ_API_KEY" to "g1"), env)
     }
 
     @Test
