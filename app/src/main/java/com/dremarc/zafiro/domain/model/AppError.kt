@@ -12,6 +12,8 @@ sealed class AppError(private val template: String, private vararg val args: Any
     data object InvalidApiKey : AppError("API key no válida. Revísala en Ajustes.")
     data object RateLimited : AppError("Límite de peticiones alcanzado. Espera un momento e inténtalo de nuevo.")
     data object Network : AppError("Sin conexión o la petición ha caducado.")
+    /** La IA elegida no se puede usar; [message] ya viene traducido y dice qué hacer. */
+    class Unavailable(message: String) : AppError("{0}", message)
     class Server(detail: String) : AppError("Error del servidor: {0}", detail)
     class Unknown(detail: String) : AppError("Error inesperado: {0}", detail)
 }

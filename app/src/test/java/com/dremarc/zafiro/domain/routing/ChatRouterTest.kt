@@ -7,6 +7,7 @@ import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.FreeProviderSettings
 import com.dremarc.zafiro.domain.model.Role
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChatRouterTest {
@@ -120,7 +121,28 @@ class ChatRouterTest {
             engine = FreeProvider.GEMINI.name,
             freeAi = mapOf(FreeProvider.GROK to FreeProviderSettings(apiKeys = listOf("k"))),
         )
-        assertEquals(ChatRoute.Claude, ChatRouter.route(settings, emptyList(), emptyList()))
+        val route = ChatRouter.route(settings, emptyList(), emptyList())
+        assertTrue(route is ChatRoute.Unavailable)
+        assertEquals("Gemini", (route as ChatRoute.Unavailable).label)
+    }
+
+    @Test
+    fun openCodeChoiceRoutesToOpenCodeEvenWithoutFreeAi() {
+        val chosen = settings(freeOn = false).copy(engine = AppSettings.ENGINE_OPENCODE)
+        assertEquals(ChatRoute.OpenCode, ChatRouter.route(chosen, emptyList(), emptyList()))
+    }
+
+    @Test
+    fun openCodeChoiceStillGoesToClaudeForPrivateOrImageChats() {
+        val chosen = settings(google = true).copy(engine = AppSettings.ENGINE_OPENCODE)
+        assertEquals(ChatRoute.Claude, ChatRouter.route(chosen, emptyList(), emptyList()))
+        assertEquals(ChatRoute.Claude, ChatRouter.route(chosen.copy(googleEnabled = false), emptyList(), listOf(image)))
+    }
+
+    @Test
+    fun claudeChoiceStaysOnClaude() {
+        val chosen = settings().copy(engine = AppSettings.ENGINE_CLAUDE)
+        assertEquals(ChatRoute.Claude, ChatRouter.route(chosen, emptyList(), emptyList()))
     }
 
     @Test
