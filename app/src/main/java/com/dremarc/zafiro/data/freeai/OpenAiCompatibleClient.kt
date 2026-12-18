@@ -190,7 +190,7 @@ class OpenAiCompatibleClient(
     }
 }
 
-/** Gemini razona por defecto y eso retrasa el primer texto; `low` es válido en la familia 3.x y 4. */
+/** Gemini razona por defecto y eso retrasa el primer texto. La documentación oficial no confirma `low` para cada modelo: si responde 400, se repite sin reasoning_effort ni stream_options. */
 private val FreeProvider.reasoningEffort: String?
     get() = if (this == FreeProvider.GEMINI) "low" else null
 
