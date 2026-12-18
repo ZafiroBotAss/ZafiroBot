@@ -89,6 +89,7 @@ fun ChatScreen(
     onOpenWhatsApp: () -> Unit,
     onOpenUsage: () -> Unit,
     onOpenExtensions: () -> Unit = {},
+    onOpenVoice: (() -> Unit)? = null,
     hasExtensions: Boolean = false,
     isOpenCodeInstalled: () -> Boolean = { false },
     whatsApp: WhatsAppActions = WhatsAppActions(),
@@ -280,6 +281,7 @@ fun ChatScreen(
                         pickDocument.launch(arrayOf("application/pdf", "text/*", "application/json"))
                     },
                     onMicClick = { onMicClick() },
+                    onOpenVoice = onOpenVoice,
                     onImageClick = { viewModel.onImageButton() },
                     onSend = { viewModel.send() },
                     onStop = { viewModel.stopGeneration() },
@@ -303,6 +305,8 @@ fun ChatScreen(
                             HomeCard("WhatsApp", tr("Resume y responde"), R.drawable.photo_chat, onOpenWhatsApp),
                             HomeCard(tr("Uso"), tr("Tokens y límites"), R.drawable.photo_usage, onOpenUsage),
                             HomeCard(tr("Terminal"), tr("Linux y herramientas"), R.drawable.photo_terminal, onOpenTerminal),
+                        ) + listOfNotNull(
+                            onOpenVoice?.let { HomeCard(tr("Voz"), tr("Habla con Zafiro"), R.drawable.photo_chat, it) },
                         ),
                         onSuggestion = viewModel::onDraftChange,
                         insets = padding,

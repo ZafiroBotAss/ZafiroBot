@@ -1,0 +1,110 @@
+package com.dremarc.zafiro.voice
+
+import com.dremarc.zafiro.domain.model.AppSettings
+import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.freeSettingsFor
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+
+/** Instrucciones y lectura estricta de la acción JSON que devuelve la IA elegida. */
+object AiActionParser {
+    val SYSTEM_PROMPT: String = """
+        You are the command interpreter of Zafiro, a voice assistant on an Android phone.
+        Turn the user's request into exactly one JSON object and output nothing else: no markdown, no explanation.
+        Format: {"action": "<name>", "args": {...}}
+        Actions and args:
+        open_app {"app": string}
+        call {"contact": string}
+        send_message {"channel": "whatsapp" | "sms", "contact": string, "text": string}
+        set_alarm {"hour": 0-23, "minute": 0-59, "label": string}
+        set_timer {"seconds": integer, "label": string}
+        navigate {"destination": string}
+        web_search {"query": string}
+        play_music {"query": string, "app": string}
+        list_apps {}
+        read_notifications {}
+        reply {"text": string}  (a short spoken answer for questions or chat, in the user's language)
+        none {}  (the request is unclear)
+        Never invent contacts or phone numbers. Use the user's own words for names and message text.
+    """.trimIndent()
+
+    /** Ajustes para consultar la IA: sin herramientas, y con un proveedor gratis si hay clave. */
+    fun plannerSettings(settings: AppSettings): AppSettings {
+        val base = settings.copy(
+            systemPrompt = SYSTEM_PROMPT,
+            webSearchEnabled = false,
+            googleEnabled = false,
+            extensionsEnabled = false,
+        )
+        val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
+        if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
+        val free = listOf(FreeProvider.GROQ, FreeProvider.GEMINI)
+            .firstOrNull { settings.freeSettingsFor(it).apiKey.isNotBlank() }
+        return if (free != null) base.copy(engine = free.name, freeAiEnabled = true) else base
+    }
+
+    fun parse(raw: String): VoiceCommand? {
+        val json = extractObject(raw) ?: return null
+        val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
+        val action = root["action"].str()?.trim()?.lowercase() ?: return null
+        val args = (root["args"] as? JsonObject) ?: JsonObject(emptyMap())
+        fun text(key: String) = args[key].str()?.trim().orEmpty()
+        return when (action) {
+            "open_app" -> text("app").ifEmpty { null }?.let { VoiceCommand.OpenApp(it) }
+            "call" -> text("contact").ifEmpty { null }?.let { VoiceCommand.Call(it) }
+            "send_message" -> {
+                val contact = text("contact")
+                if (contact.isEmpty()) return null
+                val channel = if (text("channel").lowercase() == "sms") MessageChannel.SMS else MessageChannel.WHATSAPP
+                VoiceCommand.SendMessage(channel, contact, text("text"))
+            }
+            "set_alarm" -> {
+                val hour = args["hour"].int() ?: return null
+                val minute = args["minute"].int() ?: 0
+                if (hour !in 0..23 || minute !in 0..59) null else VoiceCommand.SetAlarm(hour, minute, text("label"))
+            }
+            "set_timer" -> args["seconds"].int()?.takeIf { it in 1..86_400 }?.let { VoiceCommand.SetTimer(it, text("label")) }
+            "navigate" -> text("destination").ifEmpty { null }?.let { VoiceCommand.Navigate(it) }
+            "web_search" -> text("query").ifEmpty { null }?.let { VoiceCommand.WebSearch(it) }
+            "play_music" -> VoiceCommand.PlayMusic(text("query"), text("app"))
+            "list_apps" -> VoiceCommand.ListApps
+            "read_notifications" -> VoiceCommand.ReadNotifications
+            "reply" -> text("text").ifEmpty { null }?.let { VoiceCommand.Reply(it) }
+            else -> null
+        }
+    }
+
+    /** Primer objeto `{...}` equilibrado; tolera vallas de código y texto alrededor. */
+    internal fun extractObject(raw: String): String? {
+        val start = raw.indexOf('{')
+        if (start < 0) return null
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (i in start until raw.length) {
+            val c = raw[i]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+                continue
+            }
+            when (c) {
+                '"' -> inString = true
+                '{' -> depth++
+                '}' -> if (--depth == 0) return raw.substring(start, i + 1)
+            }
+        }
+        return null
+    }
+
+    private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.contentOrNull
+    private fun JsonElement?.int(): Int? = (this as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.toDoubleOrNull()?.toInt() }
+}

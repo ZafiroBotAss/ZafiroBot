@@ -33,6 +33,9 @@ import com.dremarc.zafiro.data.usage.tracked
 import com.dremarc.zafiro.data.claudecode.McpDiscovery
 import com.dremarc.zafiro.data.extensions.ExtensionsRepository
 import com.dremarc.zafiro.data.extensions.ExtensionsStore
+import com.dremarc.zafiro.voice.NoOpPhoneControl
+import com.dremarc.zafiro.voice.PhoneControl
+import com.dremarc.zafiro.voice.VoiceController
 
 /** Manual composition root: creates the data layer once and hands it to the ViewModels. */
 class AppContainer(context: Context) {
@@ -72,5 +75,10 @@ class AppContainer(context: Context) {
     }
     val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
     val whatsApp = WhatsAppController(context.applicationContext) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
+    /** Control del teléfono (accesibilidad); el integrador asigna aquí la implementación real. */
+    @Volatile var phoneControl: PhoneControl = NoOpPhoneControl
+    val voice: VoiceController by lazy {
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl })
+    }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }
