@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.theme.Glow
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -52,7 +53,7 @@ fun ScreenColumn(
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                 content = content,
             )
         }
@@ -92,23 +93,17 @@ fun SectionCard(
     icon: ImageVector? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (title != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                ) {
-                    if (icon != null) IconBadge(icon)
-                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                }
+    GlassCard(modifier = modifier, contentPadding = Spacing.xl) {
+        if (title != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                if (icon != null) IconBadge(icon)
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
-            content()
         }
+        content()
     }
 }
 
@@ -116,7 +111,11 @@ fun SectionCard(
 @Composable
 fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier) {
     Box(modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxSize()) {}
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.fillMaxSize().goldGlow(Glow.soft, 0.8f),
+        ) {}
         Icon(
             icon,
             contentDescription = null,
