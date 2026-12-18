@@ -36,13 +36,24 @@ class RoutingAssistantRepository(
         attachments: List<Attachment>,
     ): Flow<StreamEvent> = flow {
         val route = ChatRouter.route(settings, history, attachments)
+        var freeError: ChatException? = null
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {
-                if (tryFree(provider, route.strict, settings, history, userText, attachments)) return@flow
+                val failure = Failure()
+                if (tryFree(provider, route.strict, settings, history, userText, attachments, failure)) return@flow
+                failure.error?.let { freeError = it }
             }
         }
-        emitClaude(settings, history, userText, attachments)
+        try {
+            emitClaude(settings, history, userText, attachments)
+        } catch (e: ChatException) {
+            // Sin Claude configurado, el fallo útil es el del proveedor externo, no "falta la API key".
+            val unusable = e.error === AppError.MissingApiKey || e.error === AppError.LinuxMissing
+            throw if (unusable) freeError ?: e else e
+        }
     }
+
+    private class Failure(var error: ChatException? = null)
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
     private suspend fun FlowCollector<StreamEvent>.tryFree(
@@ -52,6 +63,7 @@ class RoutingAssistantRepository(
         history: List<ChatMessage>,
         userText: String,
         attachments: List<Attachment>,
+        failure: Failure,
     ): Boolean {
         var emittedText = false
         var failed = false
@@ -60,6 +72,7 @@ class RoutingAssistantRepository(
             .catch { e ->
                 if (e !is ChatException || emittedText || strict) throw e
                 failed = true
+                failure.error = e as ChatException
             }
             .collect { emit(it) }
         if (strict && !emittedText) throw ChatException(AppError.Server("respuesta vacía"))

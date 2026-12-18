@@ -49,8 +49,11 @@ internal sealed interface OpenAiChunk {
     /** Marca [DONE]: fin del stream. */
     data object Done : OpenAiChunk
 
-    /** Fragmento sin texto (rol, uso, motivo de fin). */
+    /** Fragmento sin texto (rol, uso). */
     data object Empty : OpenAiChunk
+
+    /** Fragmento sin texto que trae el motivo de fin (`stop`, `length`, `content_filter`...). */
+    data class Finish(val reason: String) : OpenAiChunk
 
     data class Error(val message: String) : OpenAiChunk
 }
@@ -60,7 +63,9 @@ internal object OpenAiChunkParser {
 
     fun parse(payload: String): OpenAiChunk {
         if (payload.trim() == "[DONE]") return OpenAiChunk.Done
-        val root = runCatching { Json.parseToJsonElement(payload) as? JsonObject }.getOrNull()
+        val parsed = runCatching { Json.parseToJsonElement(payload) }.getOrNull()
+        // Gemini envuelve a veces el error en una lista: [{"error": {...}}].
+        val root = (parsed as? JsonObject) ?: ((parsed as? JsonArray)?.firstOrNull() as? JsonObject)
             ?: return OpenAiChunk.Empty
         root["error"]?.let { error ->
             val message = (error as? JsonObject)?.str("message") ?: (error as? JsonPrimitive)?.contentOrNull
@@ -68,7 +73,20 @@ internal object OpenAiChunkParser {
         }
         val choice = (root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject
         val content = (choice?.get("delta") as? JsonObject)?.str("content")
-        return if (content.isNullOrEmpty()) OpenAiChunk.Empty else OpenAiChunk.Text(content)
+        if (!content.isNullOrEmpty()) return OpenAiChunk.Text(content)
+        val reason = choice?.str("finish_reason")
+        return if (reason.isNullOrBlank()) OpenAiChunk.Empty else OpenAiChunk.Finish(reason)
+    }
+
+    /** Mensaje de un cuerpo de error (objeto o lista con `error.message`); null si no hay. Nunca incluye claves. */
+    fun errorMessage(body: String): String? {
+        val parsed = runCatching { Json.parseToJsonElement(body) }.getOrNull() ?: return null
+        val root = (parsed as? JsonObject) ?: ((parsed as? JsonArray)?.firstOrNull() as? JsonObject) ?: return null
+        val error = root["error"]
+        val message = (error as? JsonObject)?.str("message")
+            ?: (error as? JsonPrimitive)?.contentOrNull
+            ?: root.str("message")
+        return message?.trim()?.take(MAX_ERROR_LENGTH)?.takeIf { it.isNotEmpty() }
     }
 
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
@@ -97,11 +115,14 @@ internal object OpenAiRequestBuilder {
         includeUsage: Boolean = true,
         /** Razonar antes de responder (Nemotron). El razonamiento llega aparte y no se muestra. */
         thinking: Boolean = false,
+        /** Esfuerzo de razonamiento (`low`...): menos espera hasta el primer texto. null: no se envía. */
+        reasoningEffort: String? = null,
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
         if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
         put("max_tokens", MAX_TOKENS)
+        if (reasoningEffort != null) put("reasoning_effort", reasoningEffort)
         if (thinking) {
             // Valores del ejemplo de NVIDIA para este modelo.
             put("temperature", 1)
