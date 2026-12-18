@@ -44,6 +44,7 @@ internal enum class SettingsPage(
     CLAUDE("Claude", "Clave opcional, modelo y personalidad", { ZIcons.Claude }, true),
     FREE_AI("Integración API's", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", { ZIcons.OpenRouter }, true),
     APPEARANCE("Apariencia y chat", "Tema y búsqueda web", { ZIcons.Settings }, true),
+    VOICE("Asistente de voz", "Micrófono, accesibilidad, notificaciones y asistente del sistema", { ZIcons.Mic }, false),
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", { Icons.Filled.Language }, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", { Icons.Filled.Backup }, false),
     STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),
