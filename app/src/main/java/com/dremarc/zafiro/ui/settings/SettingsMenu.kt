@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storage
@@ -43,6 +44,7 @@ internal enum class SettingsPage(
     CLAUDE("Claude", "Clave opcional, modelo y personalidad", Icons.Filled.SmartToy, true),
     FREE_AI("Integración API's", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", Icons.Filled.AutoAwesome, true),
     APPEARANCE("Apariencia y chat", "Tema y búsqueda web", Icons.Filled.Palette, true),
+    VOICE("Asistente de voz", "Micrófono, accesibilidad, notificaciones y asistente del sistema", Icons.Filled.Mic, false),
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", Icons.Filled.Language, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", Icons.Filled.Backup, false),
     STORAGE("Almacenamiento", "Espacio usado y caché", Icons.Filled.Storage, false),

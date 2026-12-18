@@ -168,6 +168,7 @@ fun SettingsScreen(
                         onCheckedChange = { value -> viewModel.edit { it.copy(darkTheme = value) } },
                     )
                 }
+                SettingsPage.VOICE -> VoiceAssistantSection()
                 SettingsPage.LANGUAGE -> languageSection()
                 SettingsPage.BACKUP -> backupSection()
                 SettingsPage.STORAGE -> StorageSection()

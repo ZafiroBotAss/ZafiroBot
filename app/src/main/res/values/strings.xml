@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Z4firo</string>
+    <string name="accessibility_service_description">Permite al asistente de voz leer la pantalla y pulsar o escribir cuando tú se lo pides. Nada sale del teléfono salvo lo que tú envías a la IA.</string>
 </resources>
