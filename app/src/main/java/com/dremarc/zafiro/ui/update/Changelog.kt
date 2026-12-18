@@ -1,10 +1,12 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (1.15.0). Cambiar en cada versión. */
+/** Novedades de la versión instalada (1.16.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "Respuestas en letra serif, más cómodas de leer",
-    "Buscador de chats y grupos por fecha en el menú",
-    "Adjuntos enviados como tarjetas y flecha para enviar",
-    "Chat nuevo, renombrar y eliminar arriba a la derecha",
-    "Incluye el rediseño negro y dorado de la 1.14.0",
+    "Rediseño futurista con cristal, brillos y movimientos suaves",
+    "Varias claves por proveedor: si una falla, se usa la siguiente",
+    "Nueva sección Otras IAs en el selector de modelo, con OpenCode",
+    "Gemini corregido y botón Probar conexión para cada clave",
+    "T-Code, editor de código, incluido en la Terminal",
+    "Integración API's: todas tus claves en un solo sitio",
+    "Guía de usuario en español, enlazada desde el README",
 )

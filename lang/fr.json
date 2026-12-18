@@ -418,5 +418,12 @@
  "No instalado. Instálalo en Terminal → Herramientas de IA": "Non installé. Installez-le dans Terminal → Outils d'IA",
  "Añade tu clave en Ajustes → Integración API's": "Ajoutez votre clé dans Réglages → Intégration d'API",
  "Abrir": "Ouvrir",
- "Editor de código para terminal, incluido en la app. Sin descargas.": "Éditeur de code pour terminal, inclus dans l'app. Sans téléchargement."
+ "Editor de código para terminal, incluido en la app. Sin descargas.": "Éditeur de code pour terminal, inclus dans l'app. Sans téléchargement.",
+ "Rediseño futurista con cristal, brillos y movimientos suaves": "Nouveau design futuriste avec verre, reflets et animations fluides",
+ "Varias claves por proveedor: si una falla, se usa la siguiente": "Plusieurs clés par fournisseur : si l'une échoue, la suivante est utilisée",
+ "Nueva sección Otras IAs en el selector de modelo, con OpenCode": "Nouvelle section Autres IA dans le sélecteur de modèle, avec OpenCode",
+ "Gemini corregido y botón Probar conexión para cada clave": "Gemini corrigé et bouton Tester la connexion pour chaque clé",
+ "T-Code, editor de código, incluido en la Terminal": "T-Code, éditeur de code, inclus dans le Terminal",
+ "Integración API's: todas tus claves en un solo sitio": "Intégration d'API : toutes vos clés au même endroit",
+ "Guía de usuario en español, enlazada desde el README": "Guide d'utilisation en espagnol, lié depuis le README"
 }
