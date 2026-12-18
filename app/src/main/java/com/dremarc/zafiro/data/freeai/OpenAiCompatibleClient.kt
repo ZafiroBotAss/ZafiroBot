@@ -194,7 +194,7 @@ class OpenAiCompatibleClient(
 private val FreeProvider.reasoningEffort: String?
     get() = if (this == FreeProvider.GEMINI) "low" else null
 
-private val FreeProvider.baseUrl: String
+internal val FreeProvider.baseUrl: String
     get() = when (this) {
         FreeProvider.GROQ -> "https://api.groq.com/openai/v1"
         FreeProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/openai"
