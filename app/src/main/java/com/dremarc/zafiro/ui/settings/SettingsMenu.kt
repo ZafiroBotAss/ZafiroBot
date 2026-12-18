@@ -3,6 +3,7 @@ package com.dremarc.zafiro.ui.settings
 import com.dremarc.zafiro.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import com.dremarc.zafiro.ui.common.GlassCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,11 +54,7 @@ internal enum class SettingsPage(
 internal fun SettingsMenu(onOpen: (SettingsPage) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         SettingsPage.values().toList().chunked(2).forEach { group ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
+            GlassCard(contentPadding = 0.dp) {
                 Column {
                     group.forEachIndexed { index, page ->
                         if (index > 0) {

@@ -313,12 +313,12 @@ fun ChatScreen(
                         reverseLayout = true,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
+                            start = 20.dp,
+                            end = 20.dp,
                             top = padding.calculateTopPadding() + 12.dp,
                             bottom = padding.calculateBottomPadding() + 12.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                     if (state.isGeneratingImage) {
                         item(key = "generating-image") {
@@ -334,6 +334,7 @@ fun ChatScreen(
                     if (streamingText != null) {
                         item(key = "streaming") {
                             AssistantMessage(
+                                modifier = Modifier.animateItem(),
                                 text = streamingText,
                                 sources = state.streamingSources,
                                 imagePath = null,
@@ -347,9 +348,10 @@ fun ChatScreen(
                     }
                     items(state.messages.asReversed(), key = { it.id }) { message ->
                         if (message.role == Role.USER) {
-                            UserMessage(text = message.text, attachments = message.attachments)
+                            UserMessage(text = message.text, attachments = message.attachments, modifier = Modifier.animateItem())
                         } else {
                             AssistantMessage(
+                                modifier = Modifier.animateItem(),
                                 usage = state.usage[message.id],
                                 whatsApp = whatsApp,
                                 text = message.text,

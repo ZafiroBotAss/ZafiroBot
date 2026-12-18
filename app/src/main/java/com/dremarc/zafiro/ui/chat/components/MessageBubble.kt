@@ -42,6 +42,8 @@ import com.dremarc.zafiro.domain.whatsapp.ReplyPart
 import com.dremarc.zafiro.domain.whatsapp.parseReply
 import com.dremarc.zafiro.ui.common.EngineLogo
 import com.dremarc.zafiro.ui.common.engineNamed
+import com.dremarc.zafiro.ui.common.goldGlow
+import com.dremarc.zafiro.ui.theme.Glow
 import com.dremarc.zafiro.ui.theme.GoldGradient
 import com.dremarc.zafiro.ui.theme.OnGold
 import androidx.compose.ui.Alignment
@@ -70,9 +72,10 @@ import com.dremarc.zafiro.ui.usage.formatTokens
 fun UserMessage(
     text: String,
     attachments: List<AttachmentInfo>,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -90,10 +93,11 @@ fun UserMessage(
                 style = MaterialTheme.typography.bodyLarge,
                 color = OnGold,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp))
+                    .goldGlow(Glow.soft * 0.6f, 0.7f)
+                    .clip(RoundedCornerShape(24.dp, 24.dp, 6.dp, 24.dp))
                     .background(GoldGradient)
                     .widthIn(max = 320.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
             )
         }
     }
@@ -112,9 +116,10 @@ fun AssistantMessage(
     onSaveImage: (String) -> Unit,
     usage: UsageRecord? = null,
     whatsApp: WhatsAppActions = WhatsAppActions(),
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (imagePath != null) {
             GeneratedImage(imagePath)
         }
@@ -253,7 +258,7 @@ private fun GeneratedImage(path: String) {
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium),
+                .clip(MaterialTheme.shapes.large),
         )
     }
 }

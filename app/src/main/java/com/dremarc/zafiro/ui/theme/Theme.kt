@@ -8,6 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -44,8 +45,8 @@ private val DarkColors = darkColorScheme(
     onBackground = Color(0xFFF5F2EC),
     surface = Color(0xFF000000),
     onSurface = Color(0xFFF5F2EC),
-    surfaceVariant = Color(0xFF222226),
-    onSurfaceVariant = Color(0xFFB9B4AB),
+    surfaceVariant = Color(0xFF1E1E22),
+    onSurfaceVariant = Color(0xFFBDB8AF),
     surfaceTint = Color(0xFFFFA51F),
     inverseSurface = Color(0xFFF5F2EC),
     inverseOnSurface = Color(0xFF141416),
@@ -130,11 +131,11 @@ private val ZafiroTypography = Typography().run {
         headlineLarge = headlineLarge.display().copy(letterSpacing = (-0.5).sp),
         headlineMedium = headlineMedium.display().copy(letterSpacing = (-0.4).sp),
         headlineSmall = headlineSmall.display(),
-        titleLarge = titleLarge.display(),
+        titleLarge = titleLarge.display().copy(letterSpacing = (-0.2).sp),
         titleMedium = titleMedium.strong(),
         titleSmall = titleSmall.strong(),
         bodyLarge = bodyLarge.text().copy(letterSpacing = 0.1.sp),
-        bodyMedium = bodyMedium.text(),
+        bodyMedium = bodyMedium.text().copy(lineHeight = 22.sp),
         bodySmall = bodySmall.text(),
         labelLarge = labelLarge.strong(),
         labelMedium = labelMedium.strong(),
@@ -145,10 +146,10 @@ private val ZafiroTypography = Typography().run {
 /** Esquinas amplias y coherentes en toda la app. */
 private val ZafiroShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(Radius.chip),
+    medium = RoundedCornerShape(Radius.control),
+    large = RoundedCornerShape(Radius.card),
+    extraLarge = RoundedCornerShape(Radius.sheet),
 )
 
 /** Separaciones en múltiplos de 4. */
@@ -158,6 +159,7 @@ object Spacing {
     val md = 12.dp
     val lg = 16.dp
     val xl = 24.dp
+    val xxl = 32.dp
 }
 
 @Composable
@@ -177,10 +179,13 @@ fun ZafiroTheme(
             isAppearanceLightNavigationBars = !darkTheme
         }
     }
-    MaterialTheme(
-        colorScheme = colors,
-        typography = ZafiroTypography,
-        shapes = ZafiroShapes,
-        content = content,
-    )
+    val reduceMotion = rememberReduceMotion()
+    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+        MaterialTheme(
+            colorScheme = colors,
+            typography = ZafiroTypography,
+            shapes = ZafiroShapes,
+            content = content,
+        )
+    }
 }

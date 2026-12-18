@@ -5,6 +5,12 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
+import com.dremarc.zafiro.ui.common.glassStroke
+import com.dremarc.zafiro.ui.common.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -128,7 +134,11 @@ fun ConversationDrawer(
     // Al cerrar el menú se abandona la selección: al volver no quedan chats marcados sin querer.
     LaunchedEffect(isOpen) { if (!isOpen) endSelection() }
 
-    ModalDrawerSheet(modifier = Modifier.width(312.dp), drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+    ModalDrawerSheet(
+        modifier = Modifier.width(320.dp),
+        drawerShape = RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp),
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
         if (selecting) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.sm),
@@ -300,11 +310,13 @@ fun ConversationDrawer(
 
 @Composable
 private fun ToolTile(tool: DrawerTool, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = tool.onClick,
-        modifier = modifier.heightIn(min = 72.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+    val source = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.large
+    Box(
+        modifier.heightIn(min = 72.dp).pressScale(source).clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(glassStroke(), shape)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = tool.onClick),
     ) {
         Column(
             // Solo el ancho: con fillMaxSize la rejilla se comía el menú entero.
