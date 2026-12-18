@@ -89,6 +89,7 @@ fun ChatScreen(
     onOpenUsage: () -> Unit,
     onOpenExtensions: () -> Unit = {},
     hasExtensions: Boolean = false,
+    isOpenCodeInstalled: () -> Boolean = { false },
     whatsApp: WhatsAppActions = WhatsAppActions(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -383,6 +384,7 @@ fun ChatScreen(
                 onOpenUsage()
             },
             onDismiss = { choosingModel = false },
+            isOpenCodeInstalled = isOpenCodeInstalled,
         )
     }
 

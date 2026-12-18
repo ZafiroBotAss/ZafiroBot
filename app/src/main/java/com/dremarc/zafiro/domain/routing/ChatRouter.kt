@@ -6,6 +6,7 @@ import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.Role
 import com.dremarc.zafiro.domain.model.freeSettingsFor
+import com.dremarc.zafiro.i18n.tr
 
 sealed interface ChatRoute {
     /** Claude: API con clave o Claude Code, como antes. */
@@ -17,6 +18,12 @@ sealed interface ChatRoute {
         /** true: el usuario eligió ese proveedor; si falla se muestra el error, no responde otro. */
         val strict: Boolean = false,
     ) : ChatRoute
+
+    /** OpenCode (Terminal) con el primer proveedor que tenga clave. Si falla, error: nunca responde otro. */
+    data object OpenCode : ChatRoute
+
+    /** La IA elegida no se puede usar: se muestra [message], no responde otra. */
+    data class Unavailable(val label: String, val message: String) : ChatRoute
 }
 
 /** Marca visible al final de una respuesta: de qué fuente sale. */
@@ -52,10 +59,20 @@ object ChatRouter {
             // Datos de Google o de servidores MCP nunca se envían a un proveedor externo.
             history.any { it.role == Role.ASSISTANT && ResponseMarks.isPrivate(it.text) }
         if (needsClaude) return ChatRoute.Claude
+        if (settings.engine == AppSettings.ENGINE_OPENCODE) return ChatRoute.OpenCode
         if (settings.engine != AppSettings.ENGINE_AUTO) {
-            // Claude, o un proveedor cuya clave se borró: nunca se pasa a otro (podría ser de pago).
-            val pinned = providers.firstOrNull { it.name == settings.engine } ?: return ChatRoute.Claude
-            return ChatRoute.Free(listOf(pinned), strict = true)
+            // Un proveedor cuya clave se borró no pasa a Claude ni a otro (podría ser de pago): se avisa.
+            val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
+            if (chosen != null) {
+                if (chosen !in providers) {
+                    return ChatRoute.Unavailable(
+                        chosen.label,
+                        tr("{0} no tiene clave. Añade tu clave en Ajustes → Integración API's o elige otra IA.", chosen.label),
+                    )
+                }
+                return ChatRoute.Free(listOf(chosen), strict = true)
+            }
+            return ChatRoute.Claude
         }
         // En automático nunca se gasta saldo: los de pago solo responden si se eligen.
         val free = providers.filterNot { it.paid }

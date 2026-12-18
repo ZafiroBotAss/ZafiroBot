@@ -32,6 +32,7 @@ enum class Engine(@DrawableRes val logo: Int?) {
     NVIDIA(R.drawable.engine_nvidia),
     OPENROUTER(R.drawable.engine_openrouter),
     GROK(R.drawable.engine_grok),
+    OPENCODE(null),
     AUTO(null),
 }
 
@@ -40,7 +41,8 @@ fun engineOf(provider: FreeProvider): Engine = Engine.valueOf(provider.name)
 /** Por el nombre guardado en el registro de uso ("Claude", "Groq"…). */
 fun engineNamed(name: String): Engine =
     FreeProvider.values().firstOrNull { it.label.equals(name, ignoreCase = true) }?.let(::engineOf)
-        ?: if (name.startsWith("Claude", ignoreCase = true)) Engine.CLAUDE else Engine.AUTO
+        ?: if (name.equals("OpenCode", ignoreCase = true)) Engine.OPENCODE
+        else if (name.startsWith("Claude", ignoreCase = true)) Engine.CLAUDE else Engine.AUTO
 
 /**
  * Logo del motor en un círculo oscuro, igual en tema claro y oscuro. Las marcas son de sus dueños

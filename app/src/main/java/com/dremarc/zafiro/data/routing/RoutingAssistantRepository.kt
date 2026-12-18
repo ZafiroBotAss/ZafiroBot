@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import com.dremarc.zafiro.domain.model.AppError
+import com.dremarc.zafiro.i18n.tr
 
 /**
  * Reemplaza al antiguo SwitchingAssistantRepository. Elige la IA con [ChatRouter]:
@@ -27,6 +28,8 @@ class RoutingAssistantRepository(
     private val anthropicApi: AssistantRepository,
     private val claudeCode: AssistantRepository,
     private val free: FreeProviderStream,
+    /** OpenCode de la Terminal; null si no está disponible: se avisa, no se pasa a Claude. */
+    private val openCode: AssistantRepository? = null,
 ) : AssistantRepository {
 
     override fun streamReply(
@@ -36,6 +39,19 @@ class RoutingAssistantRepository(
         attachments: List<Attachment>,
     ): Flow<StreamEvent> = flow {
         val route = ChatRouter.route(settings, history, attachments)
+        if (route is ChatRoute.Unavailable) throw ChatException(AppError.Unavailable(route.message))
+        if (route is ChatRoute.OpenCode) {
+            val upstream = openCode
+                ?: throw ChatException(AppError.Unavailable(tr("OpenCode no está disponible.")))
+            var emittedText = false
+            upstream.streamReply(settings, history, userText, attachments).collect {
+                if (it is StreamEvent.TextDelta) emittedText = true
+                emit(it)
+            }
+            if (!emittedText) throw ChatException(AppError.Server(tr("respuesta vacía")))
+            emit(StreamEvent.TextDelta(ResponseMarks.via("OpenCode")))
+            return@flow
+        }
         var freeError: ChatException? = null
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {

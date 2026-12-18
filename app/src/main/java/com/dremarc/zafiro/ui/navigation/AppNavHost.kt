@@ -2,6 +2,7 @@ package com.dremarc.zafiro.ui.navigation
 
 import com.dremarc.zafiro.ui.settings.LanguageSection
 import androidx.compose.runtime.Composable
+import com.dremarc.zafiro.data.linux.AiTool
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -75,6 +76,7 @@ fun AppNavHost(container: AppContainer) {
                 onOpenUsage = { navController.navigate(Routes.USAGE) },
                 onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
                 hasExtensions = extensions.usable,
+                isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
                 whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
             )
         }

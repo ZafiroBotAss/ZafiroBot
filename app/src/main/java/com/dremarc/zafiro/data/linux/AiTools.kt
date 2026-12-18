@@ -17,13 +17,18 @@ enum class AiTool(val label: String, val command: String, val npmPackage: String
  */
 fun terminalKeys(settings: AppSettings): Map<String, String> {
     if (!settings.terminalKeys) return emptyMap()
+    return providerKeys(settings)
+}
+
+/** Primera clave activa de cada proveedor como variable de entorno, sin mirar el ajuste de la Terminal. */
+fun providerKeys(settings: AppSettings): Map<String, String> {
     return FreeProvider.values().mapNotNull { provider ->
         val key = settings.freeAi[provider]?.activeKeys?.firstOrNull()
         if (key == null) null else provider.envName to key
     }.toMap()
 }
 
-private val FreeProvider.envName: String
+internal val FreeProvider.envName: String
     get() = when (this) {
         FreeProvider.GROQ -> "GROQ_API_KEY"
         FreeProvider.GEMINI -> "GEMINI_API_KEY"

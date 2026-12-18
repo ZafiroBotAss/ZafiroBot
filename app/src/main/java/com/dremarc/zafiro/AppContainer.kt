@@ -13,6 +13,7 @@ import com.dremarc.zafiro.data.local.RoomConversationRepository
 import com.dremarc.zafiro.data.media.AndroidMediaRepository
 import com.dremarc.zafiro.data.remote.AnthropicAssistantRepository
 import com.dremarc.zafiro.data.radar.RadarController
+import com.dremarc.zafiro.data.opencode.OpenCodeAssistantRepository
 import com.dremarc.zafiro.data.routing.RoutingAssistantRepository
 import com.dremarc.zafiro.data.settings.EncryptedSettingsStore
 import com.dremarc.zafiro.data.update.AppUpdater
@@ -54,6 +55,7 @@ class AppContainer(context: Context) {
             anthropicApi = AnthropicAssistantRepository(httpClient),
             claudeCode = ClaudeCodeAssistantRepository(proot) { extensions.data.value },
             free = OpenAiCompatibleClient(httpClient),
+            openCode = OpenCodeAssistantRepository(proot),
         )
     }
     val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)

@@ -174,4 +174,45 @@ class RoutingAssistantRepositoryTest {
         assertEquals(0, claudeCode.calls)
         assertEquals(emptyList<FreeProvider>(), free.asked)
     }
+
+    @Test
+    fun openCodeChoiceAnswersFromOpenCodeWithMarkAndNotClaude() {
+        val claude = FakeClaude("cc")
+        val openCode = FakeClaude("oc")
+        val repo = RoutingAssistantRepository(
+            anthropicApi = claude,
+            claudeCode = claude,
+            free = FakeFree(emptyMap()),
+            openCode = openCode,
+        )
+
+        val events = replyOf(repo, settings().copy(engine = AppSettings.ENGINE_OPENCODE))
+
+        assertEquals("oc" + ResponseMarks.via("OpenCode"), textOf(events))
+        assertEquals(1, openCode.calls)
+        assertEquals(0, claude.calls)
+    }
+
+    @Test
+    fun openCodeChoiceWithoutRepositoryFailsInsteadOfUsingClaude() {
+        val claude = FakeClaude("cc")
+        val repo = RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = FakeFree(emptyMap()))
+
+        val failure = runCatching { replyOf(repo, settings().copy(engine = AppSettings.ENGINE_OPENCODE)) }.exceptionOrNull()
+
+        assertNotNull(failure)
+        assertEquals(0, claude.calls)
+    }
+
+    @Test
+    fun providerWithoutKeyFailsInsteadOfUsingClaude() {
+        val claude = FakeClaude("cc")
+        val repo = RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = FakeFree(emptyMap()))
+
+        val failure = runCatching { replyOf(repo, settings(keys = emptyMap()).copy(engine = FreeProvider.GEMINI.name)) }
+            .exceptionOrNull()
+
+        assertNotNull(failure)
+        assertEquals(0, claude.calls)
+    }
 }

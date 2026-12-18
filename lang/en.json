@@ -408,5 +408,13 @@
  "Clave {0}: ✓ OK (HTTP {1})": "Key {0}: ✓ OK (HTTP {1})",
  "Clave {0}: ✗ {1}": "Key {0}: ✗ {1}",
  "sin conexión": "no connection",
- "Modelos disponibles (toca uno para usarlo):": "Available models (tap one to use it):"
+ "Modelos disponibles (toca uno para usarlo):": "Available models (tap one to use it):",
+ "{0} no tiene clave. Añade tu clave en Ajustes → Integración API's o elige otra IA.": "{0} has no key. Add your key in Settings → API integration or pick another AI.",
+ "OpenCode no está disponible.": "OpenCode is not available.",
+ "respuesta vacía": "empty response",
+ "OpenCode no está instalado. Instálalo en Terminal → Herramientas de IA.": "OpenCode is not installed. Install it in Terminal → AI tools.",
+ "OpenCode necesita una clave. Añade tu clave en Ajustes → Integración API's.": "OpenCode needs a key. Add your key in Settings → API integration.",
+ "Otras IAs": "Other AIs",
+ "No instalado. Instálalo en Terminal → Herramientas de IA": "Not installed. Install it in Terminal → AI tools",
+ "Añade tu clave en Ajustes → Integración API's": "Add your key in Settings → API integration"
 }
