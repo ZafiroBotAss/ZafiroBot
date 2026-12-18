@@ -99,6 +99,42 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
         }
     }
 
+    override fun isTcodeInstalled(): Boolean = isDone(TCODE_STEP) && File(layout.rootfs, TCODE_GUEST_PATH).isFile
+
+    override suspend fun installTcode(): String? = mutex.withLock {
+        if (_state.value != SetupState.Ready) return tr("Instala Linux primero.")
+        try {
+            withContext(Dispatchers.IO) {
+                val dest = File(layout.rootfs, TCODE_GUEST_PATH)
+                val folder = dest.parentFile ?: throw LinuxSetupException(tr("No se pudo instalar {0}.", TCODE_LABEL))
+                folder.mkdirs()
+                val tmp = File(folder, "tcode.tmp")
+                appContext.assets.open(LinuxSources.TCODE_ASSET).use { input ->
+                    FileOutputStream(tmp).use { input.copyTo(it) }
+                }
+                if (sha256Hex(tmp) != LinuxSources.TCODE_SHA256) {
+                    tmp.delete()
+                    throw LinuxSetupException(
+                        tr("El componente {0} incluido en la app no coincide con su SHA-256.", TCODE_LABEL),
+                    )
+                }
+                tmp.setReadable(true, false)
+                tmp.setExecutable(true, false)
+                dest.delete()
+                if (!tmp.renameTo(dest)) {
+                    tmp.delete()
+                    throw LinuxSetupException(tr("No se pudo instalar {0}.", TCODE_LABEL))
+                }
+                markDone(TCODE_STEP)
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.message ?: tr("No se pudo instalar {0}.", TCODE_LABEL)
+        }
+    }
+
     private fun toolStep(tool: AiTool) = "tool-${tool.command}"
 
     /** Proceso sin TTY dentro de Ubuntu. Válido solo en estado [SetupState.Ready]. */
@@ -347,6 +383,9 @@ class ProotLinuxEnvironment(context: Context, private val httpClient: OkHttpClie
     companion object {
         private val STEPS = listOf("runtime", "rootfs", "config", "packages", "claude")
         private const val DOWNLOAD_STEP = "Descargando Ubuntu 26.04.1 (arm64)"
+        private const val TCODE_STEP = "tool-tcode"
+        private const val TCODE_GUEST_PATH = "usr/local/bin/tcode"
+        private const val TCODE_LABEL = "T-Code"
         private const val BUFFER = 64 * 1024
         private const val CHAT_FOLDER = "zafiro-chat"
         private const val GUEST_TIMEOUT_MIN = 30L

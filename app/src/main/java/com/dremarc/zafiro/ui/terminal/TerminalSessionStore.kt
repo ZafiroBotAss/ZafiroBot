@@ -29,8 +29,12 @@ import com.dremarc.zafiro.data.linux.AiTool
 data class ToolsState(
     val installed: Set<AiTool> = emptySet(),
     val installing: AiTool? = null,
+    val tcodeInstalled: Boolean = false,
+    val installingTcode: Boolean = false,
     val error: String? = null,
-)
+) {
+    val busy: Boolean get() = installing != null || installingTcode
+}
 
 /**
  * Dueño de la sesión de terminal. Vive con el proceso de la app, no con la pantalla,
@@ -76,11 +80,35 @@ class TerminalSessionStore(
     val tools: StateFlow<ToolsState> = _tools.asStateFlow()
 
     fun refreshTools() {
-        _tools.value = _tools.value.copy(installed = AiTool.values().filter(linux::isInstalled).toSet())
+        _tools.value = _tools.value.copy(
+            installed = AiTool.values().filter(linux::isInstalled).toSet(),
+            tcodeInstalled = linux.isTcodeInstalled(),
+        )
+    }
+
+    fun installTcode() {
+        if (_tools.value.busy) return
+        _tools.value = _tools.value.copy(installingTcode = true, error = null)
+        scope.launch {
+            try {
+                val error = linux.installTcode()
+                _tools.value = _tools.value.copy(error = error)
+            } finally {
+                _tools.value = _tools.value.copy(installingTcode = false)
+                refreshTools()
+            }
+        }
+    }
+
+    /** Escribe `tcode` en la sesión viva. Si hay un programa en primer plano, el texto le llega a él. */
+    fun openTcode() {
+        ensureSession()
+        ctrlActive.value = false
+        "tcode\r".forEach(::sendChar)
     }
 
     fun installTool(tool: AiTool) {
-        if (_tools.value.installing != null) return
+        if (_tools.value.busy) return
         _tools.value = _tools.value.copy(installing = tool, error = null)
         scope.launch {
             startKeepAlive()

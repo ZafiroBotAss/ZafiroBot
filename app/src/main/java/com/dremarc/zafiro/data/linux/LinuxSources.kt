@@ -44,6 +44,10 @@ internal object LinuxSources {
         RuntimeFile("libandroid-shmem.so", "84475798e07c8174dbbfaec70a827fdb02f19ffa69a589380c13e7507fd0e731"),
     )
 
+    /** T-Code (editor para terminal): binario arm64 estático incluido en assets, de la rama termux de tcode-rs (59863db). */
+    const val TCODE_ASSET = "linux/arm64/tcode"
+    const val TCODE_SHA256 = "060c983401863251aa5e182ae5406726990ff9af3cb04ea80f4626c52f196118"
+
     /** DNS públicos: Android no expone su resolver a apps sin permisos. Sin verificar en dispositivo. */
     const val RESOLV_CONF = "nameserver 8.8.8.8\nnameserver 1.1.1.1\n"
     const val HOSTS = "127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n"

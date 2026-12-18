@@ -36,4 +36,9 @@ interface LinuxEnvironment {
 
     /** Instala [tool] en Ubuntu. Devuelve null si quedó lista, o el mensaje de error. No cambia [state]. */
     suspend fun installTool(tool: AiTool): String?
+
+    fun isTcodeInstalled(): Boolean
+
+    /** Copia T-Code desde los assets a /usr/local/bin de Ubuntu, verificando su SHA-256. Devuelve null si quedó listo, o el error. */
+    suspend fun installTcode(): String?
 }
