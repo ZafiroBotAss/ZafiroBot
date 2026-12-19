@@ -1,0 +1,26 @@
+{
+  "name": "zafiro-mcp",
+  "version": "0.1.0",
+  "description": "Servidor MCP que deja a Claude Code (en tu laptop) pedirle acciones a Zafiro en tu teléfono por adb.",
+  "type": "module",
+  "bin": {
+    "zafiro-mcp": "server.mjs",
+    "zafiro-mcp-http": "http-server.mjs"
+  },
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "start:http": "node http-server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^3.23.8",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0"
+  },
+  "license": "MIT"
+}

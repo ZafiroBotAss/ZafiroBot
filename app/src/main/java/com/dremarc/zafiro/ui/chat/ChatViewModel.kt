@@ -12,6 +12,7 @@ import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.Conversation
 import com.dremarc.zafiro.domain.model.NewMessage
 import com.dremarc.zafiro.domain.model.Role
+import com.dremarc.zafiro.domain.chat.StreamActivity
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.model.WebSource
 import com.dremarc.zafiro.domain.model.toInfo
@@ -51,6 +52,7 @@ data class ChatUiState(
     /** Partial answer of the stream belonging to the active conversation, or null. */
     val streamingText: String? = null,
     val streamingSources: List<WebSource> = emptyList(),
+    val activity: StreamActivity? = null,
     val isStreaming: Boolean = false,
     val isGeneratingImage: Boolean = false,
     val draft: String = "",
@@ -70,6 +72,7 @@ private data class Transient(
     val streamingConversationId: String? = null,
     val streamingText: String = "",
     val streamingSources: List<WebSource> = emptyList(),
+    val activity: StreamActivity? = null,
     val isGeneratingImage: Boolean = false,
 )
 
@@ -109,6 +112,7 @@ class ChatViewModel(
             messages = msgs,
             streamingText = if (streamingHere) t.streamingText else null,
             streamingSources = if (streamingHere) t.streamingSources else emptyList(),
+            activity = if (streamingHere) t.activity else null,
             isStreaming = t.isStreaming,
             isGeneratingImage = t.isGeneratingImage,
             draft = t.draft,
@@ -235,6 +239,7 @@ class ChatViewModel(
                 streamingConversationId = activeId.value,
                 streamingText = "",
                 streamingSources = emptyList(),
+                activity = StreamActivity(),
             )
         }
         streamJob = viewModelScope.launch {
@@ -295,7 +300,9 @@ class ChatViewModel(
         val consumed = mutableListOf<TokenUsage>()
         try {
             assistant.streamReply(appSettings, history, text, attachments).collect { event ->
+                transient.value.activity?.onEvent(event)
                 when (event) {
+                    is StreamEvent.Engine, is StreamEvent.Activity -> Unit
                     is StreamEvent.TextDelta -> {
                         answer.append(event.text)
                         transient.update { it.copy(streamingText = answer.toString()) }
@@ -339,6 +346,7 @@ class ChatViewModel(
                         streamingConversationId = null,
                         streamingText = "",
                         streamingSources = emptyList(),
+                        activity = null,
                     )
                 }
             }

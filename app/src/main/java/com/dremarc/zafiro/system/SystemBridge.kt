@@ -52,11 +52,12 @@ object SystemBridge {
     }
 
     /** Pulsa el elemento cuyo texto o descripción coincide; sube hasta un padre pulsable si hace falta. */
-    fun clickByText(text: String): Boolean {
+    fun clickByText(text: String, exact: Boolean = false): Boolean {
         if (text.isBlank()) return false
         val root = service?.rootInActiveWindow ?: return false
         try {
             val candidates = root.findAccessibilityNodeInfosByText(text.trim()).orEmpty()
+                .filter { !exact || (!it.isEditable && matchRank(it, text) >= 2) }
             val ordered = candidates.sortedByDescending { matchRank(it, text) }
             for (node in ordered) {
                 if (clickOrClimb(node)) return true
@@ -129,12 +130,13 @@ object SystemBridge {
         if (!waitFor(stepTimeoutMs) { typeText(message) }) return SendResult(SendStatus.FAILED, "escribir mensaje")
 
         if (!confirmedSend) return SendResult(SendStatus.READY_TO_SEND, "mensaje escrito")
-        if (!stepClick(stepTimeoutMs, SEND_LABELS)) return SendResult(SendStatus.FAILED, "enviar")
+        if (activePackage() != packageName) return SendResult(SendStatus.FAILED, "app cambiada")
+        if (!stepClick(stepTimeoutMs, SEND_LABELS, exact = true)) return SendResult(SendStatus.FAILED, "enviar")
         return SendResult(SendStatus.SENT, "enviado")
     }
 
-    private suspend fun stepClick(timeoutMs: Long, labels: List<String>): Boolean =
-        waitFor(timeoutMs) { labels.any { clickByText(it) } }
+    private suspend fun stepClick(timeoutMs: Long, labels: List<String>, exact: Boolean = false): Boolean =
+        waitFor(timeoutMs) { labels.any { clickByText(it, exact) } }
 
     private suspend fun waitFor(timeoutMs: Long, check: () -> Boolean): Boolean =
         withTimeoutOrNull(timeoutMs) {

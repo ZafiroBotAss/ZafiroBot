@@ -48,7 +48,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
@@ -82,8 +81,8 @@ import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.common.acrylic
 import com.dremarc.zafiro.ui.common.acrylicBorder
-import com.dremarc.zafiro.ui.theme.GoldGradient
-import com.dremarc.zafiro.ui.theme.OnGold
+import com.dremarc.zafiro.ui.theme.SapphireGradient
+import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
 
@@ -202,13 +201,13 @@ fun Composer(
                 }
                 if (onOpenVoice != null) {
                     IconButton(onClick = onOpenVoice) {
-                        Icon(Icons.Filled.GraphicEq, contentDescription = tr("Asistente de voz"), tint = MaterialTheme.colorScheme.primary)
+                        Icon(ZIcons.Wave, contentDescription = tr("Asistente de voz"), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 if (isStreaming) {
-                    GoldButton(ZIcons.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)
+                    NeonButton(ZIcons.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)
                 } else {
-                    GoldButton(ZIcons.Send, tr("Enviar"), enabled = canSend, onClick = onSend)
+                    NeonButton(ZIcons.Send, tr("Enviar"), enabled = canSend, onClick = onSend)
                 }
             }
         }
@@ -232,7 +231,7 @@ fun Composer(
  * con un fundido. Apagado queda en gris. Área táctil de 48 dp.
  */
 @Composable
-private fun GoldButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun NeonButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val reduce = LocalReduceMotion.current
     val ready by animateFloatAsState(
@@ -252,7 +251,7 @@ private fun GoldButton(icon: ImageVector, label: String, enabled: Boolean, onCli
                 if (ready > 0.01f) {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Glow.gold.copy(alpha = Glow.strong * ready), Color.Transparent),
+                            listOf(Glow.neon.copy(alpha = Glow.strong * ready), Color.Transparent),
                             radius = size.maxDimension,
                         ),
                         radius = size.maxDimension,
@@ -261,7 +260,7 @@ private fun GoldButton(icon: ImageVector, label: String, enabled: Boolean, onCli
             }
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .drawBehind { drawRect(GoldGradient, alpha = ready) }
+            .drawBehind { drawRect(SapphireGradient, alpha = ready) }
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -273,7 +272,7 @@ private fun GoldButton(icon: ImageVector, label: String, enabled: Boolean, onCli
             Icon(
                 current,
                 contentDescription = label,
-                tint = if (enabled) OnGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                tint = if (enabled) OnSapphire else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(22.dp),
             )
         }

@@ -216,7 +216,7 @@ private fun Heading(text: String) {
     SectionHeader(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp))
 }
 
-/** Opción compacta: fila de 56 dp; la elegida se marca con cristal dorado, borde de luz y un check. */
+/** Opción compacta: fila de 56 dp; la elegida se marca con cristal zafiro, borde de luz y un check. */
 @Composable
 private fun Option(
     engine: Engine,

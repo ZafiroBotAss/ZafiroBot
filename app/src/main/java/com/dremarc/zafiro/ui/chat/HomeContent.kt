@@ -54,7 +54,14 @@ import com.dremarc.zafiro.ui.theme.Spacing
 import java.util.Calendar
 
 /** Tarjeta con foto de la pantalla de inicio: abre una herramienta. */
-class HomeCard(val title: String, val detail: String, @DrawableRes val photo: Int, val onClick: () -> Unit)
+/** [hueShift] gira el tono de las fotos doradas heredadas; las imágenes nuevas ya son zafiro y no lo necesitan. */
+class HomeCard(
+    val title: String,
+    val detail: String,
+    @DrawableRes val photo: Int,
+    val onClick: () -> Unit,
+    val hueShift: Boolean = true,
+)
 
 /** Saludo según la hora del teléfono. */
 internal fun greeting(hour: Int): String = when (hour) {
@@ -166,7 +173,7 @@ private fun PhotoCard(card: HomeCard) {
                 painterResource(card.photo),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                colorFilter = SapphireHueShift,
+                colorFilter = if (card.hueShift) SapphireHueShift else null,
                 modifier = Modifier.fillMaxSize(),
             )
             // Velo oscuro: el texto blanco se lee sobre cualquier foto, también en tema claro.

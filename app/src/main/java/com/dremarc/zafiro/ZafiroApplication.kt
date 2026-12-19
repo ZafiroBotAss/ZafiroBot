@@ -1,14 +1,30 @@
 package com.dremarc.zafiro
 
 import android.app.Application
+import com.dremarc.zafiro.system.SystemPhoneControl
+import com.dremarc.zafiro.voice.NoOpPhoneControl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 class ZafiroApplication : Application() {
 
     lateinit var container: AppContainer
         private set
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        val system = SystemPhoneControl(this)
+        // El asistente usa el control real solo mientras el usuario mantiene concedido algún acceso.
+        appScope.launch {
+            SystemPhoneControl.anyConnected().distinctUntilChanged().collect { connected ->
+                container.phoneControl = if (connected) system else NoOpPhoneControl
+            }
+        }
     }
 }

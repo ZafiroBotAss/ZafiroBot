@@ -2,6 +2,7 @@ package com.dremarc.zafiro.ui.navigation
 
 import com.dremarc.zafiro.ui.settings.LanguageSection
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import com.dremarc.zafiro.data.linux.AiTool
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -42,8 +43,13 @@ private object Routes {
 }
 
 @Composable
-fun AppNavHost(container: AppContainer) {
+fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     val navController = rememberNavController()
+
+    // Cada petición del asistente del sistema (o del extra propio) abre la pantalla de voz una vez.
+    LaunchedEffect(voiceRequest) {
+        if (voiceRequest > 0) navController.navigate(Routes.VOICE) { launchSingleTop = true }
+    }
 
     // Las pantallas entran deslizando desde la derecha y salen por el mismo lado.
     NavHost(

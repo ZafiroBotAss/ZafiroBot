@@ -3,6 +3,7 @@ package com.dremarc.zafiro.voice
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.freeSettingsFor
+import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -26,10 +27,12 @@ object AiActionParser {
         navigate {"destination": string}
         web_search {"query": string}
         play_music {"query": string, "app": string}
+        youtube_video {"channel": string, "query": string, "which": "latest" | "search"}  (latest: newest video of a channel; search: a specific video, query = its topic)
         list_apps {}
         read_notifications {}
         reply {"text": string}  (a short spoken answer for questions or chat, in the user's language)
         none {}  (the request is unclear)
+        Use youtube_video for "latest/newest video of X" (which=latest) or "the video of X about Y" (which=search); play_music is only for songs.
         Never invent contacts or phone numbers. Use the user's own words for names and message text.
     """.trimIndent()
 
@@ -43,9 +46,22 @@ object AiActionParser {
         )
         val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
         if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
-        val free = listOf(FreeProvider.GROQ, FreeProvider.GEMINI)
-            .firstOrNull { settings.freeSettingsFor(it).apiKey.isNotBlank() }
+        val free = plannerProvider(settings)
         return if (free != null) base.copy(engine = free.name, freeAiEnabled = true) else base
+    }
+
+    private fun plannerProvider(settings: AppSettings): FreeProvider? =
+        PLANNER_ORDER.firstOrNull { settings.freeSettingsFor(it).apiKey.isNotBlank() }
+
+    private val PLANNER_ORDER = listOf(FreeProvider.GROQ, FreeProvider.GEMINI, FreeProvider.NVIDIA, FreeProvider.OPENROUTER)
+
+    /** Texto que explica qué configurar cuando no hay ninguna IA utilizable; null si hay alguna. */
+    fun plannerProblem(settings: AppSettings): String? {
+        val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
+        if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return null
+        if (plannerProvider(settings) != null) return null
+        if (settings.apiKey.isNotBlank() || settings.engine == AppSettings.ENGINE_CLAUDE) return null
+        return tr("Para entender esta orden necesito una IA. Añade una clave de Groq, Gemini, NVIDIA u OpenRouter en Ajustes → Integración API's.")
     }
 
     fun parse(raw: String): VoiceCommand? {
@@ -71,6 +87,14 @@ object AiActionParser {
             "set_timer" -> args["seconds"].int()?.takeIf { it in 1..86_400 }?.let { VoiceCommand.SetTimer(it, text("label")) }
             "navigate" -> text("destination").ifEmpty { null }?.let { VoiceCommand.Navigate(it) }
             "web_search" -> text("query").ifEmpty { null }?.let { VoiceCommand.WebSearch(it) }
+            "youtube_video" -> {
+                val channel = text("channel")
+                val query = text("query")
+                val latest = text("which").lowercase() != "search"
+                if (latest && channel.isEmpty()) null
+                else if (!latest && channel.isEmpty() && query.isEmpty()) null
+                else VoiceCommand.PlayVideo(channel, if (latest) "" else query, latest)
+            }
             "play_music" -> VoiceCommand.PlayMusic(text("query"), text("app"))
             "list_apps" -> VoiceCommand.ListApps
             "read_notifications" -> VoiceCommand.ReadNotifications

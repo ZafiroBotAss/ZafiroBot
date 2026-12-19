@@ -1,12 +1,15 @@
 package com.dremarc.zafiro.voice
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
+import android.speech.RecognitionService
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -66,7 +69,7 @@ class VoiceController(
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val actions = PhoneActions(app, phone)
+    private val actions = PhoneActions(app, phone = phone)
     private val contacts = ContactResolver(app)
     private val gate = ConfirmationGate()
 
@@ -80,6 +83,8 @@ class VoiceController(
     private var awaitingBodyFor: VoiceCommand.SendMessage? = null
     private var listenAfterSpeech = false
     private var lastRequest = ""
+    private var usingExplicitRecognizer = false
+    private var forceExplicitRecognizer = false
 
     fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -88,6 +93,26 @@ class VoiceController(
 
     fun isRecognitionAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(app)
 
+    /**
+     * Si Zafiro es el asistente predeterminado, Android puede usar su stub como reconocedor y fallar
+     * con ERROR_CLIENT; en ese caso hay que pedir un reconocedor real de forma explícita.
+     */
+    private fun defaultRecognizerIsOurs(): Boolean {
+        val value = runCatching { Settings.Secure.getString(app.contentResolver, "voice_recognition_service") }.getOrNull()
+        val component = value?.let(ComponentName::unflattenFromString) ?: return value.isNullOrBlank()
+        return component.packageName == app.packageName
+    }
+
+    /** Primer servicio de reconocimiento de otra app, prefiriendo los de Google si están instalados. */
+    private fun realRecognizer(): ComponentName? {
+        val services = runCatching {
+            app.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+        }.getOrDefault(emptyList()).mapNotNull { it.serviceInfo }.filter { it.packageName != app.packageName }
+        val pick = PREFERRED_RECOGNIZERS.firstNotNullOfOrNull { pkg -> services.firstOrNull { it.packageName == pkg } }
+            ?: services.firstOrNull()
+        return pick?.let { ComponentName(it.packageName, it.name) }
+    }
+
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
     fun startListening() {
@@ -95,7 +120,10 @@ class VoiceController(
         if (!isRecognitionAvailable()) return fail(tr("Reconocimiento de voz no disponible en este dispositivo"))
         stopSpeaking()
         releaseRecognizer()
-        val created = SpeechRecognizer.createSpeechRecognizer(app)
+        val component = if (forceExplicitRecognizer || defaultRecognizerIsOurs()) realRecognizer() else null
+        usingExplicitRecognizer = component != null
+        val created = component?.let { runCatching { SpeechRecognizer.createSpeechRecognizer(app, it) }.getOrNull() }
+            ?: SpeechRecognizer.createSpeechRecognizer(app).also { usingExplicitRecognizer = false }
         created.setRecognitionListener(listener)
         recognizer = created
         _state.update { it.copy(status = VoiceStatus.Listening, transcript = "", amplitude = 0f, error = null) }
@@ -172,6 +200,16 @@ class VoiceController(
                     fail(tr("Sin conexión para el reconocimiento de voz"))
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> fail(tr("Permiso de micrófono denegado"))
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> fail(tr("El reconocedor de voz está ocupado"))
+                SpeechRecognizer.ERROR_CLIENT -> {
+                    if (!usingExplicitRecognizer && !forceExplicitRecognizer && realRecognizer() != null) {
+                        forceExplicitRecognizer = true
+                        main.post { startListening() }
+                    } else {
+                        val message = tr("El reconocimiento de voz del sistema no respondió. Instala o activa la app de Google o Speech Services de Google y vuelve a intentarlo.")
+                        fail(message)
+                        explain(message)
+                    }
+                }
                 else -> fail(tr("Error de reconocimiento de voz ({0})", error))
             }
         }
@@ -187,6 +225,12 @@ class VoiceController(
 
     private fun fail(message: String) {
         _state.update { it.copy(status = VoiceStatus.Error, error = message, amplitude = 0f) }
+    }
+
+    /** Lee el error en voz alta sin volver a escuchar, para no entrar en bucle. */
+    private fun explain(message: String) {
+        say(message, listenAfter = false)
+        _state.update { it.copy(status = VoiceStatus.Error, error = message) }
     }
 
     private fun process(heard: String) {
@@ -265,7 +309,7 @@ class VoiceController(
             is GateOutcome.Execute -> {
                 _state.update { it.copy(pending = null, status = VoiceStatus.Thinking) }
                 work = scope.launch {
-                    val result = actions.execute(outcome.command)
+                    val result = actions.execute(outcome)
                     finish(heard, result.message, result.ok, speak = true)
                 }
             }
@@ -300,17 +344,24 @@ class VoiceController(
     }
 
     private suspend fun askAi(heard: String): VoiceCommand {
+        AiActionParser.plannerProblem(settings.settings.value)?.let { return VoiceCommand.Reply(it) }
         val planner = AiActionParser.plannerSettings(settings.settings.value)
-        val raw = withTimeoutOrNull(AI_TIMEOUT_MS) {
-            withContext(Dispatchers.IO) {
-                val out = StringBuilder()
-                assistant.streamReply(planner, emptyList(), heard, emptyList()).collect { event ->
-                    if (event is StreamEvent.TextDelta) out.append(event.text)
+        val raw = try {
+            withTimeoutOrNull(AI_TIMEOUT_MS) {
+                withContext(Dispatchers.IO) {
+                    val out = StringBuilder()
+                    assistant.streamReply(planner, emptyList(), heard, emptyList()).collect { event ->
+                        if (event is StreamEvent.TextDelta) out.append(event.text)
+                    }
+                    out.toString()
                 }
-                out.toString()
-            }
+            } ?: return VoiceCommand.Reply(tr("La IA tardó demasiado en responder. Inténtalo otra vez."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
         }
-        return raw?.let(AiActionParser::parse) ?: VoiceCommand.Unknown(heard)
+        return AiActionParser.parse(raw) ?: VoiceCommand.Unknown(heard)
     }
 
     private fun say(text: String, listenAfter: Boolean) {
@@ -366,5 +417,6 @@ class VoiceController(
     private companion object {
         const val AI_TIMEOUT_MS = 25_000L
         const val MAX_HISTORY = 30
+        val PREFERRED_RECOGNIZERS = listOf("com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as")
     }
 }

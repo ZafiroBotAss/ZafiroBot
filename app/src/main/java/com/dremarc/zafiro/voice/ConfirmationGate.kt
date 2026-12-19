@@ -2,8 +2,8 @@ package com.dremarc.zafiro.voice
 
 /** Resultado de pasar una orden o una respuesta de voz por la puerta de confirmación. */
 sealed interface GateOutcome {
-    /** Ejecutar ya. */
-    data class Execute(val command: VoiceCommand) : GateOutcome
+    /** Ejecutar ya. [confirmed] solo es true si viene de [ConfirmationGate.confirm]. */
+    data class Execute(val command: VoiceCommand, val confirmed: Boolean = false) : GateOutcome
 
     /** Mostrar y leer la confirmación; no se ejecuta nada todavía. */
     data class AskConfirmation(val command: VoiceCommand) : GateOutcome
@@ -38,7 +38,7 @@ class ConfirmationGate {
     fun confirm(): GateOutcome {
         val command = pending ?: return GateOutcome.Nothing
         pending = null
-        return GateOutcome.Execute(command)
+        return GateOutcome.Execute(command, confirmed = true)
     }
 
     fun cancel(): GateOutcome {
@@ -57,3 +57,6 @@ class ConfirmationGate {
         }
     }
 }
+
+/** Última barrera antes de ejecutar: lo sensible solo pasa si viene confirmado por la puerta. */
+fun GateOutcome.Execute.isAllowed(): Boolean = !command.requiresConfirmation() || confirmed

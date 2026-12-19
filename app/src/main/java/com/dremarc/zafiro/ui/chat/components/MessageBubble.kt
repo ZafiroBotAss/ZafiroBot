@@ -40,12 +40,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import com.dremarc.zafiro.domain.whatsapp.ReplyPart
 import com.dremarc.zafiro.domain.whatsapp.parseReply
+import com.dremarc.zafiro.domain.chat.StreamActivity
 import com.dremarc.zafiro.ui.common.EngineLogo
 import com.dremarc.zafiro.ui.common.engineNamed
-import com.dremarc.zafiro.ui.common.goldGlow
+import com.dremarc.zafiro.ui.common.neonGlow
 import com.dremarc.zafiro.ui.theme.Glow
-import com.dremarc.zafiro.ui.theme.GoldGradient
-import com.dremarc.zafiro.ui.theme.OnGold
+import com.dremarc.zafiro.ui.theme.SapphireGradient
+import com.dremarc.zafiro.ui.theme.OnSapphire
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,11 +92,11 @@ fun UserMessage(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
-                color = OnGold,
+                color = OnSapphire,
                 modifier = Modifier
-                    .goldGlow(Glow.soft * 0.6f, 0.7f)
+                    .neonGlow(Glow.soft * 0.6f, 0.7f)
                     .clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
-                    .background(GoldGradient)
+                    .background(SapphireGradient)
                     .widthIn(max = 320.dp)
                     .padding(horizontal = 18.dp, vertical = 12.dp),
             )
@@ -116,6 +117,7 @@ fun AssistantMessage(
     onSaveImage: (String) -> Unit,
     usage: UsageRecord? = null,
     whatsApp: WhatsAppActions = WhatsAppActions(),
+    activity: StreamActivity? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -135,8 +137,11 @@ fun AssistantMessage(
                     }
                 }
             }
-        } else if (isStreaming && imagePath == null) {
+        } else if (isStreaming && imagePath == null && activity == null) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+        if (isStreaming && activity != null) {
+            ThinkingIndicator(activity)
         }
         if (sources.isNotEmpty()) {
             SourceChips(sources = sources, onOpen = { openUrl(context, it.url) })

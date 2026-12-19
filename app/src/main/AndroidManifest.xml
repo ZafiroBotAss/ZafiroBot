@@ -61,6 +61,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Zafiro"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -135,6 +136,21 @@
             android:exported="true"
             android:label="${appLabel}"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <!-- Enlaces zafiro:// del servidor MCP del portátil (adb). Exigen la clave de Ajustes y activar el puente. -->
+        <activity
+            android:name=".system.BridgeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="com.dremarc.zafiro.bridge"
+            android:theme="@style/Theme.Zafiro.Bridge">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="zafiro" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

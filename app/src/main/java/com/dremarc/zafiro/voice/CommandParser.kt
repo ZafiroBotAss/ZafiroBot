@@ -13,7 +13,12 @@ internal fun fold(text: String): String = buildString(text.length) {
  */
 object CommandParser {
     private val WAKE = Regex("""^(?:(?:oye|hey|ok|okay|hola|ei|eh|salut|ola)\s+)?(?:zafiro|z4firo|safiro|zafira)\b[\s,:.]*""")
-    private val POLITE_START = Regex("""^(?:por favor|please|s'il te plait|s'il vous plait|por gentileza)[\s,]+""")
+    private val POLITE_START = Regex(
+        """^(?:(?:por favor|please|s'il te plait|s'il vous plait|por gentileza)[\s,]+)?""" +
+            """(?:(?:me\s+)?(?:puedes|podrias|podria|puede|podes|quieres|quisieras|me gustaria que|quiero que|necesito que|can you|could you|would you|will you|""" +
+            """i want you to|i need you to|i would like you to|peux-tu|peux tu|pourrais-tu|pourrais tu|voudrais-tu|tu peux|voce pode|voce poderia|pode|poderia)[\s,]+""" +
+            """(?:(?:por favor|please|s'il te plait|por gentileza)[\s,]+)?)?""",
+    )
     private val POLITE_END = Regex("""[\s,]+(?:por favor|please|s'il te plait|s'il vous plait|por gentileza)$""")
 
     private const val SEP_WORDS =
@@ -66,10 +71,21 @@ object CommandParser {
     )
 
     private val OPEN = Regex(
-        """^(?:abre(?:me)?|abrir|open|launch|start|run|lanza(?:r)?|inicia(?:r)?|ejecuta(?:r)?|ouvre|ouvrir|lance(?:r)?|demarre|abra|inicie|executa|execute)\s+""" +
+        """^(?:abre(?:me)?|abrir|open|launch|start|run|lanza(?:r)?|inicia(?:r)?|ejecuta(?:r)?|ouvre|ouvrir|lance(?:r)?|demarre|abra|abras|abres|inicie|inicies|executa|execute)\s+""" +
             """(?:(?:la|el|mi|my|the|a|o|le|l'|aplicacion|app|aplicativo|application|de|del)\s+)*(.+)$""",
     )
 
+    private val VIDEO_WORD = Regex("""\b(?:videos?|clips?)\b""")
+    private val LATEST_VIDEO = Regex(
+        """^(?:abre(?:me)?|abrir|pon(?:me)?|reproduce(?:me)?|muestra(?:me)?|ensename|play|open|show(?: me)?|watch|joue|ouvre|mets|passe|abra|toque|coloca)\s+""" +
+            """(?:(?:el|la|un|una|the|le|l'|o|a)\s+)?(?:(?:ultimo|ultima|mas reciente|mas nuevo|nuevo|latest|newest|last|most recent|dernier|derniere|recente|ultimo)\s+)""" +
+            """(?:video|clip)(?:\s+(?:mas reciente|recente|recent))?\s+(?:de|del|of|from|by|da|do|sur)\s+(?:(?:el|la|the|le|o|canal|channel|chaine)\s+)*(.+)$""",
+    )
+    private val LATEST_VIDEO_TAIL = Regex(
+        """^(?:abre(?:me)?|abrir|pon(?:me)?|reproduce(?:me)?|muestra(?:me)?|play|open|show(?: me)?|watch|joue|ouvre|mets|abra|toque)\s+""" +
+            """(?:(?:el|la|un|una|the|le|o|a)\s+)?(?:video|clip)\s+(?:mas reciente|mas nuevo|nuevo|latest|newest|most recent|recent|recente|dernier)\s+""" +
+            """(?:de|del|of|from|by|da|do|sur)\s+(?:(?:el|la|the|le|o|canal|channel|chaine)\s+)*(.+)$""",
+    )
     private val PLAY_BARE = Regex("""^(?:pon|ponme|play|toca|joue|mets|reproduce|poe)\s+(?:algo de |some |de la )?(?:musica|music|musique)$""")
     private val PLAY = Regex(
         """^(?:pon(?:me)?|reproduce(?:me)?|play|toca|toque|joue|mets|met|poe|coloca|escucha)\s+""" +
@@ -137,6 +153,11 @@ object CommandParser {
 
         CALL.find(folded)?.let { return VoiceCommand.Call(it.group(1)) }
         NAVIGATE.find(folded)?.let { return VoiceCommand.Navigate(it.group(1)) }
+        (LATEST_VIDEO.find(folded) ?: LATEST_VIDEO_TAIL.find(folded))?.let { m ->
+            val channel = m.group(1)
+            if (channel.isNotEmpty()) return VoiceCommand.PlayVideo(channel)
+        }
+        if (VIDEO_WORD.containsMatchIn(folded) && (OPEN.containsMatchIn(folded) || PLAY.containsMatchIn(folded))) return null
         OPEN.find(folded)?.let { return VoiceCommand.OpenApp(it.group(1)) }
 
         if (PLAY_BARE.matches(folded)) return VoiceCommand.PlayMusic("")

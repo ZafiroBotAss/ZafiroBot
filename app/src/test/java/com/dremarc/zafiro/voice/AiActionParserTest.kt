@@ -92,4 +92,27 @@ class LinkBuilderTest {
         assertEquals("3", ContactResolver.pick(rows, "mariana")?.number)
         assertNull(ContactResolver.pick(rows, "pedro"))
     }
+
+    @Test fun parsesYoutubeLatest() =
+        assertEquals(
+            VoiceCommand.PlayVideo("MrBeast", "", true),
+            AiActionParser.parse("""{"action":"youtube_video","args":{"channel":"MrBeast","which":"latest"}}"""),
+        )
+
+    @Test fun parsesYoutubeSearch() =
+        assertEquals(
+            VoiceCommand.PlayVideo("MrBeast", "la isla", false),
+            AiActionParser.parse("""{"action":"youtube_video","args":{"channel":"MrBeast","query":"la isla","which":"search"}}"""),
+        )
+
+    @Test fun youtubeLatestWithoutChannelIsRejected() =
+        assertNull(AiActionParser.parse("""{"action":"youtube_video","args":{"which":"latest"}}"""))
+
+    @Test fun plannerProblemWhenNothingConfigured() = assertTrue(AiActionParser.plannerProblem(AppSettings()) != null)
+
+    @Test fun plannerProblemClearedWithNvidiaKey() {
+        val s = AppSettings(freeAi = mapOf(FreeProvider.NVIDIA to FreeProviderSettings(apiKeys = listOf("k"))))
+        assertNull(AiActionParser.plannerProblem(s))
+        assertEquals("NVIDIA", AiActionParser.plannerSettings(s).engine)
+    }
 }

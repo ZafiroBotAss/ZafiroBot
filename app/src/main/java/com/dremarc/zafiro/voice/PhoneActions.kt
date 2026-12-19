@@ -7,8 +7,16 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.MediaStore
+import com.dremarc.zafiro.data.youtube.LookupProblem
+import com.dremarc.zafiro.data.youtube.LookupStep
+import com.dremarc.zafiro.data.youtube.VideoLookup
+import com.dremarc.zafiro.data.youtube.YouTubeParsing
+import com.dremarc.zafiro.data.youtube.YouTubeResolver
 import com.dremarc.zafiro.i18n.tr
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URLEncoder
 
 data class ActionResult(val ok: Boolean, val message: String)
@@ -37,10 +45,17 @@ object LinkBuilder {
 /** Ejecuta órdenes ya confirmadas con intents estándar de Android. */
 class PhoneActions(
     private val context: Context,
+    private val videos: YouTubeResolver = YouTubeResolver(),
     private val phone: () -> PhoneControl = { NoOpPhoneControl },
 ) {
 
-    suspend fun execute(command: VoiceCommand): ActionResult = when (command) {
+    /** Solo acepta salidas de [ConfirmationGate]; llamadas y mensajes exigen confirmación explícita. */
+    suspend fun execute(outcome: GateOutcome.Execute): ActionResult {
+        if (!outcome.isAllowed()) return ActionResult(false, tr("Cancelado."))
+        return run(outcome.command)
+    }
+
+    private suspend fun run(command: VoiceCommand): ActionResult = when (command) {
         is VoiceCommand.OpenApp -> openApp(command.name)
         is VoiceCommand.Call -> call(command)
         is VoiceCommand.SendMessage -> send(command)
@@ -49,6 +64,7 @@ class PhoneActions(
         is VoiceCommand.Navigate -> navigate(command.destination)
         is VoiceCommand.WebSearch -> webSearch(command.query)
         is VoiceCommand.PlayMusic -> playMusic(command)
+        is VoiceCommand.PlayVideo -> playVideo(command)
         VoiceCommand.ListApps -> listApps()
         VoiceCommand.ReadNotifications -> readNotifications()
         is VoiceCommand.Reply -> ActionResult(true, command.text)
@@ -107,18 +123,45 @@ class PhoneActions(
                 else ActionResult(false, tr("No hay app de SMS disponible."))
             }
             MessageChannel.WHATSAPP -> {
-                val url = LinkBuilder.whatsApp(command.number, command.text)
-                val opened = view(url, "com.whatsapp") || view(url, "com.whatsapp.w4b") || view(url)
-                if (!opened) return ActionResult(false, tr("No puedo abrir WhatsApp."))
                 val control = phone()
-                if (control.isAvailable && command.number != null) {
-                    delay(SEND_BUTTON_DELAY_MS)
-                    val sent = SEND_LABELS.any { control.clickByText(it) }
-                    if (sent) return ActionResult(true, tr("Mensaje enviado a {0}.", who))
+                if (command.number == null) {
+                    // Sin número no hay enlace directo: con accesibilidad se busca el chat y se deja escrito,
+                    // sin pulsar Enviar, porque el nombre podría casar con otro chat distinto del confirmado.
+                    if (control.isAvailable) {
+                        control.sendMessageViaApp(WHATSAPP_PACKAGES.first(), command.contact, command.text, confirmedSend = false)
+                        return ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
+                    }
+                    return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos.", who))
+                }
+                val url = LinkBuilder.whatsApp(command.number, command.text)
+                val opened = WHATSAPP_PACKAGES.any { view(url, it) } || view(url)
+                if (!opened) return ActionResult(false, tr("No puedo abrir WhatsApp."))
+                if (control.isAvailable && pressSendInWhatsApp(control)) {
+                    return ActionResult(true, tr("Mensaje enviado a {0}.", who))
                 }
                 ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
             }
         }
+    }
+
+    /**
+     * Ya confirmado por el usuario: espera a que el chat de WhatsApp esté en primer plano y pulsa
+     * Enviar solo allí. Si otra app ocupa la pantalla, no pulsa nada.
+     */
+    private suspend fun pressSendInWhatsApp(control: PhoneControl): Boolean {
+        val inWhatsApp = withTimeoutOrNull(SEND_WAIT_MS) {
+            while (control.activePackage() !in WHATSAPP_PACKAGES) delay(POLL_MS)
+            true
+        } ?: false
+        if (!inWhatsApp) return false
+        return withTimeoutOrNull(SEND_WAIT_MS) {
+            var sent = false
+            while (!sent && control.activePackage() in WHATSAPP_PACKAGES) {
+                sent = SEND_LABELS.any { control.clickByText(it, exact = true) }
+                if (!sent) delay(POLL_MS)
+            }
+            sent
+        } ?: false
     }
 
     private fun alarm(command: VoiceCommand.SetAlarm): ActionResult {
@@ -169,6 +212,39 @@ class PhoneActions(
         return ActionResult(false, tr("No encuentro una app de música."))
     }
 
+    private suspend fun playVideo(command: VoiceCommand.PlayVideo): ActionResult {
+        val what = listOf(command.channel, command.query).filter { it.isNotBlank() }.joinToString(" ")
+        val lookup = withContext(Dispatchers.IO) {
+            if (command.latest) videos.latest(command.channel) else videos.search(what)
+        }
+        val video = when (lookup) {
+            is VideoLookup.Failed -> return ActionResult(false, videoFailure(lookup.step, lookup.problem))
+            is VideoLookup.Found -> lookup.video
+        }
+        if (!YouTubeParsing.isVideoId(video.id)) return ActionResult(false, videoFailure(LookupStep.SEARCH, LookupProblem.NOT_FOUND))
+        val app = Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:${video.id}")).setPackage(YOUTUBE_PACKAGE)
+        val opened = launch(app) || view("https://www.youtube.com/watch?v=${video.id}", YOUTUBE_PACKAGE) ||
+            view("https://www.youtube.com/watch?v=${video.id}")
+        if (!opened) return ActionResult(false, tr("Encontré el video, pero no puedo abrir YouTube ni un navegador."))
+        val title = video.title.ifBlank { tr("el video") }
+        return if (video.channel.isBlank()) ActionResult(true, tr("Abriendo {0}.", title))
+        else ActionResult(true, tr("Abriendo {0} de {1}.", title, video.channel))
+    }
+
+    private fun videoFailure(step: LookupStep, problem: LookupProblem): String {
+        val stepText = when (step) {
+            LookupStep.CHANNEL -> tr("buscar el canal")
+            LookupStep.FEED -> tr("leer los videos del canal")
+            LookupStep.SEARCH -> tr("buscar el video")
+        }
+        val problemText = when (problem) {
+            LookupProblem.NETWORK -> tr("sin conexión con YouTube")
+            LookupProblem.BLOCKED -> tr("YouTube bloqueó la consulta")
+            LookupProblem.NOT_FOUND -> tr("sin resultados")
+        }
+        return tr("No pude abrir el video. Falló el paso «{0}»: {1}.", stepText, problemText)
+    }
+
     private fun listApps(): ActionResult {
         val names = launcherApps().map { it.first }
         if (names.isEmpty()) return ActionResult(false, tr("No puedo ver las apps instaladas."))
@@ -179,7 +255,7 @@ class PhoneActions(
 
     private fun readNotifications(): ActionResult {
         val control = phone()
-        if (!control.isAvailable) {
+        if (!control.canReadNotifications) {
             return ActionResult(false, tr("Para leer notificaciones activa el acceso de Zafiro en Ajustes del sistema."))
         }
         val items = control.readNotifications().take(MAX_NOTIFICATIONS)
@@ -199,7 +275,10 @@ class PhoneActions(
     }
 
     private companion object {
-        const val SEND_BUTTON_DELAY_MS = 2_000L
+        const val SEND_WAIT_MS = 8_000L
+        const val POLL_MS = 300L
+        val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
+        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
         const val MAX_LISTED_APPS = 25
         const val MAX_NOTIFICATIONS = 8
         val SEND_LABELS = listOf("Enviar", "Send", "Envoyer")

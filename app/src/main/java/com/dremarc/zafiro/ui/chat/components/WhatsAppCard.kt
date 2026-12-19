@@ -40,8 +40,8 @@ import com.dremarc.zafiro.data.whatsapp.WaChat
 import com.dremarc.zafiro.domain.whatsapp.WaProposal
 import com.dremarc.zafiro.domain.whatsapp.findReplyChat
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.ui.theme.GoldGradient
-import com.dremarc.zafiro.ui.theme.OnGold
+import com.dremarc.zafiro.ui.theme.SapphireGradient
+import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
 
 /** Lo que la tarjeta necesita de WhatsApp: chats con respuesta rápida y cómo responderlos. */
@@ -120,7 +120,7 @@ fun WhatsAppCard(proposal: WaProposal, actions: WhatsAppActions) {
                         PillButton(
                             if (target != null) tr("Enviar") else tr("Abrir WhatsApp"),
                             Modifier.weight(1f),
-                            gold = true,
+                            primary = true,
                             enabled = text.isNotBlank(),
                         ) {
                             error = null
@@ -185,11 +185,11 @@ fun WhatsAppCard(proposal: WaProposal, actions: WhatsAppActions) {
 }
 
 @Composable
-private fun PillButton(label: String, modifier: Modifier, gold: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+private fun PillButton(label: String, modifier: Modifier, primary: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier.clip(CircleShape)
             .then(
-                if (gold && enabled) Modifier.background(GoldGradient)
+                if (primary && enabled) Modifier.background(SapphireGradient)
                 else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -200,7 +200,7 @@ private fun PillButton(label: String, modifier: Modifier, gold: Boolean = false,
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (gold && enabled) OnGold else MaterialTheme.colorScheme.onSurface,
+            color = if (primary && enabled) OnSapphire else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

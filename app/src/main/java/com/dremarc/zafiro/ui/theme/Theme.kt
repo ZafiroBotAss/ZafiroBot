@@ -103,10 +103,6 @@ private val LightColors = lightColorScheme(
 val SapphireGradient = Brush.linearGradient(listOf(Color(0xFF3F7DFF), Color(0xFF4D8DFF), Color(0xFF22D3EE)))
 val OnSapphire = Color(0xFF020A1F)
 
-/** Nombres anteriores, conservados para que el resto de pantallas compile. */
-val GoldGradient = SapphireGradient
-val OnGold = OnSapphire
-
 @OptIn(ExperimentalTextApi::class)
 private fun variableFamily(resource: Int, vararg extra: FontVariation.Setting) = FontFamily(
     listOf(400, 500, 600, 700, 800).map { weight ->

@@ -44,6 +44,7 @@ class RoutingAssistantRepository(
             val upstream = openCode
                 ?: throw ChatException(AppError.Unavailable(tr("OpenCode no está disponible.")))
             var emittedText = false
+            emit(StreamEvent.Engine("OpenCode"))
             upstream.streamReply(settings, history, userText, attachments).collect {
                 if (it is StreamEvent.TextDelta) emittedText = true
                 emit(it)
@@ -83,6 +84,7 @@ class RoutingAssistantRepository(
     ): Boolean {
         var emittedText = false
         var failed = false
+        emit(StreamEvent.Engine(provider.label))
         free.stream(provider, settings, history, userText, attachments)
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->
@@ -106,6 +108,7 @@ class RoutingAssistantRepository(
         // Como antes: con API key va a la API; sin ella, o con Google, Claude Code.
         val upstream = if (settings.apiKey.isBlank() || settings.googleEnabled || settings.extensionsEnabled) claudeCode else anthropicApi
         var marked = false
+        emit(StreamEvent.Engine("Claude"))
         upstream.streamReply(settings, history, userText, attachments).collect { event ->
             if (settings.googleEnabled && !marked && event is StreamEvent.TextDelta) {
                 marked = true

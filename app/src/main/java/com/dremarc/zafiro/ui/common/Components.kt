@@ -114,7 +114,7 @@ fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier) {
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxSize().goldGlow(Glow.soft, 0.8f),
+            modifier = Modifier.fillMaxSize().neonGlow(Glow.soft, 0.8f),
         ) {}
         Icon(
             icon,

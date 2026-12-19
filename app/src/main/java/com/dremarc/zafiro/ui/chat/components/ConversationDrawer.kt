@@ -40,10 +40,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -78,8 +75,8 @@ import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.Conversation
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.theme.Radius
-import com.dremarc.zafiro.ui.theme.GoldGradient
-import com.dremarc.zafiro.ui.theme.OnGold
+import com.dremarc.zafiro.ui.theme.SapphireGradient
+import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
 import com.dremarc.zafiro.ui.theme.TextFont
 import androidx.compose.ui.text.font.FontWeight
@@ -107,12 +104,12 @@ fun ConversationDrawer(
     isOpen: Boolean = true,
 ) {
     val tools = listOf(
-        DrawerTool(tr("Radar"), Icons.Filled.Notifications, onOpenRadar),
+        DrawerTool(tr("Radar"), ZIcons.Notifications, onOpenRadar),
         DrawerTool("WhatsApp", Icons.Filled.Forum, onOpenWhatsApp),
         DrawerTool(tr("Uso"), Icons.Filled.DataUsage, onOpenUsage),
         DrawerTool(tr("Extensiones"), Icons.Filled.Extension, onOpenExtensions),
-        DrawerTool(tr("Terminal"), Icons.Filled.Terminal, onOpenTerminal),
-        DrawerTool(tr("Ajustes"), Icons.Filled.Settings, onOpenSettings),
+        DrawerTool(tr("Terminal"), ZIcons.Terminal, onOpenTerminal),
+        DrawerTool(tr("Ajustes"), ZIcons.Settings, onOpenSettings),
     )
     var marked by rememberSaveable(
         stateSaver = listSaver(save = { it.toList() }, restore = { it.toSet() }),
@@ -178,15 +175,15 @@ fun ConversationDrawer(
                 Text("Z4firo", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = TextFont, fontWeight = FontWeight.Bold))
             }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(MaterialTheme.shapes.medium).background(GoldGradient)
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(MaterialTheme.shapes.medium).background(SapphireGradient)
                     .clickable(onClick = onNewChat)
                     .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(ZIcons.NewChat, contentDescription = null, tint = OnGold, modifier = Modifier.size(20.dp))
+                Icon(ZIcons.NewChat, contentDescription = null, tint = OnSapphire, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(tr("Nuevo chat"), style = MaterialTheme.typography.labelLarge, color = OnGold)
+                Text(tr("Nuevo chat"), style = MaterialTheme.typography.labelLarge, color = OnSapphire)
             }
         }
 

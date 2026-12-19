@@ -1,8 +1,8 @@
 # Créditos de imágenes, logos y fuentes
 
-## Logos de motores (`res/drawable-nodpi/engine_*.png`)
+## Iconos de motores y de la interfaz (`res/drawable/ic_z_*.xml`)
 
-Paquete [`@lobehub/icons-static-png`](https://www.npmjs.com/package/@lobehub/icons-static-png) 2.13.0 (MIT), carpeta `dark/`, reducidos a 192 px. Los logos son marcas de Anthropic, Google, NVIDIA, OpenRouter, Groq y xAI; se usan solo para identificar el servicio. Z4firo no está afiliada a ninguna de esas empresas.
+Desde la 1.17 la app ya no incluye los logos PNG de terceros (`engine_*.png`, del paquete `@lobehub/icons-static-png`); se borraron. Los motores y la interfaz usan iconos monolínea vectoriales dibujados para Zafiro (`ic_z_*.xml`), sin copiar logotipos de marca. Los nombres Claude, Gemini, Groq, NVIDIA, OpenRouter y Grok son marcas de sus dueños y se citan solo para identificar el servicio; Z4firo no está afiliada a ninguna de esas empresas.
 
 ## Fotos (`res/drawable-nodpi/photo_*.webp`), CC0
 
@@ -13,6 +13,9 @@ Paquete [`@lobehub/icons-static-png`](https://www.npmjs.com/package/@lobehub/ico
 | `photo_chat` | [Flickr 28445824705](https://www.flickr.com/photos/136594255@N06/28445824705) | lisafree54 | Teñida de negro a oro |
 | `photo_usage` | [Flickr 14411447439](https://www.flickr.com/photos/60174743@N02/14411447439) | dr-scott | Reducida |
 | `photo_terminal` | [Etched circuit board after cleaning](https://commons.wikimedia.org/w/index.php?curid=113714933) | Tinux | Recorte y brillo |
+| `photo_voice` | Generada por código para Zafiro (ondas de sonido en neón zafiro) | Proyecto Zafiro | Original, sin fuente externa |
+
+Las fotos doradas heredadas se giran a azul zafiro al dibujarlas (`ui/common/Hue.kt`), sin tocar los archivos; `photo_voice` ya es zafiro y no se gira.
 
 Las licencias de Wikimedia se comprobaron en la API de Commons; las de Flickr y StockSnap vienen de los metadatos de Openverse.
 

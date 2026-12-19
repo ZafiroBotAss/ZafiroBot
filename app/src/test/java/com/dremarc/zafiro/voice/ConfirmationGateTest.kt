@@ -25,7 +25,7 @@ class ConfirmationGateTest {
         val gate = ConfirmationGate()
         assertEquals(GateOutcome.AskConfirmation(call), gate.submit(call))
         assertEquals(call, gate.pending)
-        assertEquals(GateOutcome.Execute(call), gate.confirm())
+        assertEquals(GateOutcome.Execute(call, confirmed = true), gate.confirm())
         assertNull(gate.pending)
     }
 
@@ -51,7 +51,7 @@ class ConfirmationGateTest {
     @Test fun spokenYesConfirmsAndNoCancels() {
         val gate = ConfirmationGate()
         gate.submit(call)
-        assertEquals(GateOutcome.Execute(call), gate.answer("sí"))
+        assertEquals(GateOutcome.Execute(call, confirmed = true), gate.answer("sí"))
         gate.submit(call)
         assertEquals(GateOutcome.Cancelled(call), gate.answer("no"))
     }
@@ -79,5 +79,17 @@ class ConfirmationGateTest {
         gate.submit(call)
         gate.confirm()
         assertEquals(GateOutcome.Nothing, gate.confirm())
+    }
+
+    @Test fun unconfirmedSensitiveExecuteIsRejected() {
+        assertTrue(!GateOutcome.Execute(call).isAllowed())
+        assertTrue(!GateOutcome.Execute(whatsapp).isAllowed())
+        assertTrue(GateOutcome.Execute(call, confirmed = true).isAllowed())
+        assertTrue(GateOutcome.Execute(VoiceCommand.OpenApp("x")).isAllowed())
+    }
+
+    @Test fun submitNeverExecutesSensitiveCommands() {
+        val gate = ConfirmationGate()
+        listOf(call, whatsapp, sms).forEach { assertTrue(gate.submit(it) is GateOutcome.AskConfirmation) }
     }
 }

@@ -29,5 +29,6 @@ object ZIcons {
     val Stop: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_z_stop)
     val NewChat: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_z_newchat)
     val Menu: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_z_menu)
+    val Wave: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_z_wave)
     val Gem: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_z_gem)
 }

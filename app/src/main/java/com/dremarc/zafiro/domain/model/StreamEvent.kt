@@ -13,4 +13,12 @@ sealed interface StreamEvent {
 
     /** Límites del plan de Claude que informa Claude Code. */
     data class Limits(val limits: List<PlanLimit>) : StreamEvent
+
+    /** Motor que está respondiendo ahora ("Claude", "Groq"…). */
+    data class Engine(val name: String) : StreamEvent
+
+    /** Lo que hace el motor mientras no hay texto: razonar, buscar o usar una herramienta. */
+    data class Activity(val kind: ActivityKind, val detail: String? = null, val chars: Int = 0) : StreamEvent
 }
+
+enum class ActivityKind { REASONING, SEARCH, TOOL }

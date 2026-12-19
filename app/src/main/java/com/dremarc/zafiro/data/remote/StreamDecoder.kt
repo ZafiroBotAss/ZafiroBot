@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.remote
 
+import com.dremarc.zafiro.domain.model.ActivityKind
 import com.dremarc.zafiro.domain.model.AppError
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.StreamEvent
@@ -33,10 +34,11 @@ internal class StreamDecoder {
         return when (type) {
             "content_block_start" -> {
                 val block = json["content_block"] as? JsonObject ?: return emptyList()
-                if (block.str("type") == "web_search_tool_result") {
-                    addSearchResults(block["content"] as? JsonArray)
-                } else {
-                    emptyList()
+                when (block.str("type")) {
+                    "web_search_tool_result" -> addSearchResults(block["content"] as? JsonArray)
+                    "thinking", "redacted_thinking" -> listOf(StreamEvent.Activity(ActivityKind.REASONING))
+                    "tool_use", "server_tool_use" -> listOf(toolActivity(block.str("name")))
+                    else -> emptyList()
                 }
             }
 
@@ -44,6 +46,7 @@ internal class StreamDecoder {
                 val delta = json["delta"] as? JsonObject ?: return emptyList()
                 when (delta.str("type")) {
                     "text_delta" -> listOf(StreamEvent.TextDelta(delta.str("text").orEmpty()))
+                    "thinking_delta" -> listOf(StreamEvent.Activity(ActivityKind.REASONING, chars = delta.str("thinking").orEmpty().length))
                     "citations_delta" -> {
                         val citation = delta["citation"] as? JsonObject
                         val url = citation?.str("url")
@@ -70,6 +73,15 @@ internal class StreamDecoder {
             }
 
             else -> emptyList()
+        }
+    }
+
+    private fun toolActivity(name: String?): StreamEvent.Activity {
+        val clean = name.orEmpty().substringAfterLast("__").filter { it.isLetterOrDigit() || it in "_-.:" }.take(40)
+        return if (clean.contains("search", ignoreCase = true)) {
+            StreamEvent.Activity(ActivityKind.SEARCH)
+        } else {
+            StreamEvent.Activity(ActivityKind.TOOL, clean.ifEmpty { null })
         }
     }
 

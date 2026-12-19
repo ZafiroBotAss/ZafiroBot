@@ -41,10 +41,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dremarc.zafiro.ui.theme.Glow
-import com.dremarc.zafiro.ui.theme.GoldGradient
+import com.dremarc.zafiro.ui.theme.SapphireGradient
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.Motion
-import com.dremarc.zafiro.ui.theme.OnGold
+import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
@@ -78,11 +78,11 @@ fun Modifier.pressScale(source: MutableInteractionSource, pressedScale: Float = 
 }
 
 /** Halo neón (zafiro) detras del elemento; se dibuja en la fase de dibujo, sin recomponer. */
-fun Modifier.goldGlow(strength: Float = Glow.soft, radius: Float = 1.15f): Modifier = drawBehind {
+fun Modifier.neonGlow(strength: Float = Glow.soft, radius: Float = 1.15f): Modifier = drawBehind {
     val r = size.maxDimension * radius
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Glow.gold.copy(alpha = strength), Color.Transparent),
+            listOf(Glow.neon.copy(alpha = strength), Color.Transparent),
             center = center,
             radius = r,
         ),
@@ -137,16 +137,16 @@ fun GlowButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
-    Box(modifier.then(if (enabled) Modifier.goldGlow(Glow.soft, 0.9f) else Modifier)) {
+    Box(modifier.then(if (enabled) Modifier.neonGlow(Glow.soft, 0.9f) else Modifier)) {
         Row(
             Modifier.pressScale(source).heightIn(min = 52.dp).clip(MaterialTheme.shapes.medium)
-                .background(if (enabled) GoldGradient else Brush.linearGradient(listOf(colors.surfaceContainerHighest, colors.surfaceContainerHighest)))
+                .background(if (enabled) SapphireGradient else Brush.linearGradient(listOf(colors.surfaceContainerHighest, colors.surfaceContainerHighest)))
                 .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.xl),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
         ) {
-            val tint = if (enabled) OnGold else colors.onSurfaceVariant.copy(alpha = 0.7f)
+            val tint = if (enabled) OnSapphire else colors.onSurfaceVariant.copy(alpha = 0.7f)
             if (icon != null) Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, color = tint)
         }

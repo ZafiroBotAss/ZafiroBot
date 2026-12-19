@@ -54,7 +54,7 @@ import com.dremarc.zafiro.domain.model.withFreeProvider
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.GlassCard
 import com.dremarc.zafiro.ui.common.SectionCard
-import com.dremarc.zafiro.ui.common.goldGlow
+import com.dremarc.zafiro.ui.common.neonGlow
 import com.dremarc.zafiro.ui.common.pressScale
 import com.dremarc.zafiro.ui.theme.Spacing
 
@@ -166,7 +166,7 @@ private fun FreeProviderFields(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                EngineLogo(engineOf(provider), size = 44.dp, modifier = if (keyCount > 0) Modifier.goldGlow() else Modifier)
+                EngineLogo(engineOf(provider), size = 44.dp, modifier = if (keyCount > 0) Modifier.neonGlow() else Modifier)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(provider.label, style = MaterialTheme.typography.titleMedium)
                     MutedText(if (provider.paid) "$status · ${tr("De pago")}" else status)

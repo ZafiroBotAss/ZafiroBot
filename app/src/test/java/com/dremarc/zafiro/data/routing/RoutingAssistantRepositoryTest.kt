@@ -156,7 +156,7 @@ class RoutingAssistantRepositoryTest {
         val events = replyOf(repo, settings(google = true))
 
         assertEquals(ResponseMarks.GOOGLE_HEADER + "Tienes una reunión.", textOf(events))
-        assertEquals(true, ResponseMarks.isGoogle(textOf(events.take(1))))
+        assertEquals(true, ResponseMarks.isGoogle(textOf(events.filterIsInstance<StreamEvent.TextDelta>().take(1))))
         assertEquals(emptyList<FreeProvider>(), free.asked)
         assertEquals(1, claudeCode.calls)
     }

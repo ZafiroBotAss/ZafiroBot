@@ -11,6 +11,12 @@ class CommandParserTest {
     private fun parse(text: String) = CommandParser.parse(text)
 
     @Test fun es_openApp() = assertEquals(VoiceCommand.OpenApp("Spotify"), parse("Zafiro, abre Spotify"))
+    @Test fun es_openAppConPuedes() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("puedes abrir YouTube"))
+    @Test fun es_openAppConMePuedes() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("¿Me puedes abrir YouTube, por favor?"))
+    @Test fun es_openAppConQuieroQue() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("quiero que abras YouTube"))
+    @Test fun es_openAppZafiroPodrias() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("Zafiro, podrías abrir YouTube"))
+    @Test fun en_openAppCanYou() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("can you open YouTube"))
+    @Test fun pt_openAppVocePode() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("você pode abrir o YouTube"))
     @Test fun es_openAppWithArticle() = assertEquals(VoiceCommand.OpenApp("cámara"), parse("abre la app de cámara"))
     @Test fun en_openApp() = assertEquals(VoiceCommand.OpenApp("Telegram"), parse("open Telegram"))
     @Test fun fr_openApp() = assertEquals(VoiceCommand.OpenApp("Gmail"), parse("ouvre Gmail"))
@@ -135,4 +141,10 @@ class CommandParserTest {
         assertTrue(fold(text).startsWith("mandale"))
         assertFalse(fold(text).contains('á'))
     }
+
+    @Test fun es_latestVideo() = assertEquals(VoiceCommand.PlayVideo("MrBeast"), parse("abre el último video de MrBeast"))
+    @Test fun es_latestVideoMasReciente() = assertEquals(VoiceCommand.PlayVideo("MrBeast"), parse("ponme el video más reciente de MrBeast"))
+    @Test fun en_latestVideo() = assertEquals(VoiceCommand.PlayVideo("Veritasium"), parse("play the latest video from Veritasium"))
+    @Test fun es_videoWithTopicGoesToAi() = assertNull(parse("abre el video de MrBeast sobre la isla"))
+    @Test fun es_openYoutubeStaysApp() = assertEquals(VoiceCommand.OpenApp("YouTube"), parse("abre YouTube"))
 }

@@ -28,8 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +60,8 @@ import com.dremarc.zafiro.ui.common.GlassCard
 import com.dremarc.zafiro.ui.common.GlowButton
 import com.dremarc.zafiro.ui.common.SectionHeader
 import com.dremarc.zafiro.ui.theme.Glow
+import com.dremarc.zafiro.ui.theme.OnSapphire
+import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.Spacing
 import com.dremarc.zafiro.voice.VoiceController
@@ -194,7 +194,7 @@ private fun statusText(status: VoiceStatus): String = when (status) {
     VoiceStatus.Error -> tr("Error")
 }
 
-/** Orbe dorado: crece con la voz al escuchar y late despacio mientras piensa. */
+/** Orbe de neón zafiro: crece con la voz al escuchar y late despacio mientras piensa. */
 @Composable
 private fun VoiceOrb(status: VoiceStatus, amplitude: Float, onClick: () -> Unit) {
     val reduce = LocalReduceMotion.current
@@ -211,7 +211,7 @@ private fun VoiceOrb(status: VoiceStatus, amplitude: Float, onClick: () -> Unit)
         label = "orb-beat",
     )
     val busy = !reduce && (status == VoiceStatus.Thinking || status == VoiceStatus.Speaking)
-    val core = if (status == VoiceStatus.Error) MaterialTheme.colorScheme.error else Glow.gold
+    val core = if (status == VoiceStatus.Error) MaterialTheme.colorScheme.error else Glow.neon
     val description = tr("Asistente de voz")
     Box(
         Modifier.size(220.dp).clip(CircleShape).semantics { contentDescription = description }
@@ -239,9 +239,9 @@ private fun VoiceOrb(status: VoiceStatus, amplitude: Float, onClick: () -> Unit)
             )
         }
         Icon(
-            imageVector = if (status == VoiceStatus.Listening) Icons.Filled.Stop else Icons.Filled.Mic,
+            imageVector = if (status == VoiceStatus.Listening) ZIcons.Stop else ZIcons.Mic,
             contentDescription = null,
-            tint = Color(0xFF1A0E00),
+            tint = OnSapphire,
             modifier = Modifier.size(40.dp),
         )
     }

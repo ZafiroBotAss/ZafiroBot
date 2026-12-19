@@ -306,7 +306,7 @@ fun ChatScreen(
                             HomeCard(tr("Uso"), tr("Tokens y límites"), R.drawable.photo_usage, onOpenUsage),
                             HomeCard(tr("Terminal"), tr("Linux y herramientas"), R.drawable.photo_terminal, onOpenTerminal),
                         ) + listOfNotNull(
-                            onOpenVoice?.let { HomeCard(tr("Voz"), tr("Habla con Zafiro"), R.drawable.photo_chat, it) },
+                            onOpenVoice?.let { HomeCard(tr("Voz"), tr("Habla con Zafiro"), R.drawable.photo_voice, it, hueShift = false) },
                         ),
                         onSuggestion = viewModel::onDraftChange,
                         insets = padding,
@@ -344,6 +344,7 @@ fun ChatScreen(
                                 sources = state.streamingSources,
                                 imagePath = null,
                                 isStreaming = true,
+                                activity = state.activity,
                                 isSpeaking = false,
                                 onSpeak = {},
                                 onStopSpeaking = {},

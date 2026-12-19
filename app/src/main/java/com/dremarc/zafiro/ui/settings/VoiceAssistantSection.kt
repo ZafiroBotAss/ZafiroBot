@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import com.dremarc.zafiro.ui.common.neonGlow
+import com.dremarc.zafiro.ui.theme.Glow
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.dremarc.zafiro.ui.common.IconBadge
+import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -89,7 +96,7 @@ internal fun VoiceAssistantSection() {
     var showDisclosure by remember { mutableStateOf(false) }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
-    SectionCard(title = tr("Asistente de voz"), icon = Icons.Filled.Mic) {
+    SectionCard(title = tr("Asistente de voz"), icon = ZIcons.Wave) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             MutedText(
                 tr("Todo es opcional y lo activas tú. Nada sale del teléfono salvo lo que tú le pides a la IA; Zafiro no guarda ni registra lo que lee.")
@@ -99,6 +106,7 @@ internal fun VoiceAssistantSection() {
 
     PermissionCard(
         title = tr("Micrófono"),
+        icon = ZIcons.Mic,
         enabled = status.microphone,
         description = tr("Para escucharte cuando hablas con el asistente. El reconocimiento de voz lo hace el sistema."),
         action = tr("Conceder permiso"),
@@ -106,6 +114,7 @@ internal fun VoiceAssistantSection() {
     )
     PermissionCard(
         title = tr("Accesibilidad"),
+        icon = ZIcons.Accessibility,
         enabled = status.accessibility,
         description = tr("Permite leer lo que hay en pantalla y pulsar o escribir por ti cuando lo pides."),
         action = tr("Abrir ajustes de accesibilidad"),
@@ -113,6 +122,7 @@ internal fun VoiceAssistantSection() {
     )
     PermissionCard(
         title = tr("Acceso a notificaciones"),
+        icon = ZIcons.Notifications,
         enabled = status.notifications,
         description = tr("Permite leerte tus notificaciones recientes. Solo se guardan en memoria, nunca en disco."),
         action = tr("Abrir acceso a notificaciones"),
@@ -120,6 +130,7 @@ internal fun VoiceAssistantSection() {
     )
     PermissionCard(
         title = tr("Asistente predeterminado"),
+        icon = ZIcons.Gem,
         enabled = status.assistant,
         description = tr("Para llamar a Zafiro con el gesto de asistente o manteniendo pulsado el botón de encendido."),
         action = tr("Abrir ajustes del asistente"),
@@ -127,6 +138,8 @@ internal fun VoiceAssistantSection() {
             openFirst(context, Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
         },
     )
+
+    BridgeSection()
 
     if (showDisclosure) {
         AlertDialog(
@@ -158,7 +171,7 @@ internal fun VoiceAssistantSection() {
 }
 
 @Composable
-private fun PermissionCard(title: String, enabled: Boolean, description: String, action: String, onClick: () -> Unit) {
+private fun PermissionCard(title: String, icon: ImageVector, enabled: Boolean, description: String, action: String, onClick: () -> Unit) {
     SectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Row(
@@ -166,7 +179,11 @@ private fun PermissionCard(title: String, enabled: Boolean, description: String,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.weight(1f)) {
+                    IconBadge(icon)
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                }
+                StatusDot(enabled)
                 Text(
                     if (enabled) tr("Activado") else tr("Desactivado"),
                     style = MaterialTheme.typography.labelLarge,
@@ -177,4 +194,15 @@ private fun PermissionCard(title: String, enabled: Boolean, description: String,
             OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(action) }
         }
     }
+}
+
+/** Punto de estado: neón zafiro encendido o gris apagado. */
+@Composable
+private fun StatusDot(enabled: Boolean) {
+    val color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    androidx.compose.foundation.layout.Box(
+        Modifier.padding(end = Spacing.sm).size(8.dp)
+            .then(if (enabled) Modifier.neonGlow(Glow.strong, 1f) else Modifier)
+            .background(color, CircleShape),
+    )
 }

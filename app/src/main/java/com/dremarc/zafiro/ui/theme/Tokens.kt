@@ -28,9 +28,8 @@ object Elevation {
 }
 
 object Glow {
-    /** Azul zafiro neón (nombre histórico, ya no es dorado). */
-    val gold = Color(0xFF4D8DFF)
-    val neon = gold
+    /** Azul zafiro neón. */
+    val neon = Color(0xFF4D8DFF)
     val cyan = Color(0xFF22D3EE)
     val violet = Color(0xFFA78BFA)
     const val soft = 0.16f

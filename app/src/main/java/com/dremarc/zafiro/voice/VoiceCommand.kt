@@ -22,6 +22,7 @@ sealed interface VoiceCommand {
     data class Navigate(val destination: String) : VoiceCommand
     data class WebSearch(val query: String) : VoiceCommand
     data class PlayMusic(val query: String, val app: String = "") : VoiceCommand
+    data class PlayVideo(val channel: String, val query: String = "", val latest: Boolean = true) : VoiceCommand
     data object ListApps : VoiceCommand
     data object ReadNotifications : VoiceCommand
 
