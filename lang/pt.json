@@ -616,5 +616,9 @@
  "mod.json no es válido: {0}": "mod.json não é válido: {0}",
  "{0} (opcional)": "{0} (opcional)",
  "¿Desinstalar {0}?": "Desinstalar {0}?",
- "Paquetes de órdenes de voz y permisos": "Pacotes de comandos de voz e permissões"
+ "Paquetes de órdenes de voz y permisos": "Pacotes de comandos de voz e permissões",
+ "Mods: instala paquetes de comandos de voz desde Ajustes → Mods": "Mods: instale pacotes de comandos de voz em Ajustes → Mods",
+ "Abre webs por voz en el navegador que digas, por ejemplo «abre Claude en Brave»": "Abra sites por voz no navegador que você disser, por exemplo «abra o Claude no Brave»",
+ "Panel de voz compacto que no tapa la pantalla": "Painel de voz compacto que não cobre a tela",
+ "Base para que Zafiro use la pantalla por ti, con apps sensibles bloqueadas": "Base para o Zafiro usar a tela por você, com apps sensíveis bloqueados"
 }
