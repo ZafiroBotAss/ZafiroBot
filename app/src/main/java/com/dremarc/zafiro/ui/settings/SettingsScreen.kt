@@ -93,11 +93,18 @@ fun SettingsScreen(
                 .haze(haze)
                 .verticalScroll(scroll)
                 .padding(padding)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, top = Spacing.md, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             when (page) {
-                null -> SettingsMenu(onOpen = { if (it == SettingsPage.MODS) onOpenMods() else page = it })
+                null -> SettingsMenu(
+                    darkTheme = draft.darkTheme,
+                    onDarkThemeChange = { value ->
+                        viewModel.edit { it.copy(darkTheme = value) }
+                        viewModel.save()
+                    },
+                    onOpen = { if (it == SettingsPage.MODS) onOpenMods() else page = it },
+                )
                 SettingsPage.CLAUDE -> SectionCard(title = "Anthropic", icon = ZIcons.Auto) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         OutlinedTextField(
@@ -122,6 +129,21 @@ fun SettingsScreen(
                         )
 
                         OutlinedTextField(
+                            value = draft.systemPrompt,
+                            onValueChange = { value -> viewModel.edit { it.copy(systemPrompt = value) } },
+                            label = { Text(tr("Prompt del sistema (personalidad)")) },
+                            minLines = 4,
+                            maxLines = 12,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TextButton(onClick = { viewModel.restoreDefaultPrompt() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(tr("Restaurar personalidad por defecto"))
+                        }
+                    }
+                }
+                SettingsPage.MODEL -> SectionCard(title = tr("Modelo"), icon = ZIcons.Auto) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        OutlinedTextField(
                             value = draft.model,
                             onValueChange = { value -> viewModel.edit { it.copy(model = value) } },
                             label = { Text(tr("ID del modelo")) },
@@ -142,18 +164,6 @@ fun SettingsScreen(
                                     modifier = Modifier.minimumInteractiveComponentSize(),
                                 )
                             }
-                        }
-
-                        OutlinedTextField(
-                            value = draft.systemPrompt,
-                            onValueChange = { value -> viewModel.edit { it.copy(systemPrompt = value) } },
-                            label = { Text(tr("Prompt del sistema (personalidad)")) },
-                            minLines = 4,
-                            maxLines = 12,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        TextButton(onClick = { viewModel.restoreDefaultPrompt() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(tr("Restaurar personalidad por defecto"))
                         }
                     }
                 }

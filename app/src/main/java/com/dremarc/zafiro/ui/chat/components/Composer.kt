@@ -61,21 +61,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.ui.common.acrylic
-import com.dremarc.zafiro.ui.common.acrylicBorder
+import com.dremarc.zafiro.ui.theme.Arena
 import com.dremarc.zafiro.ui.theme.Spacing
-import dev.chrisbanes.haze.HazeState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 
 /** Capacidad del chat que se enciende o apaga. */
 private class Tool(val label: String, val icon: ImageVector, val active: Boolean, val onChange: (Boolean) -> Unit)
 
-/**
- * Panel acrílico flotante: texto arriba; abajo adjuntar, modelo, voz y enviar.
- * Las herramientas viven en la hoja del botón +; solo las encendidas ocupan sitio.
- */
 @Composable
 fun Composer(
-    haze: HazeState,
     draft: String,
     onDraftChange: (String) -> Unit,
     attachments: List<Attachment>,
@@ -97,6 +95,7 @@ fun Composer(
     extensionsEnabled: Boolean = false,
     onToggleExtensions: (Boolean) -> Unit = {},
     onOpenVoice: (() -> Unit)? = null,
+    bottomChrome: Dp = 0.dp,
     modelSelector: @Composable () -> Unit = {},
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -106,21 +105,28 @@ fun Composer(
         Tool(tr("Mi Google"), Icons.Filled.Email, googleEnabled, onToggleGoogle),
         Tool(tr("Extensiones"), ZIcons.Apps, extensionsEnabled, onToggleExtensions),
     )
-    val shape = MaterialTheme.shapes.extraLarge
+    val shape = RoundedCornerShape(Arena.cardRadius + 4.dp)
+    val density = LocalDensity.current
+    val imeOpen = WindowInsets.ime.getBottom(density) > 0
+    val bottomPadding = if (imeOpen) 0.dp else bottomChrome
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // Scaffold no aplica insets al bottomBar. union toma el mayor (teclado o barra de gestos) sin sumarlos.
             .windowInsetsPadding(
                 WindowInsets.ime
                     .union(WindowInsets.navigationBars)
                     .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             )
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            .padding(bottom = bottomPadding)
+            .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm),
     ) {
         Column(
-            Modifier.fillMaxWidth().acrylic(haze, shape).border(acrylicBorder(), shape)
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Arena.card)
+                .border(Arena.borderWidth, Arena.border, shape)
                 .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
         ) {
             val active = tools.filter { it.active }
@@ -156,25 +162,42 @@ fun Composer(
             TextField(
                 value = draft,
                 onValueChange = onDraftChange,
-                placeholder = { Text(tr("Pregunta a Z4firo…"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = {
+                    Text(
+                        tr("Pregunta a Z4firo…"),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = Arena.textSecondary,
+                    )
+                },
                 maxLines = 6,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
+                    focusedTextColor = Arena.textPrimary,
+                    unfocusedTextColor = Arena.textPrimary,
+                    cursorColor = Arena.accentFilled,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { sheetOpen = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = tr("Adjuntar y herramientas"))
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = tr("Adjuntar y herramientas"),
+                        tint = Arena.textSecondary,
+                    )
                 }
                 Box(Modifier.weight(1f)) { modelSelector() }
                 if (onOpenVoice != null) {
-                    IconButton(onClick = onOpenVoice) {
-                        Icon(ZIcons.Wave, contentDescription = tr("Asistente de voz"), tint = MaterialTheme.colorScheme.primary)
+                    IconButton(
+                        onClick = onOpenVoice,
+                        modifier = Modifier.size(44.dp).clip(CircleShape).background(Arena.sand),
+                    ) {
+                        Icon(ZIcons.Wave, contentDescription = tr("Asistente de voz"), tint = Arena.accentText)
                     }
                 }
                 val mode = actionModeFor(isStreaming, canSend)

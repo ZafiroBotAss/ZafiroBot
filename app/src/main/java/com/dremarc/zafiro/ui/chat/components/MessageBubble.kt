@@ -1,6 +1,8 @@
 package com.dremarc.zafiro.ui.chat.components
 
-import com.dremarc.zafiro.ui.theme.ReadingFont
+import com.dremarc.zafiro.ui.theme.ArenaSerif
+import com.dremarc.zafiro.ui.theme.Arena
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -43,10 +45,6 @@ import com.dremarc.zafiro.domain.whatsapp.parseReply
 import com.dremarc.zafiro.domain.chat.StreamActivity
 import com.dremarc.zafiro.ui.common.EngineLogo
 import com.dremarc.zafiro.ui.common.engineNamed
-import com.dremarc.zafiro.ui.common.neonGlow
-import com.dremarc.zafiro.ui.theme.Glow
-import com.dremarc.zafiro.ui.theme.SapphireGradient
-import com.dremarc.zafiro.ui.theme.OnSapphire
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,7 +66,10 @@ import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.modelLabel
 import com.dremarc.zafiro.ui.usage.formatTokens
 
-/** Mensaje del usuario: burbuja compacta alineada a la derecha, con esquina pequeña donde nace. */
+private val UserBubbleShape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
+private val AssistantBubbleShape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
+
+/** Mensaje del usuario: burbuja suave en acento claro, alineada a la derecha. */
 @Composable
 fun UserMessage(
     text: String,
@@ -92,19 +93,18 @@ fun UserMessage(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
-                color = OnSapphire,
+                color = Arena.textPrimary,
                 modifier = Modifier
-                    .neonGlow(Glow.soft * 0.6f, 0.7f)
-                    .clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
-                    .background(SapphireGradient)
                     .widthIn(max = 320.dp)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .clip(UserBubbleShape)
+                    .background(Arena.accentSoft)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }
 }
 
-/** Respuesta del asistente: texto a ancho completo, sin burbuja, para leer cómodamente. */
+/** Respuesta del asistente: tarjeta blanca con borde fino y texto en serif. */
 @Composable
 fun AssistantMessage(
     text: String,
@@ -125,23 +125,35 @@ fun AssistantMessage(
         if (imagePath != null) {
             GeneratedImage(imagePath)
         }
-        if (text.isNotBlank()) {
-            if (isStreaming) {
-                ReadingText("$text ▍")
-            } else {
-                // Los bloques de WhatsApp se muestran como tarjeta de envío, no como código.
-                remember(text) { parseReply(text) }.forEach { part ->
-                    when (part) {
-                        is ReplyPart.Prose -> ReadingText(part.text)
-                        is ReplyPart.Send -> WhatsAppCard(part.proposal, whatsApp)
+        val hasBody = text.isNotBlank() || (isStreaming && imagePath == null) || (isStreaming && activity != null)
+        if (hasBody) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AssistantBubbleShape)
+                    .background(Arena.card)
+                    .border(Arena.borderWidth, Arena.border, AssistantBubbleShape)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (text.isNotBlank()) {
+                    if (isStreaming) {
+                        ReadingText("$text ▍")
+                    } else {
+                        remember(text) { parseReply(text) }.forEach { part ->
+                            when (part) {
+                                is ReplyPart.Prose -> ReadingText(part.text)
+                                is ReplyPart.Send -> WhatsAppCard(part.proposal, whatsApp)
+                            }
+                        }
                     }
+                } else if (isStreaming && imagePath == null && activity == null) {
+                    PiscesLoader(size = 20.dp)
+                }
+                if (isStreaming && activity != null) {
+                    ThinkingIndicator(activity)
                 }
             }
-        } else if (isStreaming && imagePath == null && activity == null) {
-            PiscesLoader(size = 20.dp)
-        }
-        if (isStreaming && activity != null) {
-            ThinkingIndicator(activity)
         }
         if (sources.isNotEmpty()) {
             SourceChips(sources = sources, onOpen = { openUrl(context, it.url) })
@@ -241,7 +253,7 @@ private fun ReadingText(text: String) {
     MaterialTheme(
         typography = type.copy(
             bodyLarge = type.bodyLarge.copy(
-                fontFamily = ReadingFont, fontSize = 17.sp, lineHeight = 27.sp, fontFeatureSettings = "lnum",
+                fontFamily = ArenaSerif, fontSize = 17.sp, lineHeight = 27.sp, fontFeatureSettings = "lnum",
             ),
         ),
     ) {

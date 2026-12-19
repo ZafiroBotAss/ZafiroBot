@@ -32,11 +32,33 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavHostController
+import com.dremarc.zafiro.ui.chat.ConversationsScreen
+import com.dremarc.zafiro.ui.home.HomeScreen
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.theme.Spacing
 import com.dremarc.zafiro.ui.chat.components.WhatsAppActions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private object Routes {
+    const val HOME = "home"
     const val CHAT = "chat"
+    const val CONVERSATIONS = "conversations"
     const val SETTINGS = "settings"
     const val TERMINAL = "terminal"
     const val RADAR = "radar"
@@ -44,6 +66,24 @@ private object Routes {
     const val USAGE = "usage"
     const val EXTENSIONS = "extensions"
     const val MODS = "mods"
+}
+
+private fun ArenaTab.route(): String = when (this) {
+    ArenaTab.Home -> Routes.HOME
+    ArenaTab.Chat -> Routes.CHAT
+    ArenaTab.Radar -> Routes.RADAR
+    ArenaTab.Terminal -> Routes.TERMINAL
+    ArenaTab.Settings -> Routes.SETTINGS
+}
+
+private fun tabOf(route: String?): ArenaTab? = ArenaTab.entries.firstOrNull { it.route() == route }
+
+private fun NavHostController.selectTab(tab: ArenaTab) {
+    navigate(tab.route()) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 @Composable
@@ -58,87 +98,162 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
 
     if (showVoice) VoicePanel(controller = container.voice, onDismiss = { showVoice = false })
 
-    // Las pantallas entran deslizando desde la derecha y salen por el mismo lado.
-    NavHost(
-        navController = navController,
-        startDestination = Routes.CHAT,
-        enterTransition = { slideInHorizontally(tween(280)) { it / 4 } + fadeIn(tween(280)) },
-        exitTransition = { fadeOut(tween(180)) },
-        popEnterTransition = { fadeIn(tween(240)) },
-        popExitTransition = { slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(220)) },
-    ) {
-        composable(Routes.CHAT) {
-            val viewModel: ChatViewModel = viewModel(
-                factory = viewModelFactoryOf {
-                    ChatViewModel(
-                        conversations = container.conversationRepository,
-                        assistant = container.assistantRepository,
-                        imageGenerator = container.imageGenerator,
-                        media = container.mediaRepository,
-                        settings = container.settingsRepository,
-                        usageLog = container.usage,
+    val chatViewModel: ChatViewModel = viewModel(
+        factory = viewModelFactoryOf {
+            ChatViewModel(
+                conversations = container.conversationRepository,
+                assistant = container.assistantRepository,
+                imageGenerator = container.imageGenerator,
+                media = container.mediaRepository,
+                settings = container.settingsRepository,
+                usageLog = container.usage,
+            )
+        },
+    )
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentTab = tabOf(backStackEntry?.destination?.route)
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val barVisible = currentTab != null && !imeVisible
+
+    Column(Modifier.fillMaxSize().background(Arena.background)) {
+        Box(
+            Modifier
+                .weight(1f)
+                .then(if (barVisible) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.HOME,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { slideInHorizontally(tween(280)) { it / 4 } + fadeIn(tween(280)) },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(240)) },
+                popExitTransition = { slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(220)) },
+            ) {
+                composable(
+                    Routes.HOME,
+                    enterTransition = { fadeIn(tween(220)) },
+                    exitTransition = { fadeOut(tween(180)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { fadeOut(tween(180)) },
+                ) {
+                    HomeScreen(
+                        onOpenRadar = { navController.selectTab(ArenaTab.Radar) },
+                        onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
+                        onOpenUsage = { navController.navigate(Routes.USAGE) },
+                        onOpenTerminal = { navController.selectTab(ArenaTab.Terminal) },
+                        onSuggestion = { text ->
+                            chatViewModel.newChat()
+                            chatViewModel.onDraftChange(text)
+                            chatViewModel.send()
+                            navController.selectTab(ArenaTab.Chat)
+                        },
                     )
-                },
-            )
-            val extensions by container.extensions.data.collectAsStateWithLifecycle()
-            val whatsApp by container.whatsApp.state.collectAsStateWithLifecycle()
-            ChatScreen(
-                viewModel = viewModel,
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
-                onOpenRadar = { navController.navigate(Routes.RADAR) },
-                onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
-                onOpenUsage = { navController.navigate(Routes.USAGE) },
-                onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
-                onOpenVoice = { showVoice = true },
-                hasExtensions = extensions.usable,
-                isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
-                whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
-            )
-        }
+                }
 
-        composable(Routes.RADAR) {
-            RadarScreen(radar = container.radar, onBack = { navController.popBackStack() })
-        }
+                composable(
+                    Routes.CHAT,
+                    enterTransition = { fadeIn(tween(220)) },
+                    exitTransition = { fadeOut(tween(180)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { fadeOut(tween(180)) },
+                ) {
+                    val extensions by container.extensions.data.collectAsStateWithLifecycle()
+                    val whatsApp by container.whatsApp.state.collectAsStateWithLifecycle()
+                    ChatScreen(
+                        viewModel = chatViewModel,
+                        onOpenConversations = { navController.navigate(Routes.CONVERSATIONS) },
+                        onOpenVoice = { showVoice = true },
+                        hasExtensions = extensions.usable,
+                        isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
+                        whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
+                    )
+                }
 
-        composable(Routes.EXTENSIONS) {
-            ExtensionsScreen(
-                extensions = container.extensions,
-                discover = container.mcpDiscovery::tools,
-                onBack = { navController.popBackStack() },
-            )
-        }
+                composable(Routes.CONVERSATIONS) {
+                    val backToChat = {
+                        if (!navController.popBackStack(Routes.CHAT, false)) navController.selectTab(ArenaTab.Chat)
+                    }
+                    ConversationsScreen(
+                        viewModel = chatViewModel,
+                        onOpenConversation = backToChat,
+                        onNewChat = backToChat,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
 
-        composable(Routes.MODS) {
-            ModsScreen(mods = container.mods, onBack = { navController.popBackStack() })
-        }
+                composable(
+                    Routes.RADAR,
+                    enterTransition = { fadeIn(tween(220)) },
+                    exitTransition = { fadeOut(tween(180)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { fadeOut(tween(180)) },
+                ) {
+                    RadarScreen(radar = container.radar, onBack = { navController.selectTab(ArenaTab.Home) })
+                }
 
-        composable(Routes.USAGE) {
-            UsageScreen(usage = container.usage, onBack = { navController.popBackStack() })
-        }
+                composable(Routes.EXTENSIONS) {
+                    ExtensionsScreen(
+                        extensions = container.extensions,
+                        discover = container.mcpDiscovery::tools,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
 
-        composable(Routes.WHATSAPP) {
-            WhatsAppScreen(whatsApp = container.whatsApp, onBack = { navController.popBackStack() })
-        }
+                composable(Routes.MODS) {
+                    ModsScreen(mods = container.mods, onBack = { navController.popBackStack() })
+                }
 
-        composable(Routes.TERMINAL) {
-            TerminalScreen(
-                store = container.terminalSessions,
-                onBack = { navController.popBackStack() },
-            )
-        }
+                composable(Routes.USAGE) {
+                    UsageScreen(usage = container.usage, onBack = { navController.popBackStack() })
+                }
 
-        composable(Routes.SETTINGS) {
-            val viewModel: SettingsViewModel = viewModel(
-                factory = viewModelFactoryOf { SettingsViewModel(container.settingsRepository) },
-            )
-            SettingsScreen(
-                viewModel = viewModel,
-                updateSection = { UpdateSection(container.updater) },
-                languageSection = { LanguageSection(container.languages) },
-                backupSection = { BackupSection(container.backup, onRestored = viewModel::reload) },
-                onOpenMods = { navController.navigate(Routes.MODS) },
-                onBack = { navController.popBackStack() },
+                composable(Routes.WHATSAPP) {
+                    WhatsAppScreen(whatsApp = container.whatsApp, onBack = { navController.popBackStack() })
+                }
+
+                composable(
+                    Routes.TERMINAL,
+                    enterTransition = { fadeIn(tween(220)) },
+                    exitTransition = { fadeOut(tween(180)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { fadeOut(tween(180)) },
+                ) {
+                    TerminalScreen(
+                        store = container.terminalSessions,
+                        onBack = { navController.selectTab(ArenaTab.Home) },
+                    )
+                }
+
+                composable(
+                    Routes.SETTINGS,
+                    enterTransition = { fadeIn(tween(220)) },
+                    exitTransition = { fadeOut(tween(180)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { fadeOut(tween(180)) },
+                ) {
+                    val viewModel: SettingsViewModel = viewModel(
+                        factory = viewModelFactoryOf { SettingsViewModel(container.settingsRepository) },
+                    )
+                    SettingsScreen(
+                        viewModel = viewModel,
+                        updateSection = { UpdateSection(container.updater) },
+                        languageSection = { LanguageSection(container.languages) },
+                        backupSection = { BackupSection(container.backup, onRestored = viewModel::reload) },
+                        onOpenMods = { navController.navigate(Routes.MODS) },
+                        onBack = { navController.selectTab(ArenaTab.Home) },
+                    )
+                }
+            }
+        }
+        if (barVisible && currentTab != null) {
+            ArenaTabBar(
+                selected = currentTab,
+                onSelect = { tab -> if (tab != currentTab) navController.selectTab(tab) },
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm),
             )
         }
     }
