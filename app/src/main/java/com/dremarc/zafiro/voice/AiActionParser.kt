@@ -20,6 +20,7 @@ object AiActionParser {
         Format: {"action": "<name>", "args": {...}}
         Actions and args:
         open_app {"app": string}
+        open_url {"site": string, "url": string, "browser": string}  (open a website, optionally in a named browser; url must be the official https address if you know it, else empty)
         call {"contact": string}
         send_message {"channel": "whatsapp" | "sms", "contact": string, "text": string}
         set_alarm {"hour": 0-23, "minute": 0-59, "label": string}
@@ -72,6 +73,11 @@ object AiActionParser {
         fun text(key: String) = args[key].str()?.trim().orEmpty()
         return when (action) {
             "open_app" -> text("app").ifEmpty { null }?.let { VoiceCommand.OpenApp(it) }
+            "open_url" -> {
+                val url = WebLinks.validate(text("url"))
+                val site = text("site").ifEmpty { url?.let(WebLinks::displayName).orEmpty() }
+                if (site.isEmpty()) null else VoiceCommand.OpenUrl(site, text("browser").ifEmpty { null }, url)
+            }
             "call" -> text("contact").ifEmpty { null }?.let { VoiceCommand.Call(it) }
             "send_message" -> {
                 val contact = text("contact")

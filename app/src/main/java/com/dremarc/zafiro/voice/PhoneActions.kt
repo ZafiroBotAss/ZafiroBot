@@ -4,6 +4,7 @@ import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.MediaStore
@@ -57,6 +58,7 @@ class PhoneActions(
 
     private suspend fun run(command: VoiceCommand): ActionResult = when (command) {
         is VoiceCommand.OpenApp -> openApp(command.name)
+        is VoiceCommand.OpenUrl -> openUrl(command)
         is VoiceCommand.Call -> call(command)
         is VoiceCommand.SendMessage -> send(command)
         is VoiceCommand.SetAlarm -> alarm(command)
@@ -101,6 +103,31 @@ class PhoneActions(
             ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
         return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first))
         else ActionResult(false, tr("No puedo abrir {0}.", app.first))
+    }
+
+    private fun browsers(): List<BrowserApp> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+        return runCatching { pm.queryIntentActivities(intent, PackageManager.MATCH_ALL) }.getOrDefault(emptyList())
+            .map { BrowserApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+            .distinctBy { it.packageName }
+    }
+
+    private fun openUrl(command: VoiceCommand.OpenUrl): ActionResult {
+        val known = command.url?.let { WebLinks.validate(it) } ?: WebLinks.resolve(command.site)
+        val url = known ?: WebLinks.validate(LinkBuilder.searchUrl(command.site))
+            ?: return ActionResult(false, tr("No puedo abrir {0}.", command.site))
+        val name = WebLinks.displayName(url)
+        val wanted = command.browser?.takeIf { it.isNotBlank() }
+        val browser = wanted?.let { BrowserMatch.pick(it, browsers()) }
+        val inBrowser = browser != null && view(url, browser.packageName)
+        if (!inBrowser && !view(url)) return ActionResult(false, tr("No hay navegador disponible."))
+        return when {
+            known == null -> ActionResult(true, tr("No conozco la web {0}; la busco en internet.", command.site))
+            inBrowser -> ActionResult(true, tr("Abriendo {0} en {1}.", name, browser!!.label))
+            wanted != null -> ActionResult(true, tr("{0} no está instalado. Abro {1} en el navegador predeterminado.", wanted, name))
+            else -> ActionResult(true, tr("Abriendo {0}.", name))
+        }
     }
 
     private fun call(command: VoiceCommand.Call): ActionResult {

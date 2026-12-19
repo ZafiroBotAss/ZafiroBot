@@ -75,6 +75,23 @@ object CommandParser {
             """(?:(?:la|el|mi|my|the|a|o|le|l'|aplicacion|app|aplicativo|application|de|del)\s+)*(.+)$""",
     )
 
+    private const val WEB_VERBS =
+        """abre(?:me)?|abrir|open|launch|ouvre|ouvrir|abra|lanza(?:r)?|entra(?:r)?(?: a| en)?|ve a|visita(?:r)?|visit|go to|goto|accede a|acceder a|""" +
+            """va sur|vai para|acesse|visite|navega(?:r)?(?: a| hacia)?|navigate to|ir a"""
+    private const val ARTICLES = "el|la|los|las|mi|my|the|a|o|le|l'|um|un|una"
+    private const val IN_WORDS = "en|in|on|dans|no|na|sur|con|with|using|usando|dentro de"
+    private val BROWSER_NAMES = BrowserMatch.NAMES.joinToString("|") { Regex.escape(it) }
+    private val WEB_PREFIX = Regex("""^(?:$WEB_VERBS)\s+""")
+    private val WEB_FILLER = Regex(
+        """^(?:(?:$ARTICLES|pagina|pagina web|web|sitio|sitio web|site|website|page|de|del|of|da|do|du|app|aplicacion)\s+)+""",
+    )
+    private val BROWSER_NAMED = Regex(
+        """\s+(?:$IN_WORDS)\s+(?:(?:$ARTICLES)\s+)*(?:(?:navegador|browser|navigateur|navegador web|web browser)\s+(?:de|of|do|du|web)?\s*)?($BROWSER_NAMES)(?:\s+(?:browser|navigateur|navegador))?$""",
+    )
+    private val BROWSER_GENERIC = Regex(
+        """\s+(?:$IN_WORDS)\s+(?:(?:$ARTICLES)\s+)*(?:navegador|browser|navigateur)(?: web)?$""",
+    )
+
     private val VIDEO_WORD = Regex("""\b(?:videos?|clips?)\b""")
     private val LATEST_VIDEO = Regex(
         """^(?:abre(?:me)?|abrir|pon(?:me)?|reproduce(?:me)?|muestra(?:me)?|ensename|play|open|show(?: me)?|watch|joue|ouvre|mets|passe|abra|toque|coloca)\s+""" +
@@ -151,6 +168,8 @@ object CommandParser {
             return VoiceCommand.SendMessage(channelOf(folded, m.groups[1]!!.range.first), m.group(1), "")
         }
 
+        openUrl(folded, original)?.let { return it }
+
         CALL.find(folded)?.let { return VoiceCommand.Call(it.group(1)) }
         NAVIGATE.find(folded)?.let { return VoiceCommand.Navigate(it.group(1)) }
         (LATEST_VIDEO.find(folded) ?: LATEST_VIDEO_TAIL.find(folded))?.let { m ->
@@ -173,6 +192,24 @@ object CommandParser {
         }
         SEARCH.find(folded)?.let { return VoiceCommand.WebSearch(it.group(1)) }
         return null
+    }
+
+    private fun openUrl(folded: String, original: String): VoiceCommand? {
+        val prefix = WEB_PREFIX.find(folded) ?: return null
+        val start = prefix.range.last + 1
+        val rest = folded.substring(start)
+        val named = BROWSER_NAMED.find(rest)
+        val generic = if (named == null) BROWSER_GENERIC.find(rest) else null
+        val tail = named ?: generic
+        val headEnd = tail?.range?.first ?: rest.length
+        val skip = WEB_FILLER.find(rest.substring(0, headEnd))?.range?.last?.plus(1) ?: 0
+        val site = original.substring(start + skip, start + headEnd).trim().trim { it in ".,!?¿¡\"'«» " }
+        if (site.isEmpty() || VIDEO_WORD.containsMatchIn(fold(site))) return null
+        if (tail == null) {
+            return if (WebLinks.looksLikeDomain(site)) VoiceCommand.OpenUrl(site) else null
+        }
+        val browser = named?.groupValues?.get(1)
+        return VoiceCommand.OpenUrl(site, browser)
     }
 
     private fun channelOf(folded: String, contactStart: Int): MessageChannel =

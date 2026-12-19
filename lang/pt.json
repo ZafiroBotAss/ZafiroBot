@@ -539,5 +539,8 @@
  "Pídele por voz «abre el último video de MrBeast» y Zafiro abre ese video exacto": "Peça por voz «abra o último vídeo do MrBeast» e o Zafiro abre esse vídeo exato",
  "Indicador de razonamiento con el logo del motor, el tiempo y los tokens": "Indicador de raciocínio com o logo do motor, o tempo e os tokens",
  "Conexión con Claude Code por MCP, y modo remoto para Claude web y móvil": "Conexão com o Claude Code por MCP, e modo remoto para o Claude web e celular",
- "Entiende frases más naturales, como «puedes abrir YouTube»": "Entende frases mais naturais, como «você pode abrir o YouTube»"
+ "Entiende frases más naturales, como «puedes abrir YouTube»": "Entende frases mais naturais, como «você pode abrir o YouTube»",
+ "Abriendo {0} en {1}.": "Abrindo {0} no {1}.",
+ "{0} no está instalado. Abro {1} en el navegador predeterminado.": "{0} não está instalado. Abrindo {1} no navegador padrão.",
+ "No conozco la web {0}; la busco en internet.": "Não conheço o site {0}; vou pesquisá-lo na internet."
 }

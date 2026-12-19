@@ -539,5 +539,8 @@
  "Pídele por voz «abre el último video de MrBeast» y Zafiro abre ese video exacto": "Dites «ouvre la dernière vidéo de MrBeast» et Zafiro ouvre cette vidéo précise",
  "Indicador de razonamiento con el logo del motor, el tiempo y los tokens": "Indicateur de réflexion avec le logo du moteur, le temps et les tokens",
  "Conexión con Claude Code por MCP, y modo remoto para Claude web y móvil": "Connexion avec Claude Code par MCP, et mode distant pour Claude web et mobile",
- "Entiende frases más naturales, como «puedes abrir YouTube»": "Comprend des phrases plus naturelles, comme «peux-tu ouvrir YouTube»"
+ "Entiende frases más naturales, como «puedes abrir YouTube»": "Comprend des phrases plus naturelles, comme «peux-tu ouvrir YouTube»",
+ "Abriendo {0} en {1}.": "Ouverture de {0} dans {1}.",
+ "{0} no está instalado. Abro {1} en el navegador predeterminado.": "{0} n'est pas installé. J'ouvre {1} dans le navigateur par défaut.",
+ "No conozco la web {0}; la busco en internet.": "Je ne connais pas le site {0} ; je le cherche sur internet."
 }

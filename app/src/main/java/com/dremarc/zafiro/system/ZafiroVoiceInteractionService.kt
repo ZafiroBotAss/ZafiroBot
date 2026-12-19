@@ -14,7 +14,7 @@ class ZafiroVoiceSessionService : VoiceInteractionSessionService() {
     override fun onNewSession(args: Bundle?): VoiceInteractionSession = ZafiroVoiceSession(this)
 }
 
-/** Al invocar al asistente abre Zafiro en la pantalla de voz y cierra la sesión. */
+/** Al invocar al asistente abre el panel de voz compacto y cierra la sesión. */
 class ZafiroVoiceSession(private val service: VoiceInteractionSessionService) : VoiceInteractionSession(service) {
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)

@@ -21,8 +21,11 @@ import com.dremarc.zafiro.ui.update.UpdateSection
 import com.dremarc.zafiro.ui.whatsapp.WhatsAppScreen
 import com.dremarc.zafiro.ui.usage.UsageScreen
 import com.dremarc.zafiro.ui.extensions.ExtensionsScreen
-import com.dremarc.zafiro.ui.voice.VoiceScreen
+import com.dremarc.zafiro.ui.voice.VoicePanel
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,17 +42,19 @@ private object Routes {
     const val WHATSAPP = "whatsapp"
     const val USAGE = "usage"
     const val EXTENSIONS = "extensions"
-    const val VOICE = "voice"
 }
 
 @Composable
 fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     val navController = rememberNavController()
 
-    // Cada petición del asistente del sistema (o del extra propio) abre la pantalla de voz una vez.
+    var showVoice by rememberSaveable { mutableStateOf(false) }
+
     LaunchedEffect(voiceRequest) {
-        if (voiceRequest > 0) navController.navigate(Routes.VOICE) { launchSingleTop = true }
+        if (voiceRequest > 0) showVoice = true
     }
+
+    if (showVoice) VoicePanel(controller = container.voice, onDismiss = { showVoice = false })
 
     // Las pantallas entran deslizando desde la derecha y salen por el mismo lado.
     NavHost(
@@ -83,15 +88,11 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
                 onOpenUsage = { navController.navigate(Routes.USAGE) },
                 onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
-                onOpenVoice = { navController.navigate(Routes.VOICE) },
+                onOpenVoice = { showVoice = true },
                 hasExtensions = extensions.usable,
                 isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
                 whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
             )
-        }
-
-        composable(Routes.VOICE) {
-            VoiceScreen(controller = container.voice, onBack = { navController.popBackStack() })
         }
 
         composable(Routes.RADAR) {

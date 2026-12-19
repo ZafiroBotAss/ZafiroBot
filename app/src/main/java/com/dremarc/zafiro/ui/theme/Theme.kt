@@ -161,12 +161,14 @@ object Spacing {
 @Composable
 fun ZafiroTheme(
     darkTheme: Boolean = true,
+    tintSystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) DarkColors else LightColors
     val view = LocalView.current
     // Barras del sistema del mismo color que la app, también en tema claro.
     SideEffect {
+        if (!tintSystemBars) return@SideEffect
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         window.statusBarColor = colors.background.toArgb()
         window.navigationBarColor = colors.background.toArgb()

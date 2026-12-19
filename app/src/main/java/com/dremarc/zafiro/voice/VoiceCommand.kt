@@ -5,6 +5,7 @@ enum class MessageChannel { WHATSAPP, SMS }
 /** Acción que Zafiro entiende a partir de la voz. */
 sealed interface VoiceCommand {
     data class OpenApp(val name: String) : VoiceCommand
+    data class OpenUrl(val site: String, val browser: String? = null, val url: String? = null) : VoiceCommand
 
     /** [number] se rellena al resolver el contacto; [target] es lo que dijo el usuario. */
     data class Call(val target: String, val number: String? = null, val displayName: String? = null) : VoiceCommand
