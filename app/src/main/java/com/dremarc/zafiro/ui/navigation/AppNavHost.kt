@@ -22,6 +22,8 @@ import com.dremarc.zafiro.ui.whatsapp.WhatsAppScreen
 import com.dremarc.zafiro.ui.usage.UsageScreen
 import com.dremarc.zafiro.ui.extensions.ExtensionsScreen
 import com.dremarc.zafiro.ui.mods.ModsScreen
+import com.dremarc.zafiro.ui.messaging.VoiceMessageScreen
+import com.dremarc.zafiro.ui.messaging.VoiceMessageViewModel
 import com.dremarc.zafiro.ui.voice.VoicePanel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +68,7 @@ private object Routes {
     const val USAGE = "usage"
     const val EXTENSIONS = "extensions"
     const val MODS = "mods"
+    const val MESSAGES = "messages"
 }
 
 private fun ArenaTab.route(): String = when (this) {
@@ -201,6 +204,17 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     )
                 }
 
+                composable(Routes.MESSAGES) {
+                    val viewModel: VoiceMessageViewModel = viewModel(
+                        factory = viewModelFactoryOf { VoiceMessageViewModel(container.messageSender, container.settingsRepository) },
+                    )
+                    VoiceMessageScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenSettings = { navController.selectTab(ArenaTab.Settings) },
+                    )
+                }
+
                 composable(Routes.MODS) {
                     ModsScreen(mods = container.mods, onBack = { navController.popBackStack() })
                 }
@@ -242,6 +256,8 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         languageSection = { LanguageSection(container.languages) },
                         backupSection = { BackupSection(container.backup, onRestored = viewModel::reload) },
                         onOpenMods = { navController.navigate(Routes.MODS) },
+                        onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
+                        onOpenMessages = { navController.navigate(Routes.MESSAGES) },
                         onBack = { navController.selectTab(ArenaTab.Home) },
                     )
                 }

@@ -36,6 +36,9 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
             .putBoolean(KEY_TERMINAL_KEYS, settings.terminalKeys)
             .putString(KEY_ENGINE, settings.engine)
             .putBoolean(KEY_EXTENSIONS, settings.extensionsEnabled)
+            .putString(KEY_TELEGRAM_TOKEN, settings.telegramToken.trim())
+            .putString(KEY_TELEGRAM_CHAT, settings.telegramChatId.trim())
+            .putString(KEY_TELEGRAM_CONTACTS, settings.telegramContacts)
         for (provider in FreeProvider.values()) {
             val free = settings.freeAi[provider] ?: FreeProviderSettings()
             editor.putString(freeKeyName(provider), FreeKeysCodec.encode(free.apiKeys))
@@ -64,6 +67,9 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         terminalKeys = prefs.getBoolean(KEY_TERMINAL_KEYS, false),
         engine = prefs.getString(KEY_ENGINE, null).orEmpty(),
         extensionsEnabled = prefs.getBoolean(KEY_EXTENSIONS, false),
+        telegramToken = prefs.getString(KEY_TELEGRAM_TOKEN, null).orEmpty(),
+        telegramChatId = prefs.getString(KEY_TELEGRAM_CHAT, null).orEmpty(),
+        telegramContacts = prefs.getString(KEY_TELEGRAM_CONTACTS, null).orEmpty(),
     )
 
     private companion object {
@@ -81,6 +87,9 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         const val KEY_TERMINAL_KEYS = "terminal_keys"
         const val KEY_ENGINE = "chat_engine"
         const val KEY_EXTENSIONS = "extensions_enabled"
+        const val KEY_TELEGRAM_TOKEN = "telegram_bot_token"
+        const val KEY_TELEGRAM_CHAT = "telegram_default_chat"
+        const val KEY_TELEGRAM_CONTACTS = "telegram_contacts"
 
         fun freeKeyName(provider: FreeProvider): String = "free_${provider.name.lowercase()}_key"
 

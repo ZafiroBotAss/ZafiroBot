@@ -14,6 +14,9 @@ import com.dremarc.zafiro.data.linux.ProotLinuxEnvironment
 import com.dremarc.zafiro.data.local.AppDatabase
 import com.dremarc.zafiro.data.local.RoomConversationRepository
 import com.dremarc.zafiro.data.media.AndroidMediaRepository
+import com.dremarc.zafiro.data.messaging.MessageSender
+import com.dremarc.zafiro.data.messaging.TelegramConfig
+import com.dremarc.zafiro.data.messaging.TelegramMessageSender
 import com.dremarc.zafiro.data.remote.AnthropicAssistantRepository
 import com.dremarc.zafiro.data.radar.RadarController
 import com.dremarc.zafiro.data.opencode.OpenCodeAssistantRepository
@@ -55,6 +58,7 @@ class AppContainer(context: Context) {
     private val database = AppDatabase.create(context)
 
     val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
+    val messageSender: MessageSender = TelegramMessageSender(httpClient) { TelegramConfig.from(settingsRepository.settings.value) }
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
     val assistantRepository: AssistantRepository by lazy {
         RoutingAssistantRepository(

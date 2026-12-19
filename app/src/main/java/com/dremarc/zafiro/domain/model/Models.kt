@@ -71,6 +71,9 @@ data class AppSettings(
     val engine: String = ENGINE_AUTO,
     /** Skills y servidores MCP en el chat. Excluye Mi Google. */
     val extensionsEnabled: Boolean = false,
+    val telegramToken: String = "",
+    val telegramChatId: String = "",
+    val telegramContacts: String = "",
 ) {
     companion object {
         const val ENGINE_AUTO = ""

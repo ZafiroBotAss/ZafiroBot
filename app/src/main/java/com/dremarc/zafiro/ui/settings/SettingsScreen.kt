@@ -67,6 +67,8 @@ fun SettingsScreen(
     backupSection: @Composable () -> Unit = {},
     languageSection: @Composable () -> Unit = {},
     onOpenMods: () -> Unit = {},
+    onOpenExtensions: () -> Unit = {},
+    onOpenMessages: () -> Unit = {},
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -103,7 +105,13 @@ fun SettingsScreen(
                         viewModel.edit { it.copy(darkTheme = value) }
                         viewModel.save()
                     },
-                    onOpen = { if (it == SettingsPage.MODS) onOpenMods() else page = it },
+                    onOpen = {
+                        when (it) {
+                            SettingsPage.MODS -> onOpenMods()
+                            SettingsPage.EXTENSIONS -> onOpenExtensions()
+                            else -> page = it
+                        }
+                    },
                 )
                 SettingsPage.CLAUDE -> SectionCard(title = "Anthropic", icon = ZIcons.Auto) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -183,7 +191,8 @@ fun SettingsScreen(
                     )
                 }
                 SettingsPage.VOICE -> VoiceAssistantSection()
-                SettingsPage.MODS -> Unit
+                SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
+                SettingsPage.MODS, SettingsPage.EXTENSIONS -> Unit
                 SettingsPage.LANGUAGE -> languageSection()
                 SettingsPage.BACKUP -> backupSection()
                 SettingsPage.STORAGE -> StorageSection()

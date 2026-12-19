@@ -54,16 +54,19 @@ internal enum class SettingsPage(
     VOICE("Asistente predeterminado", "Micrófono, accesibilidad y asistente del sistema", { ZIcons.Mic }, false),
     ABOUT("Actualizaciones", "Versión, novedades y GitHub", { Icons.Filled.SystemUpdate }, false),
     APPEARANCE("Apariencia y chat", "Búsqueda web por defecto", { ZIcons.Settings }, true),
+    MESSAGES("Mensajes por voz", "Telegram: token, chat y contactos", { ZIcons.Send }, true),
+    EXTENSIONS("Extensiones", "Servidores MCP y herramientas externas", { Icons.Filled.Extension }, false),
     MODS("Mods", "Paquetes de órdenes de voz y permisos", { Icons.Filled.Extension }, false),
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", { Icons.Filled.Language }, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", { Icons.Filled.Backup }, false),
     STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),
 }
 
-private val MAIN_PAGES = listOf(SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE)
+private val MAIN_PAGES = listOf(SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE, SettingsPage.MESSAGES)
 private val UPDATE_PAGES = listOf(SettingsPage.ABOUT)
 private val ADVANCED_PAGES = listOf(
     SettingsPage.APPEARANCE,
+    SettingsPage.EXTENSIONS,
     SettingsPage.MODS,
     SettingsPage.LANGUAGE,
     SettingsPage.BACKUP,
