@@ -1,14 +1,27 @@
 package com.dremarc.zafiro.system
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Path
+import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.ByteArrayOutputStream
+import kotlin.coroutines.resume
+
+enum class ScreenActionResult { DONE, FAILED, BLOCKED, UNAVAILABLE }
 
 enum class SendStatus { SENT, READY_TO_SEND, FAILED, UNAVAILABLE }
 
@@ -35,8 +48,170 @@ object SystemBridge {
         if (service === s) {
             service = null
             _isConnected.value = false
+            windowPackage = null
+            windowClass = null
+            windowTitle = null
         }
     }
+
+    @Volatile private var windowPackage: String? = null
+    @Volatile private var windowClass: String? = null
+    @Volatile private var windowTitle: String? = null
+
+    internal fun onWindowChanged(packageName: String?, className: String?, title: String?) {
+        windowPackage = packageName
+        windowClass = className
+        windowTitle = title?.take(120)
+    }
+
+    fun currentPackage(): String? = activePackage()
+
+    fun isScreenActionAllowed(packageName: String? = currentPackage()): Boolean {
+        val s = service ?: return false
+        val sameWindow = packageName != null && packageName == windowPackage
+        return ScreenActionPolicy.isScreenActionAllowed(
+            packageName,
+            windowClass = if (sameWindow) windowClass else null,
+            windowTitle = if (sameWindow) windowTitle else null,
+            ownPackage = s.packageName,
+        )
+    }
+
+    val canTakeScreenshot: Boolean get() = service != null && ScreenCapture.canTakeScreenshot(Build.VERSION.SDK_INT)
+
+    fun screenSize(): Pair<Int, Int>? {
+        val s = service ?: return null
+        val wm = s.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return null
+        return if (Build.VERSION.SDK_INT >= 30) {
+            val b = wm.currentWindowMetrics.bounds
+            b.width() to b.height()
+        } else {
+            val p = android.graphics.Point()
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealSize(p)
+            p.x to p.y
+        }.takeIf { it.first > 0 && it.second > 0 }
+    }
+
+    suspend fun tapAt(relX: Int, relY: Int): ScreenActionResult = pressAt(relX, relY, TAP_MS)
+
+    suspend fun longPress(relX: Int, relY: Int, durationMs: Long = LONG_PRESS_MS): ScreenActionResult =
+        pressAt(relX, relY, ScreenGeometry.clampDuration(durationMs, 400, 10_000))
+
+    suspend fun doubleTap(relX: Int, relY: Int): ScreenActionResult {
+        val first = pressAt(relX, relY, TAP_MS)
+        if (first != ScreenActionResult.DONE) return first
+        delay(DOUBLE_TAP_GAP_MS)
+        return pressAt(relX, relY, TAP_MS)
+    }
+
+    suspend fun swipe(relX1: Int, relY1: Int, relX2: Int, relY2: Int, durationMs: Long = SWIPE_MS): ScreenActionResult {
+        if (!ScreenGeometry.isValidRelative(relX1, relY1) || !ScreenGeometry.isValidRelative(relX2, relY2)) return ScreenActionResult.FAILED
+        val (w, h) = screenSize() ?: return ScreenActionResult.UNAVAILABLE
+        val a = ScreenGeometry.toAbsolute(relX1, relY1, w, h)
+        val b = ScreenGeometry.toAbsolute(relX2, relY2, w, h)
+        val path = Path().apply {
+            moveTo(a.x.toFloat(), a.y.toFloat())
+            lineTo(b.x.toFloat(), b.y.toFloat())
+        }
+        return gesture(path, ScreenGeometry.clampDuration(durationMs, 100, 5_000))
+    }
+
+    private suspend fun pressAt(relX: Int, relY: Int, durationMs: Long): ScreenActionResult {
+        if (!ScreenGeometry.isValidRelative(relX, relY)) return ScreenActionResult.FAILED
+        val (w, h) = screenSize() ?: return ScreenActionResult.UNAVAILABLE
+        val p = ScreenGeometry.toAbsolute(relX, relY, w, h)
+        val path = Path().apply { moveTo(p.x.toFloat(), p.y.toFloat()) }
+        return gesture(path, durationMs)
+    }
+
+    private suspend fun gesture(path: Path, durationMs: Long): ScreenActionResult {
+        val s = service ?: return ScreenActionResult.UNAVAILABLE
+        if (!isScreenActionAllowed()) return ScreenActionResult.BLOCKED
+        val description = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs))
+            .build()
+        val completed = withContext(Dispatchers.Main) {
+            withTimeoutOrNull(durationMs + GESTURE_TIMEOUT_MARGIN_MS) {
+                suspendCancellableCoroutine { cont ->
+                    val callback = object : AccessibilityService.GestureResultCallback() {
+                        override fun onCompleted(gestureDescription: GestureDescription?) {
+                            if (cont.isActive) cont.resume(true)
+                        }
+
+                        override fun onCancelled(gestureDescription: GestureDescription?) {
+                            if (cont.isActive) cont.resume(false)
+                        }
+                    }
+                    val accepted = try {
+                        s.dispatchGesture(description, callback, null)
+                    } catch (_: RuntimeException) {
+                        false
+                    }
+                    if (!accepted && cont.isActive) cont.resume(false)
+                }
+            }
+        }
+        return if (completed == true) ScreenActionResult.DONE else ScreenActionResult.FAILED
+    }
+
+    suspend fun screenshot(): Bitmap? {
+        val s = service ?: return null
+        if (Build.VERSION.SDK_INT < ScreenCapture.MIN_SCREENSHOT_API) return null
+        val raw = withTimeoutOrNull(SCREENSHOT_TIMEOUT_MS) { ScreenshotTaker.take(s) } ?: return null
+        return try {
+            ScreenshotTaker.scale(raw, ScreenCapture.MAX_WIDTH)
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+
+    suspend fun screenshotJpeg(quality: Int = 70): ScreenshotResult {
+        if (service == null) return ScreenshotResult.Unavailable(ScreenshotFailure.NO_SERVICE)
+        if (!ScreenCapture.canTakeScreenshot(Build.VERSION.SDK_INT)) return ScreenshotResult.Unavailable(ScreenshotFailure.API_TOO_OLD)
+        if (!isScreenActionAllowed()) return ScreenshotResult.Unavailable(ScreenshotFailure.BLOCKED_APP)
+        val bitmap = screenshot() ?: return ScreenshotResult.Unavailable(ScreenshotFailure.FAILED)
+        return withContext(Dispatchers.Default) {
+            try {
+                if (ScreenCapture.isLikelySecureBlank(samplePixels(bitmap))) {
+                    ScreenshotResult.Unavailable(ScreenshotFailure.SECURE_OR_BLANK)
+                } else {
+                    val out = ByteArrayOutputStream()
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(30, 95), out)) {
+                        ScreenshotResult.Unavailable(ScreenshotFailure.FAILED)
+                    } else {
+                        ScreenshotResult.Captured(out.toByteArray(), bitmap.width, bitmap.height)
+                    }
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
+    private fun samplePixels(bitmap: Bitmap): IntArray =
+        ScreenCapture.samplePoints(bitmap.width, bitmap.height).map { (x, y) -> bitmap.getPixel(x, y) }.toIntArray()
+
+    fun nodesWithBounds(
+        maxElements: Int = ScreenElements.MAX_ELEMENTS,
+        maxLabel: Int = ScreenElements.MAX_LABEL,
+    ): List<ScreenElement> {
+        if (service == null || !isScreenActionAllowed()) return emptyList()
+        val (w, h) = screenSize() ?: return emptyList()
+        val root = service?.rootInActiveWindow ?: return emptyList()
+        return try {
+            ScreenElements.collect(NodeAdapter(root, owned = false), w, h, maxElements, maxLabel)
+        } finally {
+            recycle(root)
+        }
+    }
+
+    private const val TAP_MS = 60L
+    private const val LONG_PRESS_MS = 1000L
+    private const val DOUBLE_TAP_GAP_MS = 90L
+    private const val SWIPE_MS = 400L
+    private const val GESTURE_TIMEOUT_MARGIN_MS = 3000L
+    private const val SCREENSHOT_TIMEOUT_MS = 5000L
 
     fun activePackage(): String? = service?.rootInActiveWindow?.let { root ->
         try { root.packageName?.toString() } finally { recycle(root) }
@@ -183,13 +358,23 @@ object SystemBridge {
         if (android.os.Build.VERSION.SDK_INT < 33) node.recycle()
     }
 
-    private class NodeAdapter(private val node: AccessibilityNodeInfo, private val owned: Boolean) : ScreenTextNode {
+    private class NodeAdapter(private val node: AccessibilityNodeInfo, private val owned: Boolean) : ScreenElementNode {
         override val text get() = node.text
         override val contentDescription get() = node.contentDescription
         override val isVisible get() = node.isVisibleToUser
         override val isSensitive get() = node.isPassword
         override val childCount get() = node.childCount
-        override fun child(index: Int): ScreenTextNode? = node.getChild(index)?.let { NodeAdapter(it, owned = true) }
+        override val className: CharSequence? get() = node.className
+        override val isClickable get() = node.isClickable && node.isEnabled
+        override val isEditable get() = node.isEditable
+        override val isScrollable get() = node.isScrollable
+        override val boundsInScreen: ScreenRect
+            get() {
+                val r = Rect()
+                node.getBoundsInScreen(r)
+                return ScreenRect(r.left, r.top, r.right, r.bottom)
+            }
+        override fun child(index: Int): ScreenElementNode? = node.getChild(index)?.let { NodeAdapter(it, owned = true) }
         override fun release() {
             if (owned) recycle(node)
         }

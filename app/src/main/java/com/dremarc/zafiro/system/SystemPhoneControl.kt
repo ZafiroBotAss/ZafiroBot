@@ -19,6 +19,19 @@ class SystemPhoneControl(context: Context) : PhoneControl {
     override fun performHome(): Boolean = SystemBridge.home()
     override fun activePackage(): String? = SystemBridge.activePackage()
 
+    override val canTakeScreenshot: Boolean get() = SystemBridge.canTakeScreenshot
+    override fun currentPackage(): String? = SystemBridge.currentPackage()
+    override fun isScreenActionAllowed(packageName: String?): Boolean = SystemBridge.isScreenActionAllowed(packageName)
+    override suspend fun tapAt(relX: Int, relY: Int): ScreenActionResult = SystemBridge.tapAt(relX, relY)
+    override suspend fun longPressAt(relX: Int, relY: Int, durationMs: Long): ScreenActionResult =
+        SystemBridge.longPress(relX, relY, durationMs)
+    override suspend fun doubleTapAt(relX: Int, relY: Int): ScreenActionResult = SystemBridge.doubleTap(relX, relY)
+    override suspend fun swipe(relX1: Int, relY1: Int, relX2: Int, relY2: Int, durationMs: Long): ScreenActionResult =
+        SystemBridge.swipe(relX1, relY1, relX2, relY2, durationMs)
+    override fun performRecents(): Boolean = SystemBridge.recents()
+    override suspend fun captureScreen(): ScreenshotResult = SystemBridge.screenshotJpeg()
+    override fun screenElements(): List<ScreenElement> = SystemBridge.nodesWithBounds()
+
     override fun readNotifications(): List<VoiceNotification> =
         if (!canReadNotifications) emptyList()
         else NotificationStore.buffer.snapshot().map { VoiceNotification(it.app, it.title, it.text, it.timeMillis) }

@@ -1,5 +1,11 @@
 package com.dremarc.zafiro.voice
 
+import com.dremarc.zafiro.system.ScreenActionPolicy
+import com.dremarc.zafiro.system.ScreenActionResult
+import com.dremarc.zafiro.system.ScreenElement
+import com.dremarc.zafiro.system.ScreenshotFailure
+import com.dremarc.zafiro.system.ScreenshotResult
+
 data class NotificationInfo(
     val app: String,
     val title: String,
@@ -33,6 +39,19 @@ interface PhoneControl {
      * es true, y eso solo debe pasar tras la confirmación explícita del usuario. Devuelve true si se envió.
      */
     suspend fun sendMessageViaApp(packageName: String, contact: String, message: String, confirmedSend: Boolean): Boolean
+
+    val canTakeScreenshot: Boolean get() = false
+    fun currentPackage(): String? = activePackage()
+    fun isScreenActionAllowed(packageName: String? = currentPackage()): Boolean =
+        isAvailable && ScreenActionPolicy.isScreenActionAllowed(packageName)
+    suspend fun tapAt(relX: Int, relY: Int): ScreenActionResult = ScreenActionResult.UNAVAILABLE
+    suspend fun longPressAt(relX: Int, relY: Int, durationMs: Long = 1000): ScreenActionResult = ScreenActionResult.UNAVAILABLE
+    suspend fun doubleTapAt(relX: Int, relY: Int): ScreenActionResult = ScreenActionResult.UNAVAILABLE
+    suspend fun swipe(relX1: Int, relY1: Int, relX2: Int, relY2: Int, durationMs: Long = 400): ScreenActionResult =
+        ScreenActionResult.UNAVAILABLE
+    fun performRecents(): Boolean = false
+    suspend fun captureScreen(): ScreenshotResult = ScreenshotResult.Unavailable(ScreenshotFailure.NO_SERVICE)
+    fun screenElements(): List<ScreenElement> = emptyList()
 }
 
 object NoOpPhoneControl : PhoneControl {

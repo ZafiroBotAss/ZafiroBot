@@ -4,8 +4,9 @@ import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Servicio de accesibilidad de Zafiro. Solo expone su estado a [SystemBridge]: no procesa,
- * registra ni guarda el contenido de los eventos. No se puede probar con tests unitarios.
+ * Servicio de accesibilidad de Zafiro. Expone su estado a [SystemBridge] y le pasa en memoria
+ * paquete, clase y título de la ventana activa para la política de acciones de pantalla; no
+ * registra ni guarda nada. No se puede probar con tests unitarios.
  */
 class ZafiroAccessibilityService : AccessibilityService() {
 
@@ -14,7 +15,14 @@ class ZafiroAccessibilityService : AccessibilityService() {
         SystemBridge.attach(this)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        SystemBridge.onWindowChanged(
+            event.packageName?.toString(),
+            event.className?.toString(),
+            event.text?.firstOrNull()?.toString(),
+        )
+    }
 
     override fun onInterrupt() = Unit
 
