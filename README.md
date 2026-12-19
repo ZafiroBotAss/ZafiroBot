@@ -82,3 +82,23 @@ Las dependencias se crean a mano en `AppContainer`. Las versiones están en `gra
 ## Créditos
 
 Imágenes, logos, fuentes y bibliotecas: [docs/licenses/CREDITOS-IMAGENES.md](docs/licenses/CREDITOS-IMAGENES.md).
+
+### Inspiración y créditos del ecosistema
+
+Zafiro es una compilación y síntesis de ideas de la comunidad de agentes personales. **Ideas reimplementadas, sin copiar código**: los proyectos de referencia son Python, Go o servidores web, y el núcleo de seguridad de Zafiro (`com.dremarc.zafiro.agent`) está escrito desde cero en Kotlin. No se incluye código, texto ni datos de terceros, así que no hay licencias adicionales en `docs/licenses/`. Estrellas y fechas comprobadas con la API de GitHub el 2026-12-19. Detalle del modelo: [docs/AGENTE.md](docs/AGENTE.md).
+
+| Proyecto | URL | Licencia | Estrellas | Idea tomada |
+|---|---|---|---|---|
+| OpenJarvis | https://github.com/open-jarvis/openjarvis | Apache-2.0 | 22 816 | Cuatro niveles de aprobación (trivial, bajo, medio, alto) con memoria de decisiones; guardia de bucles (hash de herramienta y argumentos); memoria con nivel de confianza |
+| Javis OS | https://github.com/blogminhquy/javis-os | MIT | 1 119 | `once_ledger` (huella de cada acción externa, ejecución una sola vez, estado desconocido pregunta al dueño); matriz `allowed()` (el permiso efectivo es el más estricto entre conexión y modo); modos de recordatorio (notify, task, script) |
+| OpenClaw | https://github.com/openclaw/openclaw | MIT | 396 468 | Despachador de comandos del teléfono con puertas (gated) y política de reenvío de notificaciones con valor por defecto seguro |
+| Open-AutoGLM | https://github.com/zai-org/Open-AutoGLM | Apache-2.0 | 26 812 | Patrón del bucle de agente de pantalla (observar, decidir acción, ejecutar) |
+| AppAgent | https://github.com/TencentQQGYLab/AppAgent | MIT | 6 935 | Bucle de agente de pantalla con exploración y verificación |
+| MobileAgent | https://github.com/X-PLUG/MobileAgent | MIT | 9 454 | Bucle de agente de pantalla multiagente |
+| droidrun (mobilerun) | https://github.com/droidrun/mobilerun | MIT | 10 413 | Bucle planificador-ejecutor sobre el árbol de accesibilidad |
+| mobile-use | https://github.com/minitap-ai/mobile-use | Apache-2.0 | 3 481 | Ciclo planificador, ejecutor y verificador |
+| android_world | https://github.com/google-research/android_world | Apache-2.0 | 1 053 | Entorno y tareas de evaluación de agentes de pantalla |
+| github-mcp-server | https://github.com/github/github-mcp-server | MIT | 35 405 | Conector previsto de GitHub por MCP, solo lectura al principio |
+| google_workspace_mcp | https://github.com/taylorwilsdon/google_workspace_mcp | MIT | 3 679 | Conector previsto de Gmail, Calendar y Drive por MCP en servidor propio |
+
+Las estrellas no prueban calidad ni seguridad; ningún código de estos proyectos se ejecutó ni se instaló para esta investigación.

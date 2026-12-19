@@ -679,5 +679,8 @@
  "Uno por línea: nombre=id del chat. Ejemplo: ana=123456789": "Un par ligne : nom=id du chat. Exemple : ana=123456789",
  "Abrir mensajes por voz": "Ouvrir les messages vocaux",
  "Telegram: token, chat y contactos": "Telegram : jeton, chat et contacts",
- "Servidores MCP y herramientas externas": "Serveurs MCP et outils externes"
+ "Servidores MCP y herramientas externas": "Serveurs MCP et outils externes",
+ "Este mensaje ya se está enviando.": "Ce message est déjà en cours d'envoi.",
+ "Envío bloqueado por la política de seguridad.": "Envoi bloqué par la politique de sécurité.",
+ "El envío anterior quedó sin confirmar. Revisa Telegram antes de reenviar.": "L'envoi précédent n'a pas été confirmé. Vérifiez Telegram avant de renvoyer."
 }

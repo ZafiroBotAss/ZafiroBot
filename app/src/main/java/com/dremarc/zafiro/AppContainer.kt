@@ -14,6 +14,10 @@ import com.dremarc.zafiro.data.linux.ProotLinuxEnvironment
 import com.dremarc.zafiro.data.local.AppDatabase
 import com.dremarc.zafiro.data.local.RoomConversationRepository
 import com.dremarc.zafiro.data.media.AndroidMediaRepository
+import com.dremarc.zafiro.agent.ActionGate
+import com.dremarc.zafiro.agent.FileAuditLog
+import com.dremarc.zafiro.agent.FileLedgerStore
+import com.dremarc.zafiro.agent.OnceLedger
 import com.dremarc.zafiro.data.messaging.MessageSender
 import com.dremarc.zafiro.data.messaging.TelegramConfig
 import com.dremarc.zafiro.data.messaging.TelegramMessageSender
@@ -30,6 +34,7 @@ import com.dremarc.zafiro.domain.repository.ConversationRepository
 import com.dremarc.zafiro.domain.repository.MediaRepository
 import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.ui.terminal.TerminalSessionStore
+import java.io.File
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import com.dremarc.zafiro.data.linux.terminalKeys
@@ -59,6 +64,12 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
     val messageSender: MessageSender = TelegramMessageSender(httpClient) { TelegramConfig.from(settingsRepository.settings.value) }
+    val actionGate: ActionGate = File(context.filesDir, "agent").let { dir ->
+        ActionGate(
+            OnceLedger(FileLedgerStore(File(dir, "ledger.json"))).also { it.recover() },
+            FileAuditLog(File(dir, "audit.jsonl")),
+        )
+    }
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
     val assistantRepository: AssistantRepository by lazy {
         RoutingAssistantRepository(

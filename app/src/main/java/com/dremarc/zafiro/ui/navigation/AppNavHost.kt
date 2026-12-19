@@ -206,7 +206,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
 
                 composable(Routes.MESSAGES) {
                     val viewModel: VoiceMessageViewModel = viewModel(
-                        factory = viewModelFactoryOf { VoiceMessageViewModel(container.messageSender, container.settingsRepository) },
+                        factory = viewModelFactoryOf { VoiceMessageViewModel(container.messageSender, container.settingsRepository, gate = container.actionGate) },
                     )
                     VoiceMessageScreen(
                         viewModel = viewModel,

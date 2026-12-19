@@ -2,6 +2,17 @@ package com.dremarc.zafiro.ui.messaging
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dremarc.zafiro.agent.ActionGate
+import com.dremarc.zafiro.agent.ActionRisk
+import com.dremarc.zafiro.agent.AgentAction
+import com.dremarc.zafiro.agent.ApprovalReason
+import com.dremarc.zafiro.agent.ConnectionLevel
+import com.dremarc.zafiro.agent.GateResult
+import com.dremarc.zafiro.agent.InMemoryAuditLog
+import com.dremarc.zafiro.agent.InMemoryLedgerStore
+import com.dremarc.zafiro.agent.OnceLedger
+import com.dremarc.zafiro.agent.RunMode
+import com.dremarc.zafiro.data.messaging.MessageSendException
 import com.dremarc.zafiro.data.messaging.MessageSender
 import com.dremarc.zafiro.data.messaging.TelegramConfig
 import com.dremarc.zafiro.domain.messaging.FlowErrors
@@ -22,6 +33,7 @@ class VoiceMessageViewModel(
     private val sender: MessageSender,
     private val settings: SettingsRepository,
     private val undoMillis: Long = MessageFlow.UNDO_MILLIS,
+    private val gate: ActionGate = ActionGate(OnceLedger(InMemoryLedgerStore()), InMemoryAuditLog()),
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<MessageState>(MessageState.Idle)
@@ -88,7 +100,36 @@ class VoiceMessageViewModel(
             delay(undoMillis)
             val current = mutableState.value as? MessageState.PendingUndo ?: return@launch
             mutableState.value = MessageFlow.confirm(current)
-            val result = sender.send(current.message.recipientId, current.message.text)
+            val message = current.message
+            val action = AgentAction(
+                name = "telegram.send",
+                args = mapOf("chat" to message.recipientId, "text" to message.text),
+                risk = ActionRisk.OUTWARD_MESSAGE,
+                summary = "Telegram a ${message.recipientName ?: "chat"}, ${message.text.length} caracteres",
+                scope = message.recipientId,
+                dedupeWindowMillis = DEDUPE_MILLIS,
+            )
+            val gated = gate.run(
+                action = action,
+                level = ConnectionLevel.SAFE,
+                mode = RunMode.GATED,
+                approve = { request -> request.reason == ApprovalReason.POLICY },
+                block = { sender.send(message.recipientId, message.text).getOrThrow() },
+            )
+            val result = when (gated) {
+                is GateResult.Executed -> Result.success(Unit)
+                is GateResult.Duplicate ->
+                    if (gated.entry.status == com.dremarc.zafiro.agent.LedgerStatus.DONE) Result.success(Unit)
+                    else Result.failure(MessageSendException(tr("Este mensaje ya se está enviando.")))
+                is GateResult.Denied -> Result.failure(MessageSendException(tr("Envío bloqueado por la política de seguridad.")))
+                is GateResult.Rejected -> Result.failure(
+                    MessageSendException(
+                        if (gated.reason == ApprovalReason.UNKNOWN_PREVIOUS) tr("El envío anterior quedó sin confirmar. Revisa Telegram antes de reenviar.")
+                        else tr("Envío bloqueado por la política de seguridad."),
+                    ),
+                )
+                is GateResult.Failed -> Result.failure(gated.error)
+            }
             mutableState.update { MessageFlow.finish(it, result, tr("No se pudo enviar el mensaje")) }
             if (result.isSuccess) mutableText.value = ""
         }
@@ -96,6 +137,10 @@ class VoiceMessageViewModel(
 
     override fun onCleared() {
         pending?.cancel()
+    }
+
+    private companion object {
+        const val DEDUPE_MILLIS = 15_000L
     }
 
     private val errors: FlowErrors get() = FlowErrors(
