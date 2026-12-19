@@ -31,6 +31,8 @@ sealed interface VoiceCommand {
     data class Reply(val text: String) : VoiceCommand
 
     data class Unknown(val heard: String) : VoiceCommand
+
+    data class ModMacro(val modId: String, val steps: List<VoiceCommand>) : VoiceCommand
 }
 
 /** Todo lo que envía algo a otra persona o llama exige confirmación antes de ejecutarse. */

@@ -21,6 +21,8 @@ import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.i18n.I18n
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.mods.VoiceMods
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +67,7 @@ class VoiceController(
     private val settings: SettingsRepository,
     private val phone: () -> PhoneControl = { NoOpPhoneControl },
     private val languageTag: () -> String = { I18n.language },
+    private val mods: VoiceMods = VoiceMods.None,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -85,6 +88,8 @@ class VoiceController(
     private var lastRequest = ""
     private var usingExplicitRecognizer = false
     private var forceExplicitRecognizer = false
+    private var macroJob: Job? = null
+    private var macroAnswer: CompletableDeferred<Boolean>? = null
 
     fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -142,6 +147,7 @@ class VoiceController(
         releaseRecognizer()
         stopSpeaking()
         work?.cancel()
+        macroJob?.cancel()
         _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) }
     }
 
@@ -152,10 +158,14 @@ class VoiceController(
     }
 
     /** Botón Confirmar: ejecuta la orden pendiente. */
-    fun confirm() = handle(gate.confirm())
+    fun confirm() {
+        macroAnswer?.let { it.complete(true); return }
+        handle(gate.confirm())
+    }
 
     /** Botón Cancelar. */
     fun cancel() {
+        macroAnswer?.let { it.complete(false); return }
         awaitingBodyFor = null
         handle(gate.cancel())
         _state.update { it.copy(pending = null) }
@@ -236,6 +246,7 @@ class VoiceController(
     private fun process(heard: String) {
         _state.update { it.copy(status = VoiceStatus.Thinking, transcript = heard, amplitude = 0f, error = null) }
         work?.cancel()
+        if (macroAnswer == null) macroJob?.cancel()
         work = scope.launch {
             try {
                 route(heard)
@@ -248,6 +259,14 @@ class VoiceController(
     }
 
     private suspend fun route(heard: String) {
+        macroAnswer?.let { answer ->
+            when (CommandParser.affirmation(heard)) {
+                true -> answer.complete(true)
+                false -> answer.complete(false)
+                null -> say(tr("¿Confirmas? Di sí o no."), listenAfter = true)
+            }
+            return
+        }
         if (gate.pending == null && awaitingBodyFor == null) lastRequest = heard
         if (gate.pending != null) {
             val outcome = gate.answer(heard)
@@ -267,7 +286,11 @@ class VoiceController(
             propose(heard, partial.copy(text = heard))
             return
         }
-        val command = CommandParser.parse(heard) ?: askAi(heard)
+        val command = CommandParser.parse(heard) ?: mods.match(heard) ?: askAi(heard)
+        if (command is VoiceCommand.ModMacro) {
+            runMacro(heard, command)
+            return
+        }
         if (command is VoiceCommand.SendMessage && command.text.isBlank()) {
             val resolved = resolve(command) as VoiceCommand.SendMessage
             awaitingBodyFor = resolved
@@ -290,6 +313,37 @@ class VoiceController(
                 say(prompt, listenAfter = true)
             }
             else -> handle(outcome, heard)
+        }
+    }
+
+    private fun runMacro(heard: String, macro: VoiceCommand.ModMacro) {
+        macroJob?.cancel()
+        macroJob = scope.launch {
+            try {
+                val result = actions.runMacro(macro, gate, prepare = ::resolve, confirm = ::askDuringMacro)
+                finish(heard, result.message, result.ok, speak = true)
+            } catch (e: CancellationException) {
+                gate.cancel()
+                throw e
+            } catch (e: Exception) {
+                gate.cancel()
+                finish(heard, tr("Algo falló. Inténtalo otra vez."), ok = false, speak = true)
+            }
+        }
+    }
+
+    private suspend fun askDuringMacro(command: VoiceCommand): Boolean {
+        if (command is VoiceCommand.Call && command.number == null) return false
+        val prompt = confirmationPrompt(command)
+        val answer = CompletableDeferred<Boolean>()
+        macroAnswer = answer
+        _state.update { it.copy(pending = PendingConfirmation(command, prompt), reply = prompt) }
+        say(prompt, listenAfter = true)
+        return try {
+            answer.await()
+        } finally {
+            macroAnswer = null
+            _state.update { it.copy(pending = null, status = VoiceStatus.Thinking) }
         }
     }
 
@@ -345,7 +399,7 @@ class VoiceController(
 
     private suspend fun askAi(heard: String): VoiceCommand {
         AiActionParser.plannerProblem(settings.settings.value)?.let { return VoiceCommand.Reply(it) }
-        val planner = AiActionParser.plannerSettings(settings.settings.value)
+        val planner = AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools())
         val raw = try {
             withTimeoutOrNull(AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
@@ -361,7 +415,7 @@ class VoiceController(
         } catch (e: Exception) {
             return VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
         }
-        return AiActionParser.parse(raw) ?: VoiceCommand.Unknown(heard)
+        return AiActionParser.parse(raw, mods::resolveTool) ?: VoiceCommand.Unknown(heard)
     }
 
     private fun say(text: String, listenAfter: Boolean) {

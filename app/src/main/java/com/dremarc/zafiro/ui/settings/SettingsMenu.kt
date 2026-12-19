@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
@@ -45,6 +46,7 @@ internal enum class SettingsPage(
     FREE_AI("Integración API's", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", { ZIcons.OpenRouter }, true),
     APPEARANCE("Apariencia y chat", "Tema y búsqueda web", { ZIcons.Settings }, true),
     VOICE("Asistente de voz", "Micrófono, accesibilidad, notificaciones y asistente del sistema", { ZIcons.Mic }, false),
+    MODS("Mods", "Paquetes de órdenes de voz y permisos", { Icons.Filled.Extension }, false),
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", { Icons.Filled.Language }, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", { Icons.Filled.Backup }, false),
     STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),

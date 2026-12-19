@@ -38,9 +38,9 @@ object AiActionParser {
     """.trimIndent()
 
     /** Ajustes para consultar la IA: sin herramientas, y con un proveedor gratis si hay clave. */
-    fun plannerSettings(settings: AppSettings): AppSettings {
+    fun plannerSettings(settings: AppSettings, modTools: String = ""): AppSettings {
         val base = settings.copy(
-            systemPrompt = SYSTEM_PROMPT,
+            systemPrompt = plannerPrompt(modTools),
             webSearchEnabled = false,
             googleEnabled = false,
             extensionsEnabled = false,
@@ -49,6 +49,20 @@ object AiActionParser {
         if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
         val free = plannerProvider(settings)
         return if (free != null) base.copy(engine = free.name, freeAiEnabled = true) else base
+    }
+
+    val ACTIONS: Set<String> = setOf(
+        "open_app", "open_url", "call", "send_message", "set_alarm", "set_timer", "navigate",
+        "web_search", "play_music", "youtube_video", "list_apps", "read_notifications", "reply",
+    )
+
+    const val MAX_MOD_TOOLS_CHARS = 2_000
+
+    fun plannerPrompt(modTools: String): String {
+        val extra = modTools.trim().take(MAX_MOD_TOOLS_CHARS)
+        if (extra.isEmpty()) return SYSTEM_PROMPT
+        return SYSTEM_PROMPT + "\n" +
+            "Extra actions from installed mods (same JSON format, use them only when the request clearly fits):\n" + extra
     }
 
     private fun plannerProvider(settings: AppSettings): FreeProvider? =
@@ -65,11 +79,16 @@ object AiActionParser {
         return tr("Para entender esta orden necesito una IA. Añade una clave de Groq, Gemini, NVIDIA u OpenRouter en Ajustes → Integración API's.")
     }
 
-    fun parse(raw: String): VoiceCommand? {
+    fun parse(raw: String, modTool: (String, JsonObject) -> VoiceCommand? = { _, _ -> null }): VoiceCommand? {
         val json = extractObject(raw) ?: return null
         val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
         val action = root["action"].str()?.trim()?.lowercase() ?: return null
         val args = (root["args"] as? JsonObject) ?: JsonObject(emptyMap())
+        if (action !in ACTIONS && '.' in action) return modTool(action, args)
+        return fromAction(action, args)
+    }
+
+    fun fromAction(action: String, args: JsonObject): VoiceCommand? {
         fun text(key: String) = args[key].str()?.trim().orEmpty()
         return when (action) {
             "open_app" -> text("app").ifEmpty { null }?.let { VoiceCommand.OpenApp(it) }

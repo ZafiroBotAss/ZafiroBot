@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "id": "ejemplo-musica",
+  "name": "Música para concentrarse",
+  "version": "1.0.0",
+  "description": "Paquete de órdenes de voz de ejemplo: música para estudiar, radio y temporizador de enfoque.",
+  "author": "Zafiro",
+  "license": "Apache-2.0",
+  "minZafiro": "1.20.0",
+  "permissions": [
+    "voice.commands",
+    "ai.planner?"
+  ],
+  "commands": [
+    {
+      "patterns": [
+        "modo (?:estudio|concentraci[oó]n)",
+        "ayúdame a concentrarme"
+      ],
+      "do": [
+        {
+          "action": "play_music",
+          "args": {
+            "query": "lofi para estudiar",
+            "app": ""
+          }
+        },
+        {
+          "action": "set_timer",
+          "args": {
+            "seconds": 1500,
+            "label": "Enfoque"
+          }
+        }
+      ]
+    },
+    {
+      "patterns": [
+        "modo estudio con (?<genero>[\\p{L} ]{2,40})"
+      ],
+      "do": [
+        {
+          "action": "play_music",
+          "args": {
+            "query": "{genero} para estudiar",
+            "app": ""
+          }
+        }
+      ]
+    },
+    {
+      "patterns": [
+        "sintoniza (?:la )?radio (?<emisora>[\\p{L}\\d ]{2,40})"
+      ],
+      "do": [
+        {
+          "action": "open_url",
+          "args": {
+            "site": "{emisora} radio en directo",
+            "url": "",
+            "browser": ""
+          }
+        }
+      ]
+    }
+  ],
+  "plannerTools": [
+    {
+      "name": "musica_estudio",
+      "description": "Plays focus music of a given genre for studying",
+      "args": {
+        "genre": "string"
+      },
+      "do": [
+        {
+          "action": "play_music",
+          "args": {
+            "query": "{genre} focus music",
+            "app": ""
+          }
+        }
+      ]
+    }
+  ],
+  "settings": [],
+  "i18n": {
+    "en": {
+      "Música para concentrarse": "Focus music"
+    }
+  },
+  "entry": {
+    "type": "builtin"
+  }
+}

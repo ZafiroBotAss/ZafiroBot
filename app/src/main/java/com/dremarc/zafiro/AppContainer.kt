@@ -1,5 +1,8 @@
 package com.dremarc.zafiro
 
+import com.dremarc.zafiro.mods.ModRegistry
+import com.dremarc.zafiro.mods.ModRepository
+import com.dremarc.zafiro.mods.ModStore
 import com.dremarc.zafiro.i18n.LanguageManager
 import com.dremarc.zafiro.data.backup.BackupManager
 import android.content.Context
@@ -77,8 +80,10 @@ class AppContainer(context: Context) {
     val whatsApp = WhatsAppController(context.applicationContext) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
     /** Control del teléfono (accesibilidad); el integrador asigna aquí la implementación real. */
     @Volatile var phoneControl: PhoneControl = NoOpPhoneControl
+    val mods: ModRepository by lazy { ModStore(context.applicationContext) }
+    val modRegistry = ModRegistry { mods.state.value }
     val voice: VoiceController by lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl })
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry)
     }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

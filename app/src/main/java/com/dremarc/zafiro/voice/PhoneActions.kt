@@ -56,6 +56,13 @@ class PhoneActions(
         return run(outcome.command)
     }
 
+    suspend fun runMacro(
+        macro: VoiceCommand.ModMacro,
+        gate: ConfirmationGate,
+        prepare: suspend (VoiceCommand) -> VoiceCommand = { it },
+        confirm: suspend (VoiceCommand) -> Boolean,
+    ): ActionResult = ModMacroRunner.run(macro.steps, gate, prepare, confirm, ::execute)
+
     private suspend fun run(command: VoiceCommand): ActionResult = when (command) {
         is VoiceCommand.OpenApp -> openApp(command.name)
         is VoiceCommand.OpenUrl -> openUrl(command)
@@ -71,6 +78,7 @@ class PhoneActions(
         VoiceCommand.ReadNotifications -> readNotifications()
         is VoiceCommand.Reply -> ActionResult(true, command.text)
         is VoiceCommand.Unknown -> ActionResult(false, tr("No he entendido la orden."))
+        is VoiceCommand.ModMacro -> runMacro(command, ConfirmationGate(), confirm = { false })
     }
 
     private fun launch(intent: Intent): Boolean = try {
