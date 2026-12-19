@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.dremarc.zafiro.ui.anim.PiscesLoader
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,7 +99,7 @@ private fun TerminalContent(store: TerminalSessionStore) {
     Column(Modifier.fillMaxSize()) {
         if (current == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                PiscesLoader(size = 40.dp)
             }
         } else {
             AndroidView(

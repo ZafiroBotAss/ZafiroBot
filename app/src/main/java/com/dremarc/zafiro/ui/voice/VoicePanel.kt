@@ -4,13 +4,6 @@ import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -62,10 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.anim.AssistantOrb
 import com.dremarc.zafiro.ui.common.GlowButton
 import com.dremarc.zafiro.ui.common.ZIcons
-import com.dremarc.zafiro.ui.theme.Glow
-import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -215,43 +206,14 @@ private fun statusText(status: VoiceStatus): String = when (status) {
 
 @Composable
 private fun MiniOrb(status: () -> VoiceStatus, amplitude: State<Float>, onClick: () -> Unit) {
-    val reduce = LocalReduceMotion.current
     val current = status()
-    val level = animateFloatAsState(
-        targetValue = if (current == VoiceStatus.Listening) amplitude.value else 0f,
-        animationSpec = tween(if (reduce) 0 else 120),
-        label = "orb-level",
-    )
-    val busy = !reduce && (current == VoiceStatus.Thinking || current == VoiceStatus.Speaking)
-    val beat: State<Float>? = if (busy) {
-        rememberInfiniteTransition(label = "orb-pulse").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "orb-beat",
-        )
-    } else null
-    val core = if (current == VoiceStatus.Error) MaterialTheme.colorScheme.error else Glow.neon
     val description = tr("Asistente de voz")
     Box(
         Modifier.size(76.dp).clip(CircleShape).semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val l = level.value
-            val scale = 0.55f + l * 0.35f + (beat?.value ?: 0f) * 0.1f
-            val radius = size.minDimension / 2f
-            val center = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(
-                brush = Brush.radialGradient(listOf(core.copy(alpha = Glow.strong), core.copy(alpha = Glow.soft), Color.Transparent), center = center, radius = radius),
-                radius = radius * (0.7f + l * 0.3f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(listOf(core.copy(alpha = 0.95f), core.copy(alpha = 0.55f)), center = center, radius = radius * scale),
-                radius = radius * scale * 0.8f,
-            )
-        }
+        AssistantOrb(status = current, amplitude = { amplitude.value }, modifier = Modifier.fillMaxSize())
         Icon(
             imageVector = if (current == VoiceStatus.Listening) ZIcons.Stop else ZIcons.Mic,
             contentDescription = null,

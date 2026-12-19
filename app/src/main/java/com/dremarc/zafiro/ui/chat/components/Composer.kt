@@ -1,26 +1,11 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.ui.anim.ActionButton
+import com.dremarc.zafiro.ui.anim.ActionMode
+import com.dremarc.zafiro.ui.anim.actionModeFor
 import com.dremarc.zafiro.ui.common.ZIcons
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import com.dremarc.zafiro.ui.common.GlassSheet
-import com.dremarc.zafiro.ui.common.pressScale
-import com.dremarc.zafiro.ui.theme.Glow
-import com.dremarc.zafiro.ui.theme.LocalReduceMotion
-import com.dremarc.zafiro.ui.theme.Motion
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,10 +35,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,8 +63,6 @@ import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.common.acrylic
 import com.dremarc.zafiro.ui.common.acrylicBorder
-import com.dremarc.zafiro.ui.theme.SapphireGradient
-import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
 
@@ -192,23 +172,27 @@ fun Composer(
                     Icon(Icons.Filled.Add, contentDescription = tr("Adjuntar y herramientas"))
                 }
                 Box(Modifier.weight(1f)) { modelSelector() }
-                IconButton(onClick = onMicClick) {
-                    Icon(
-                        imageVector = if (isListening) Icons.Filled.MicOff else ZIcons.Mic,
-                        contentDescription = if (isListening) tr("Detener dictado") else tr("Dictar por voz"),
-                        tint = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (onOpenVoice != null) {
                     IconButton(onClick = onOpenVoice) {
                         Icon(ZIcons.Wave, contentDescription = tr("Asistente de voz"), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
-                if (isStreaming) {
-                    NeonButton(ZIcons.Stop, tr("Detener respuesta"), enabled = true, onClick = onStop)
-                } else {
-                    NeonButton(ZIcons.Send, tr("Enviar"), enabled = canSend, onClick = onSend)
-                }
+                val mode = actionModeFor(isStreaming, canSend)
+                ActionButton(
+                    mode = mode,
+                    listening = isListening,
+                    enabled = true,
+                    onClick = when (mode) {
+                        ActionMode.Stop -> onStop
+                        ActionMode.Send -> onSend
+                        ActionMode.Mic -> onMicClick
+                    },
+                    contentDescription = when (mode) {
+                        ActionMode.Stop -> tr("Detener respuesta")
+                        ActionMode.Send -> tr("Enviar")
+                        ActionMode.Mic -> if (isListening) tr("Detener dictado") else tr("Dictar por voz")
+                    },
+                )
             }
         }
     }
@@ -223,59 +207,6 @@ fun Composer(
             onImageClick = onImageClick,
             onDismiss = { sheetOpen = false },
         )
-    }
-}
-
-/**
- * Botón con degradado y halo neón zafiro. Al activarse crece con un muelle; el icono cambia
- * con un fundido. Apagado queda en gris. Área táctil de 48 dp.
- */
-@Composable
-private fun NeonButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val reduce = LocalReduceMotion.current
-    val ready by animateFloatAsState(
-        targetValue = if (enabled) 1f else 0f,
-        animationSpec = if (reduce) tween(Motion.Short) else Motion.settle(),
-        label = "sendReady",
-    )
-    Box(
-        Modifier.size(48.dp).padding(2.dp)
-            .graphicsLayer {
-                val grow = 0.9f + 0.1f * ready
-                scaleX = grow
-                scaleY = grow
-            }
-            .pressScale(source)
-            .drawBehind {
-                if (ready > 0.01f) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(Glow.neon.copy(alpha = Glow.strong * ready), Color.Transparent),
-                            radius = size.maxDimension,
-                        ),
-                        radius = size.maxDimension,
-                    )
-                }
-            }
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .drawBehind { drawRect(SapphireGradient, alpha = ready) }
-            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        AnimatedContent(
-            targetState = icon,
-            transitionSpec = { fadeIn(tween(Motion.Short)) togetherWith fadeOut(tween(Motion.Instant)) },
-            label = "sendIcon",
-        ) { current ->
-            Icon(
-                current,
-                contentDescription = label,
-                tint = if (enabled) OnSapphire else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(22.dp),
-            )
-        }
     }
 }
 

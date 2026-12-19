@@ -27,7 +27,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
+import com.dremarc.zafiro.ui.anim.PiscesLoader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -138,7 +138,7 @@ fun AssistantMessage(
                 }
             }
         } else if (isStreaming && imagePath == null && activity == null) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            PiscesLoader(size = 20.dp)
         }
         if (isStreaming && activity != null) {
             ThinkingIndicator(activity)
