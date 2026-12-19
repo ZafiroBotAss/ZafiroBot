@@ -41,6 +41,17 @@ data class NewMessage(
     val imagePath: String? = null,
 )
 
+enum class ThemeMode {
+    LIGHT,
+    DARK;
+
+    val isDark: Boolean get() = this == DARK
+
+    companion object {
+        fun fromDark(dark: Boolean): ThemeMode = if (dark) DARK else LIGHT
+    }
+}
+
 data class AppSettings(
     val apiKey: String = "",
     val model: String = DEFAULT_MODEL,
@@ -52,7 +63,8 @@ data class AppSettings(
     val freeAiEnabled: Boolean = false,
     /** Clave y modelo de cada proveedor gratis. */
     val freeAi: Map<FreeProvider, FreeProviderSettings> = emptyMap(),
-    val darkTheme: Boolean = true,
+    /** false = tema claro Arena (por defecto); true = tema oscuro neón. */
+    val darkTheme: Boolean = false,
     /** Pasa las claves de otras IA a la Terminal como variables de entorno (apagado por defecto). */
     val terminalKeys: Boolean = false,
     /** Quién responde: [ENGINE_AUTO], [ENGINE_CLAUDE], [ENGINE_OPENCODE] o el nombre de un [FreeProvider]. */

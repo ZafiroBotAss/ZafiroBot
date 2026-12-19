@@ -60,7 +60,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
                 model = prefs.getString(freeModelName(provider), null).orEmpty(),
             )
         },
-        darkTheme = prefs.getBoolean(KEY_DARK_THEME, true),
+        darkTheme = prefs.getBoolean(KEY_DARK_THEME, false),
         terminalKeys = prefs.getBoolean(KEY_TERMINAL_KEYS, false),
         engine = prefs.getString(KEY_ENGINE, null).orEmpty(),
         extensionsEnabled = prefs.getBoolean(KEY_EXTENSIONS, false),
@@ -75,7 +75,8 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         const val KEY_SYSTEM_PROMPT = "system_prompt"
         const val KEY_WEB_SEARCH = "web_search_enabled"
         const val KEY_GOOGLE = "google_connectors"
-        const val KEY_DARK_THEME = "dark_theme"
+        /** Clave nueva con la 1.23: el oscuro anterior era el valor por defecto, y Arena claro pasa a serlo para todos. */
+        const val KEY_DARK_THEME = "dark_theme_arena"
         const val KEY_FREE_AI = "free_ai_enabled"
         const val KEY_TERMINAL_KEYS = "terminal_keys"
         const val KEY_ENGINE = "chat_engine"

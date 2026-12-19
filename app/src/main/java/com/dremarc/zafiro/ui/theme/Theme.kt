@@ -63,40 +63,40 @@ private val DarkColors = darkColorScheme(
     onErrorContainer = Color(0xFFFFD9DF),
 )
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF1F57D6),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD3E2FF),
-    onPrimaryContainer = Color(0xFF001A4D),
-    inversePrimary = Color(0xFF4D8DFF),
-    secondary = Color(0xFF00677A),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFBDF4FF),
-    onSecondaryContainer = Color(0xFF001F26),
-    tertiary = Color(0xFF5B3FC4),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFE6DEFF),
-    onTertiaryContainer = Color(0xFF1A0A52),
-    background = Color(0xFFF6F8FE),
-    onBackground = Color(0xFF0B1020),
-    surface = Color(0xFFF6F8FE),
-    onSurface = Color(0xFF0B1020),
-    surfaceVariant = Color(0xFFE3E8F5),
-    onSurfaceVariant = Color(0xFF414B63),
-    surfaceTint = Color(0xFF1F57D6),
-    inverseSurface = Color(0xFF1B2236),
-    inverseOnSurface = Color(0xFFE8EEFC),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFEFF3FC),
-    surfaceContainer = Color(0xFFE8EDF9),
-    surfaceContainerHigh = Color(0xFFE1E7F5),
-    surfaceContainerHighest = Color(0xFFD9E0F1),
-    outline = Color(0xFF6F7FA5),
-    outlineVariant = Color(0xFFC3CCE2),
-    error = Color(0xFFBA1A2E),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFD9DF),
-    onErrorContainer = Color(0xFF410010),
+private val ArenaColors = lightColorScheme(
+    primary = Arena.accentFilled,
+    onPrimary = Arena.onAccent,
+    primaryContainer = Arena.accentSoft,
+    onPrimaryContainer = Color(0xFF4A200E),
+    inversePrimary = Arena.accent,
+    secondary = Arena.textPrimary,
+    onSecondary = Arena.card,
+    secondaryContainer = Arena.sand,
+    onSecondaryContainer = Arena.textPrimary,
+    tertiary = Glow.neon,
+    onTertiary = Arena.card,
+    tertiaryContainer = Color(0xFFDDE8FF),
+    onTertiaryContainer = Color(0xFF0B2A66),
+    background = Arena.background,
+    onBackground = Arena.textPrimary,
+    surface = Arena.card,
+    onSurface = Arena.textPrimary,
+    surfaceVariant = Arena.sand,
+    onSurfaceVariant = Arena.textSecondary,
+    surfaceTint = Arena.accentFilled,
+    inverseSurface = Arena.textPrimary,
+    inverseOnSurface = Arena.background,
+    surfaceContainerLowest = Arena.card,
+    surfaceContainerLow = Arena.background,
+    surfaceContainer = Arena.card,
+    surfaceContainerHigh = Arena.sand,
+    surfaceContainerHighest = Arena.sandDeep,
+    outline = Arena.textSecondary,
+    outlineVariant = Arena.border,
+    error = Arena.error,
+    onError = Arena.card,
+    errorContainer = Arena.errorSoft,
+    onErrorContainer = Color(0xFF410E0B),
 )
 
 /** Zafiro a cian neón: acciones principales y mensajes propios. Encima va siempre [OnSapphire]. */
@@ -148,8 +148,19 @@ private val ZafiroShapes = Shapes(
     extraLarge = RoundedCornerShape(Radius.sheet),
 )
 
+/** Tarjetas y controles de Arena: esquinas de 20 dp en tarjetas y hojas. */
+private val ArenaShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(Arena.cardRadius),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
 /** Separaciones sobre una rejilla de 8 dp (4 y 12 como medios pasos). */
 object Spacing {
+    val grid = 8.dp
+    val screenMargin = 20.dp
     val xs = 4.dp
     val sm = 8.dp
     val md = 12.dp
@@ -160,11 +171,11 @@ object Spacing {
 
 @Composable
 fun ZafiroTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     tintSystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkColors else LightColors
+    val colors = if (darkTheme) DarkColors else ArenaColors
     val view = LocalView.current
     // Barras del sistema del mismo color que la app, también en tema claro.
     SideEffect {
@@ -181,8 +192,8 @@ fun ZafiroTheme(
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
         MaterialTheme(
             colorScheme = colors,
-            typography = ZafiroTypography,
-            shapes = ZafiroShapes,
+            typography = if (darkTheme) ZafiroTypography else ArenaTypography,
+            shapes = if (darkTheme) ZafiroShapes else ArenaShapes,
             content = content,
         )
     }

@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.domain.model.AppSettings
+import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.UiEvent
 import com.dremarc.zafiro.domain.model.ClaudeModel
@@ -166,6 +167,7 @@ fun SettingsScreen(
                     HorizontalDivider()
                     SwitchRow(
                         title = tr("Tema oscuro"),
+                        subtitle = tr("Cambia el fondo de la app."),
                         checked = draft.darkTheme,
                         onCheckedChange = { value -> viewModel.edit { it.copy(darkTheme = value) } },
                     )
@@ -196,6 +198,7 @@ internal fun SwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -205,7 +208,10 @@ internal fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) MutedText(subtitle)
+        }
         Switch(checked = checked, onCheckedChange = null)
     }
 }
