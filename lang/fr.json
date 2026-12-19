@@ -621,5 +621,8 @@
  "Abre webs por voz en el navegador que digas, por ejemplo «abre Claude en Brave»": "Ouvrez des sites à la voix dans le navigateur choisi, par ex. «ouvre Claude dans Brave»",
  "Panel de voz compacto que no tapa la pantalla": "Panneau vocal compact qui ne couvre pas l'écran",
  "Base para que Zafiro use la pantalla por ti, con apps sensibles bloqueadas": "Bases pour que Zafiro utilise l'écran pour vous, avec les apps sensibles bloquées",
- "Cargando": "Chargement"
+ "Cargando": "Chargement",
+ "Nuevo indicador de carga con dos peces animados en el chat y la terminal": "Nouvel indicateur de chargement avec deux poissons animés dans le chat et le terminal",
+ "El orbe del asistente de voz se anima según escucha, piensa o habla": "L'orbe de l'assistant vocal s'anime selon qu'il écoute, réfléchit ou parle",
+ "Un solo botón para dictar, enviar y detener, con animación": "Un seul bouton animé pour dicter, envoyer et arrêter"
 }
