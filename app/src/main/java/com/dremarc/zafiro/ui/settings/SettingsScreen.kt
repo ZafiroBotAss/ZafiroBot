@@ -66,6 +66,7 @@ fun SettingsScreen(
     backupSection: @Composable () -> Unit = {},
     languageSection: @Composable () -> Unit = {},
     onOpenMods: () -> Unit = {},
+    onOpenMessages: () -> Unit = {},
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -171,6 +172,7 @@ fun SettingsScreen(
                     )
                 }
                 SettingsPage.VOICE -> VoiceAssistantSection()
+                SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
                 SettingsPage.MODS -> Unit
                 SettingsPage.LANGUAGE -> languageSection()
                 SettingsPage.BACKUP -> backupSection()

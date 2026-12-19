@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,6 +8,15 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+// local.properties (optional, debug builds only): TELEGRAM_BOT_TOKEN, TELEGRAM_DEFAULT_CHAT_ID
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun buildConfigString(value: String?): String =
+    "\"" + (value ?: "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.dremarc.zafiro"
@@ -31,10 +41,14 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("String", "TELEGRAM_BOT_TOKEN", buildConfigString(localProps.getProperty("TELEGRAM_BOT_TOKEN")))
+            buildConfigField("String", "TELEGRAM_DEFAULT_CHAT_ID", buildConfigString(localProps.getProperty("TELEGRAM_DEFAULT_CHAT_ID")))
             isMinifyEnabled = false
             isShrinkResources = false
         }
         release {
+            buildConfigField("String", "TELEGRAM_BOT_TOKEN", "\"\"")
+            buildConfigField("String", "TELEGRAM_DEFAULT_CHAT_ID", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -51,6 +65,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

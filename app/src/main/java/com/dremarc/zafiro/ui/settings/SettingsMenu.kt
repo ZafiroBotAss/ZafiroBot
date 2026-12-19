@@ -46,6 +46,7 @@ internal enum class SettingsPage(
     FREE_AI("Integración API's", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", { ZIcons.OpenRouter }, true),
     APPEARANCE("Apariencia y chat", "Tema y búsqueda web", { ZIcons.Settings }, true),
     VOICE("Asistente de voz", "Micrófono, accesibilidad, notificaciones y asistente del sistema", { ZIcons.Mic }, false),
+    MESSAGES("Mensajes por voz", "Telegram: token, chat y contactos", { ZIcons.Send }, true),
     MODS("Mods", "Paquetes de órdenes de voz y permisos", { Icons.Filled.Extension }, false),
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", { Icons.Filled.Language }, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", { Icons.Filled.Backup }, false),
