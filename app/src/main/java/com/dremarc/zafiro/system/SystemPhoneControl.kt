@@ -14,7 +14,7 @@ class SystemPhoneControl(context: Context) : PhoneControl {
     override val canReadNotifications: Boolean get() = NotificationStore.isConnected.value
     override fun readScreen(): String = SystemBridge.readScreen()
     override fun clickByText(text: String, exact: Boolean): Boolean = SystemBridge.clickByText(text, exact)
-    override fun typeText(text: String): Boolean = SystemBridge.typeText(text)
+    override fun typeText(text: String, submit: Boolean): Boolean = SystemBridge.typeText(text, submit)
     override fun performBack(): Boolean = SystemBridge.back()
     override fun performHome(): Boolean = SystemBridge.home()
     override fun activePackage(): String? = SystemBridge.activePackage()
@@ -37,7 +37,9 @@ class SystemPhoneControl(context: Context) : PhoneControl {
         else NotificationStore.buffer.snapshot().map { VoiceNotification(it.app, it.title, it.text, it.timeMillis) }
 
     override suspend fun sendMessageViaApp(packageName: String, contact: String, message: String, confirmedSend: Boolean): Boolean =
-        SystemBridge.sendMessageViaApp(app, packageName, contact, message, confirmedSend).status == SendStatus.SENT
+        SystemBridge.sendMessageViaApp(app, packageName, contact, message, confirmedSend).status.let {
+            it == SendStatus.SENT || (!confirmedSend && it == SendStatus.READY_TO_SEND)
+        }
 
     companion object {
         /** Emite true mientras haya accesibilidad o acceso a notificaciones conectados. */

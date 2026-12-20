@@ -716,5 +716,7 @@
  "Tienes {0} pendientes.": "You have {0} pending items.",
  "Tus pendientes de hoy": "Your to-dos for today",
  "Vencidos:": "Overdue:",
- "¿Qué quieres que te recuerde?": "What do you want me to remind you of?"
+ "¿Qué quieres que te recuerde?": "What do you want me to remind you of?",
+ "He abierto {0}, pero no pude iniciar la búsqueda de {1}.": "I opened {0}, but I could not start the search for {1}.",
+ "No pude preparar el mensaje para {0} en WhatsApp.": "I could not prepare the message for {0} in WhatsApp."
 }

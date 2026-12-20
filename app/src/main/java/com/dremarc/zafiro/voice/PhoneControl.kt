@@ -26,7 +26,8 @@ interface PhoneControl {
     fun readScreen(): String
     /** Con [exact] solo pulsa elementos no editables cuyo texto o descripción sea exactamente [text]. */
     fun clickByText(text: String, exact: Boolean = false): Boolean
-    fun typeText(text: String): Boolean
+    /** Con [submit] pulsa Enter del teclado (buscar/enviar) tras escribir. */
+    fun typeText(text: String, submit: Boolean = false): Boolean
     fun performBack(): Boolean
     fun performHome(): Boolean
     fun readNotifications(): List<NotificationInfo>
@@ -36,7 +37,8 @@ interface PhoneControl {
 
     /**
      * Abre [packageName], busca [contact] y escribe [message]. Solo pulsa Enviar si [confirmedSend]
-     * es true, y eso solo debe pasar tras la confirmación explícita del usuario. Devuelve true si se envió.
+     * es true, y eso solo debe pasar tras la confirmación explícita del usuario. Devuelve true si se envió o, con
+     * [confirmedSend] false, si el mensaje quedó escrito.
      */
     suspend fun sendMessageViaApp(packageName: String, contact: String, message: String, confirmedSend: Boolean): Boolean
 
@@ -59,7 +61,7 @@ object NoOpPhoneControl : PhoneControl {
     override val canReadNotifications: Boolean = false
     override fun readScreen(): String = ""
     override fun clickByText(text: String, exact: Boolean): Boolean = false
-    override fun typeText(text: String): Boolean = false
+    override fun typeText(text: String, submit: Boolean): Boolean = false
     override fun performBack(): Boolean = false
     override fun performHome(): Boolean = false
     override fun readNotifications(): List<NotificationInfo> = emptyList()

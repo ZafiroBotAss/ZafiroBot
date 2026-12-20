@@ -244,7 +244,7 @@ object SystemBridge {
     }
 
     /** Escribe [text] en el campo con foco de entrada o, si no hay, en el primer campo editable. */
-    fun typeText(text: String): Boolean {
+    fun typeText(text: String, submit: Boolean = false): Boolean {
         val s = service ?: return false
         val root = s.rootInActiveWindow ?: return false
         try {
@@ -254,7 +254,13 @@ object SystemBridge {
             val args = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }
-            return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+            if (!target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return false
+            if (!submit) return true
+            return if (android.os.Build.VERSION.SDK_INT >= 30) {
+                target.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+            } else {
+                SEARCH_LABELS.any { clickByText(it, exact = true) }
+            }
         } finally {
             recycle(root)
         }

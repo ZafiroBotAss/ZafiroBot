@@ -168,8 +168,9 @@ class PhoneActions(
                     // Sin número no hay enlace directo: con accesibilidad se busca el chat y se deja escrito,
                     // sin pulsar Enviar, porque el nombre podría casar con otro chat distinto del confirmado.
                     if (control.isAvailable) {
-                        control.sendMessageViaApp(WHATSAPP_PACKAGES.first(), command.contact, command.text, confirmedSend = false)
-                        return ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
+                        val prepared = control.sendMessageViaApp(WHATSAPP_PACKAGES.first(), command.contact, command.text, confirmedSend = false)
+                        return if (prepared) ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
+                        else ActionResult(false, tr("No pude preparar el mensaje para {0} en WhatsApp.", who))
                     }
                     return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos.", who))
                 }
@@ -248,7 +249,9 @@ class PhoneActions(
         if (launch(intent)) return ActionResult(true, tr("Reproduciendo {0}.", command.query.ifBlank { tr("música") }))
         val app = preferred ?: findApp("spotify", apps) ?: findApp("youtube music", apps)
         val launchIntent = app?.let { context.packageManager.getLaunchIntentForPackage(it.second) }
-        if (launchIntent != null && launch(launchIntent)) return ActionResult(true, tr("Abriendo {0}.", app.first))
+        if (launchIntent != null && launch(launchIntent)) {
+            return ActionResult(false, tr("He abierto {0}, pero no pude iniciar la búsqueda de {1}.", app.first, command.query.ifBlank { tr("música") }))
+        }
         return ActionResult(false, tr("No encuentro una app de música."))
     }
 

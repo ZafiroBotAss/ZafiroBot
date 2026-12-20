@@ -716,5 +716,7 @@
  "Tienes {0} pendientes.": "Você tem {0} pendências.",
  "Tus pendientes de hoy": "Seus pendentes de hoje",
  "Vencidos:": "Atrasados:",
- "¿Qué quieres que te recuerde?": "Do que você quer que eu lembre?"
+ "¿Qué quieres que te recuerde?": "Do que você quer que eu lembre?",
+ "He abierto {0}, pero no pude iniciar la búsqueda de {1}.": "Abri {0}, mas não consegui iniciar a busca de {1}.",
+ "No pude preparar el mensaje para {0} en WhatsApp.": "Não consegui preparar a mensagem para {0} no WhatsApp."
 }

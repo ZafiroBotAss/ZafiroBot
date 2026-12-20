@@ -716,5 +716,7 @@
  "Tienes {0} pendientes.": "Vous avez {0} tâches en attente.",
  "Tus pendientes de hoy": "Vos tâches du jour",
  "Vencidos:": "En retard :",
- "¿Qué quieres que te recuerde?": "De quoi voulez-vous que je vous rappelle ?"
+ "¿Qué quieres que te recuerde?": "De quoi voulez-vous que je vous rappelle ?",
+ "He abierto {0}, pero no pude iniciar la búsqueda de {1}.": "J'ai ouvert {0}, mais je n'ai pas pu lancer la recherche de {1}.",
+ "No pude preparar el mensaje para {0} en WhatsApp.": "Je n'ai pas pu préparer le message pour {0} dans WhatsApp."
 }

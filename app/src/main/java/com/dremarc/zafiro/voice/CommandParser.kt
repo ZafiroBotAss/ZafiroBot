@@ -125,7 +125,6 @@ object CommandParser {
         """^(?:pon(?:me)?|reproduce(?:me)?|play|toca|toque|joue|mets|met|poe|coloca|escucha)\s+""" +
             """(?:(?:algo de|musica de|musica|la cancion|cancion|la musica|some|the song|song|music by|music|de la musique de|la chanson|de la musique|musique|a|de|del|by|un poco de)\s+)*(.+)$""",
     )
-    private val PLAY_APP = Regex("""\s+(?:en|on|no|sur|in|with|con)\s+(spotify|youtube music|youtube|deezer|amazon music)$""")
 
     private val SEARCH = Regex(
         """^(?:busca(?:me)?|buscar|search|googlea|google|pesquisa(?:r)?|procura(?:r)?|cherche|recherche|look up)\s+""" +
@@ -204,17 +203,23 @@ object CommandParser {
 
         if (PLAY_BARE.matches(folded)) return VoiceCommand.PlayMusic("")
         PLAY.find(folded)?.let { m ->
-            var query = m.group(1)
-            val app = PLAY_APP.find(fold(query))
-            if (app != null) {
-                val name = query.substring(app.groups[1]!!.range).trim()
-                query = query.substring(0, app.range.first).trim()
-                return VoiceCommand.PlayMusic(query, name)
-            }
-            return VoiceCommand.PlayMusic(query)
+            val cleaned = QueryCleaner.clean(m.group(1))
+            if (cleaned.query.isEmpty()) return VoiceCommand.PlayMusic("", cleaned.app)
+            return VoiceCommand.PlayMusic(cleaned.query, cleaned.app)
         }
-        SEARCH.find(folded)?.let { return VoiceCommand.WebSearch(it.group(1)) }
+        SEARCH.find(folded)?.let { return searchCommand(it.group(1)) }
         return null
+    }
+
+    private fun searchCommand(rawQuery: String): VoiceCommand? {
+        val cleaned = QueryCleaner.clean(rawQuery)
+        if (cleaned.query.isEmpty()) return null
+        val app = fold(cleaned.app)
+        return when {
+            cleaned.kind == QueryKind.VIDEO || app == "youtube" -> VoiceCommand.PlayVideo("", cleaned.query, false)
+            cleaned.kind == QueryKind.MUSIC || app.isNotEmpty() -> VoiceCommand.PlayMusic(cleaned.query, cleaned.app)
+            else -> VoiceCommand.WebSearch(cleaned.query)
+        }
     }
 
     private fun openUrl(folded: String, original: String): VoiceCommand? {

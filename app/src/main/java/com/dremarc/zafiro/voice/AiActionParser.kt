@@ -27,6 +27,7 @@ object AiActionParser {
         set_timer {"seconds": integer, "label": string}
         navigate {"destination": string}
         web_search {"query": string}
+        search {"query": string, "app": string}  (search inside an app: app = "spotify", "youtube", "youtube music", "deezer"... ; empty app = web search)
         play_music {"query": string, "app": string}
         youtube_video {"channel": string, "query": string, "which": "latest" | "search"}  (latest: newest video of a channel; search: a specific video, query = its topic)
         list_apps {}
@@ -34,7 +35,10 @@ object AiActionParser {
         reply {"text": string}  (a short spoken answer for questions or chat, in the user's language)
         none {}  (the request is unclear)
         Use youtube_video for "latest/newest video of X" (which=latest) or "the video of X about Y" (which=search); play_music is only for songs.
-        Never invent contacts or phone numbers. Use the user's own words for names and message text.
+        Slot rules for search, web_search, play_music and youtube_video: "query" is ONLY the thing to look for (artist, song, topic or place).
+        Remove the command verb (search, play, put on, find), the container words (song, music, track, video, artist, place, "something by") and the app name (put it in "app").
+        Examples: "busca una canción de Milo J" -> {"action":"play_music","args":{"query":"Milo J","app":""}}; "search Queen on Spotify" -> {"action":"search","args":{"query":"Queen","app":"spotify"}}.
+        Never invent contacts or phone numbers. Use the user's own words only for contact names and message text.
     """.trimIndent()
 
     /** Ajustes para consultar la IA: sin herramientas, y con un proveedor gratis si hay clave. */
@@ -53,7 +57,7 @@ object AiActionParser {
 
     val ACTIONS: Set<String> = setOf(
         "open_app", "open_url", "call", "send_message", "set_alarm", "set_timer", "navigate",
-        "web_search", "play_music", "youtube_video", "list_apps", "read_notifications", "reply",
+        "web_search", "search", "play_music", "youtube_video", "list_apps", "read_notifications", "reply",
     )
 
     const val MAX_MOD_TOOLS_CHARS = 2_000
@@ -111,7 +115,18 @@ object AiActionParser {
             }
             "set_timer" -> args["seconds"].int()?.takeIf { it in 1..86_400 }?.let { VoiceCommand.SetTimer(it, text("label")) }
             "navigate" -> text("destination").ifEmpty { null }?.let { VoiceCommand.Navigate(it) }
-            "web_search" -> text("query").ifEmpty { null }?.let { VoiceCommand.WebSearch(it) }
+            "web_search" -> cleanQuery(text("query")).query.ifEmpty { null }?.let { VoiceCommand.WebSearch(it) }
+            "search" -> {
+                val cleaned = cleanQuery(text("query"))
+                val app = text("app").ifEmpty { cleaned.app }
+                val folded = fold(app)
+                when {
+                    cleaned.query.isEmpty() -> null
+                    folded == "youtube" || cleaned.kind == QueryKind.VIDEO -> VoiceCommand.PlayVideo("", cleaned.query, false)
+                    app.isNotEmpty() || cleaned.kind == QueryKind.MUSIC -> VoiceCommand.PlayMusic(cleaned.query, app)
+                    else -> VoiceCommand.WebSearch(cleaned.query)
+                }
+            }
             "youtube_video" -> {
                 val channel = text("channel")
                 val query = text("query")
@@ -120,13 +135,15 @@ object AiActionParser {
                 else if (!latest && channel.isEmpty() && query.isEmpty()) null
                 else VoiceCommand.PlayVideo(channel, if (latest) "" else query, latest)
             }
-            "play_music" -> VoiceCommand.PlayMusic(text("query"), text("app"))
+            "play_music" -> cleanQuery(text("query")).let { VoiceCommand.PlayMusic(it.query, text("app").ifEmpty { it.app }) }
             "list_apps" -> VoiceCommand.ListApps
             "read_notifications" -> VoiceCommand.ReadNotifications
             "reply" -> text("text").ifEmpty { null }?.let { VoiceCommand.Reply(it) }
             else -> null
         }
     }
+
+    private fun cleanQuery(raw: String): CleanedQuery = QueryCleaner.clean(raw)
 
     /** Primer objeto `{...}` equilibrado; tolera vallas de código y texto alrededor. */
     internal fun extractObject(raw: String): String? {
