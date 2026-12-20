@@ -12,6 +12,9 @@ data class TelegramConfig(
 ) {
     val ready: Boolean get() = token.isNotBlank()
 
+    override fun toString(): String =
+        "TelegramConfig(token=${if (token.isBlank()) "empty" else "set"}, defaultChatId=${if (defaultChatId.isBlank()) "empty" else "set"}, contacts=${contacts.size})"
+
     companion object {
         fun from(settings: AppSettings) = TelegramConfig(
             token = settings.telegramToken.trim().ifBlank { BuildConfig.TELEGRAM_BOT_TOKEN },

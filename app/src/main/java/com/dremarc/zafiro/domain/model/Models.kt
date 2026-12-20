@@ -75,7 +75,15 @@ data class AppSettings(
     val telegramChatId: String = "",
     val telegramContacts: String = "",
 ) {
+    override fun toString(): String =
+        "AppSettings(model=$model, engine=$engine, apiKey=${mask(apiKey)}, telegramToken=${mask(telegramToken)}, " +
+            "telegramChatId=${mask(telegramChatId)}, freeAiProviders=${freeAi.keys.map { it.name }}, " +
+            "webSearchEnabled=$webSearchEnabled, googleEnabled=$googleEnabled, freeAiEnabled=$freeAiEnabled, " +
+            "extensionsEnabled=$extensionsEnabled, darkTheme=$darkTheme)"
+
     companion object {
+        private fun mask(value: String): String = if (value.isBlank()) "empty" else "set"
+
         const val ENGINE_AUTO = ""
         const val ENGINE_CLAUDE = "claude"
         const val ENGINE_OPENCODE = "opencode"

@@ -4,6 +4,8 @@ import com.dremarc.zafiro.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -16,6 +18,8 @@ import java.util.Locale
 class SpeechInput(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
+    private var finishedCallback: (() -> Unit)? = null
+    private val handler = Handler(Looper.getMainLooper())
 
     fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -26,6 +30,7 @@ class SpeechInput(private val context: Context) {
         onFinished: () -> Unit,
     ) {
         release()
+        finishedCallback = onFinished
         if (!isAvailable()) {
             onFailure(tr("Reconocimiento de voz no disponible en este dispositivo"))
             onFinished()
@@ -66,14 +71,25 @@ class SpeechInput(private val context: Context) {
         created.startListening(intent)
     }
 
+    /** Pide el resultado final al reconocedor; se libera solo al llegar onResults/onError (o tras un plazo). */
     fun stop() {
-        recognizer?.stopListening()
-        release()
+        val current = recognizer ?: return
+        current.stopListening()
+        handler.postDelayed({
+            if (recognizer === current) {
+                release()
+                finishedCallback?.invoke()
+            }
+        }, STOP_GRACE_MS)
     }
 
     fun release() {
         recognizer?.destroy()
         recognizer = null
+    }
+
+    private companion object {
+        const val STOP_GRACE_MS = 4000L
     }
 
     private fun Bundle.firstResult(): String? =

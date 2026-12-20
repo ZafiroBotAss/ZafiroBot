@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dremarc.zafiro.data.voice.MicPermission
 import com.dremarc.zafiro.data.voice.SpeechInput
 import com.dremarc.zafiro.data.voice.TtsController
 import com.dremarc.zafiro.domain.model.Conversation
@@ -143,7 +144,10 @@ fun ChatScreen(
     val requestMicPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) startListening() else viewModel.notify(tr("Permiso de micrófono denegado"))
+        if (granted) startListening() else {
+            viewModel.notify(tr("Permiso de micrófono denegado"))
+            MicPermission.onDenied(context)
+        }
     }
 
     fun onMicClick() {

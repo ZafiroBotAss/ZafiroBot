@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dremarc.zafiro.data.voice.MicPermission
 import com.dremarc.zafiro.data.voice.SpeechInput
 import com.dremarc.zafiro.domain.messaging.MessageState
 import com.dremarc.zafiro.i18n.tr
@@ -65,7 +66,12 @@ fun VoiceMessageScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val speech = remember { SpeechInput(context.applicationContext) }
 
-    DisposableEffect(Unit) { onDispose { speech.release() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            speech.release()
+            viewModel.onListeningStopped()
+        }
+    }
 
     val pending = state as? MessageState.PendingUndo
     val undoLabel = tr("Deshacer")
@@ -91,13 +97,15 @@ fun VoiceMessageScreen(
     }
 
     val requestMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startListening() else viewModel.onSpeechFailure(tr("Permiso de micrófono denegado"))
+        if (granted) startListening() else {
+            viewModel.onSpeechFailure(tr("Permiso de micrófono denegado"))
+            MicPermission.onDenied(context)
+        }
     }
 
     fun onMicClick() {
         if (state is MessageState.Listening) {
             speech.stop()
-            viewModel.onListeningStopped()
             return
         }
         if (!speech.isAvailable()) {
