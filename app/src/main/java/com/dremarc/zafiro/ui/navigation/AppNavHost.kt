@@ -208,12 +208,12 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
 
                 composable(Routes.MESSAGES) {
                     val viewModel: VoiceMessageViewModel = viewModel(
-                        factory = viewModelFactoryOf { VoiceMessageViewModel(container.messageSender, container.settingsRepository, gate = container.actionGate) },
+                        factory = viewModelFactoryOf { VoiceMessageViewModel(container.messageSender, container.settingsRepository, gate = container.actionGate, sendScope = container.appScope, onOrphanResult = container.notifyUser) },
                     )
                     VoiceMessageScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
-                        onOpenSettings = { navController.selectTab(ArenaTab.Settings) },
+                        onOpenSettings = { if (!navController.popBackStack(Routes.SETTINGS, false)) navController.selectTab(ArenaTab.Settings) },
                     )
                 }
 

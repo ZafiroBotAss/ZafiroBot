@@ -6,6 +6,12 @@ import com.dremarc.zafiro.mods.ModStore
 import com.dremarc.zafiro.i18n.LanguageManager
 import com.dremarc.zafiro.data.backup.BackupManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
 import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
 import com.dremarc.zafiro.data.imagegen.PollinationsImageGenerator
@@ -65,6 +71,10 @@ class AppContainer(context: Context) {
     private val database = AppDatabase.create(context)
 
     val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val notifyUser: (String) -> Unit = { text ->
+        Handler(Looper.getMainLooper()).post { Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show() }
+    }
     val messageSender: MessageSender = TelegramMessageSender(httpClient) { TelegramConfig.from(settingsRepository.settings.value) }
     val actionGate: ActionGate = File(context.filesDir, "agent").let { dir ->
         ActionGate(

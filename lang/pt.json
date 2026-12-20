@@ -718,5 +718,6 @@
  "Vencidos:": "Atrasados:",
  "¿Qué quieres que te recuerde?": "Do que você quer que eu lembre?",
  "He abierto {0}, pero no pude iniciar la búsqueda de {1}.": "Abri {0}, mas não consegui iniciar a busca de {1}.",
- "No pude preparar el mensaje para {0} en WhatsApp.": "Não consegui preparar a mensagem para {0} no WhatsApp."
+ "No pude preparar el mensaje para {0} en WhatsApp.": "Não consegui preparar a mensagem para {0} no WhatsApp.",
+ "el chat por defecto": "o chat padrão"
 }

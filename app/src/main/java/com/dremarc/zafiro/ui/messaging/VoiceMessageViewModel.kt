@@ -1,7 +1,6 @@
 package com.dremarc.zafiro.ui.messaging
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.dremarc.zafiro.agent.ActionGate
 import com.dremarc.zafiro.agent.ActionRisk
 import com.dremarc.zafiro.agent.AgentAction
@@ -21,7 +20,10 @@ import com.dremarc.zafiro.domain.messaging.MessageFlow
 import com.dremarc.zafiro.domain.messaging.MessageState
 import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.i18n.tr
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +36,8 @@ class VoiceMessageViewModel(
     private val settings: SettingsRepository,
     private val undoMillis: Long = MessageFlow.UNDO_MILLIS,
     private val gate: ActionGate = ActionGate(OnceLedger(InMemoryLedgerStore()), InMemoryAuditLog()),
+    private val sendScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val onOrphanResult: (String) -> Unit = {},
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<MessageState>(MessageState.Idle)
@@ -43,6 +47,9 @@ class VoiceMessageViewModel(
     val text: StateFlow<String> = mutableText.asStateFlow()
 
     private var pending: Job? = null
+
+    @Volatile
+    private var released = false
 
     fun onTextChange(value: String) {
         mutableText.value = value
@@ -79,12 +86,14 @@ class VoiceMessageViewModel(
             return
         }
         val parsed = MessageCommandParser(config.contacts, config.defaultChatId).parse(mutableText.value)
-        val next = MessageFlow.submit(mutableState.value, parsed, errors)
+        val before = mutableState.value
+        val next = MessageFlow.submit(before, parsed, errors)
         mutableState.value = next
-        if (next is MessageState.PendingUndo) schedule()
+        if (next is MessageState.PendingUndo && !MessageFlow.busy(before)) schedule()
     }
 
     fun undo() {
+        if (mutableState.value !is MessageState.PendingUndo) return
         pending?.cancel()
         pending = null
         mutableState.update(MessageFlow::undo)
@@ -96,7 +105,7 @@ class VoiceMessageViewModel(
 
     private fun schedule() {
         pending?.cancel()
-        pending = viewModelScope.launch {
+        pending = sendScope.launch {
             delay(undoMillis)
             val current = mutableState.value as? MessageState.PendingUndo ?: return@launch
             mutableState.value = MessageFlow.confirm(current)
@@ -130,13 +139,26 @@ class VoiceMessageViewModel(
                 )
                 is GateResult.Failed -> Result.failure(gated.error)
             }
-            mutableState.update { MessageFlow.finish(it, result, tr("No se pudo enviar el mensaje")) }
+            val fallback = tr("No se pudo enviar el mensaje")
+            mutableState.update { MessageFlow.finish(it, result, fallback) }
             if (result.isSuccess) mutableText.value = ""
+            if (released) {
+                onOrphanResult(
+                    result.fold(
+                        onSuccess = { tr("Mensaje enviado a {0}.", message.recipientName ?: tr("el chat por defecto")) },
+                        onFailure = { it.message?.takeIf(String::isNotBlank) ?: fallback },
+                    ),
+                )
+            }
         }
     }
 
+    internal fun release() {
+        released = true
+    }
+
     override fun onCleared() {
-        pending?.cancel()
+        release()
     }
 
     private companion object {
