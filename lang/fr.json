@@ -719,5 +719,9 @@
  "¿Qué quieres que te recuerde?": "De quoi voulez-vous que je vous rappelle ?",
  "He abierto {0}, pero no pude iniciar la búsqueda de {1}.": "J'ai ouvert {0}, mais je n'ai pas pu lancer la recherche de {1}.",
  "No pude preparar el mensaje para {0} en WhatsApp.": "Je n'ai pas pu préparer le message pour {0} dans WhatsApp.",
- "el chat por defecto": "le chat par défaut"
+ "el chat por defecto": "le chat par défaut",
+ "El mensaje es demasiado largo para Telegram.": "Le message est trop long pour Telegram.",
+ "Telegram no encuentra ese chat: revisa el chat de destino.": "Telegram ne trouve pas ce chat : vérifiez le chat de destination.",
+ "Telegram no pudo leer el texto del mensaje.": "Telegram n'a pas pu lire le texte du message.",
+ "Telegram rechazó el mensaje.": "Telegram a rejeté le message."
 }

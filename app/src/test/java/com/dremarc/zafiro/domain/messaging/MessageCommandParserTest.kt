@@ -74,3 +74,25 @@ class MessageCommandParserTest {
         assertEquals(parsed, ContactBook.parse(ContactBook.encode(parsed)))
     }
 }
+
+class MessageCommandParserMalformedTest {
+    private val parser = MessageCommandParser(mapOf("Ana" to "111111"), "999999")
+
+    @Test fun commaSeparator() =
+        assertEquals(ParsedMessage.Ready("111111", "Ana", "llego tarde"), parser.parse("dile a Ana, llego tarde"))
+
+    @Test fun commaThenQue() =
+        assertEquals(ParsedMessage.Ready("111111", "Ana", "llego tarde"), parser.parse("dile a Ana, que llego tarde"))
+
+    @Test fun accentedVerbs() {
+        assertEquals(ParsedMessage.Ready("111111", "Ana", "hola"), parser.parse("Mándale a Ana que hola"))
+        assertEquals(ParsedMessage.Ready("111111", "Ana", "hola"), parser.parse("escríbele a ana: hola"))
+        assertEquals(ParsedMessage.Ready("111111", "Ana", "hola"), parser.parse("manda a Ana que hola"))
+    }
+
+    @Test fun malformedIsNotSentToDefault() {
+        assertEquals(ParsedMessage.Empty, parser.parse("dile a Ana llego tarde"))
+        assertEquals(ParsedMessage.Empty, parser.parse("dile a Ana:"))
+        assertEquals(ParsedMessage.Empty, parser.parse("mándale a Ana"))
+    }
+}

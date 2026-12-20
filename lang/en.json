@@ -719,5 +719,9 @@
  "¿Qué quieres que te recuerde?": "What do you want me to remind you of?",
  "He abierto {0}, pero no pude iniciar la búsqueda de {1}.": "I opened {0}, but I could not start the search for {1}.",
  "No pude preparar el mensaje para {0} en WhatsApp.": "I could not prepare the message for {0} in WhatsApp.",
- "el chat por defecto": "the default chat"
+ "el chat por defecto": "the default chat",
+ "El mensaje es demasiado largo para Telegram.": "The message is too long for Telegram.",
+ "Telegram no encuentra ese chat: revisa el chat de destino.": "Telegram cannot find that chat: check the destination chat.",
+ "Telegram no pudo leer el texto del mensaje.": "Telegram could not read the message text.",
+ "Telegram rechazó el mensaje.": "Telegram rejected the message."
 }

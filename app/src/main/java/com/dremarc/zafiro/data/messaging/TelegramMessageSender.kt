@@ -33,14 +33,18 @@ class TelegramMessageSender(
                 .addPathSegment("bot${current.token}")
                 .addPathSegment("sendMessage")
                 .build()
-            val body = buildJsonObject {
-                put("chat_id", recipientId)
-                put("text", text)
-            }.toString().toRequestBody(JSON)
-            http.newCall(Request.Builder().url(url).post(body).build()).execute().use { response ->
-                if (response.isSuccessful) Result.success(Unit)
-                else Result.failure(MessageSendException(errorFor(response.code)))
+            for (part in splitForTelegram(text)) {
+                val body = buildJsonObject {
+                    put("chat_id", recipientId)
+                    put("text", part)
+                }.toString().toRequestBody(JSON)
+                val failure = http.newCall(Request.Builder().url(url).post(body).build()).execute().use { response ->
+                    if (response.isSuccessful) null
+                    else MessageSendException(telegramError(response.code, response.body?.string().orEmpty()))
+                }
+                if (failure != null) return@withContext Result.failure(failure)
             }
+            Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -50,15 +54,38 @@ class TelegramMessageSender(
         }
     }
 
-    private fun errorFor(code: Int): String = when (code) {
-        400 -> tr("Telegram rechazó el mensaje: revisa el chat de destino.")
+    private companion object {
+        val JSON = "application/json; charset=utf-8".toMediaType()
+    }
+}
+
+const val TELEGRAM_MAX_CHARS = 4096
+
+fun splitForTelegram(text: String, max: Int = TELEGRAM_MAX_CHARS): List<String> {
+    if (text.length <= max) return listOf(text)
+    val parts = ArrayList<String>()
+    var start = 0
+    while (start < text.length) {
+        var end = minOf(start + max, text.length)
+        if (end < text.length && Character.isHighSurrogate(text[end - 1])) end--
+        parts += text.substring(start, end)
+        start = end
+    }
+    return parts
+}
+
+fun telegramError(code: Int, body: String = ""): String {
+    val description = body.lowercase()
+    return when (code) {
+        400 -> when {
+            "too long" in description -> tr("El mensaje es demasiado largo para Telegram.")
+            "chat not found" in description -> tr("Telegram no encuentra ese chat: revisa el chat de destino.")
+            "can't parse" in description -> tr("Telegram no pudo leer el texto del mensaje.")
+            else -> tr("Telegram rechazó el mensaje.")
+        }
         401, 404 -> tr("El token del bot de Telegram no es válido.")
         403 -> tr("El bot no puede escribir en ese chat. Envíale /start primero.")
         429 -> tr("Demasiados envíos seguidos. Espera un momento.")
         else -> tr("Telegram respondió con un error ({0}).", code)
-    }
-
-    private companion object {
-        val JSON = "application/json; charset=utf-8".toMediaType()
     }
 }
