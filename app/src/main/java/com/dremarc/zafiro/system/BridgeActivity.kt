@@ -45,7 +45,7 @@ class BridgeActivity : ComponentActivity() {
             is BridgeCommand.Ready -> resolveContact(built.command)
         }
         val container = (application as ZafiroApplication).container
-        val actions = PhoneActions(applicationContext) { container.phoneControl }
+        val actions = PhoneActions(applicationContext, phone = { container.phoneControl }, reminders = container.reminders)
         val gate = ConfirmationGate()
         val outcome = when (val submitted = gate.submit(command)) {
             is GateOutcome.AskConfirmation -> {

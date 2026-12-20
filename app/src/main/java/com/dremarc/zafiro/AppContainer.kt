@@ -18,6 +18,8 @@ import com.dremarc.zafiro.agent.ActionGate
 import com.dremarc.zafiro.agent.FileAuditLog
 import com.dremarc.zafiro.agent.FileLedgerStore
 import com.dremarc.zafiro.agent.OnceLedger
+import com.dremarc.zafiro.reminders.ReminderRuntime
+import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.data.messaging.MessageSender
 import com.dremarc.zafiro.data.messaging.TelegramConfig
 import com.dremarc.zafiro.data.messaging.TelegramMessageSender
@@ -70,6 +72,7 @@ class AppContainer(context: Context) {
             FileAuditLog(File(dir, "audit.jsonl")),
         )
     }
+    val reminders: ReminderService = ReminderRuntime.get(context.applicationContext, actionGate)
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
     val assistantRepository: AssistantRepository by lazy {
         RoutingAssistantRepository(
@@ -98,7 +101,7 @@ class AppContainer(context: Context) {
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
     val voice: VoiceController by lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry)
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders)
     }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

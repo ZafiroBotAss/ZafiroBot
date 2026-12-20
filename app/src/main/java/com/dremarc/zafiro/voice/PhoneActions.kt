@@ -14,6 +14,8 @@ import com.dremarc.zafiro.data.youtube.VideoLookup
 import com.dremarc.zafiro.data.youtube.YouTubeParsing
 import com.dremarc.zafiro.data.youtube.YouTubeResolver
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.reminders.ReminderMessages
+import com.dremarc.zafiro.reminders.ReminderService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -48,6 +50,7 @@ class PhoneActions(
     private val context: Context,
     private val videos: YouTubeResolver = YouTubeResolver(),
     private val phone: () -> PhoneControl = { NoOpPhoneControl },
+    private val reminders: ReminderService? = null,
 ) {
 
     /** Solo acepta salidas de [ConfirmationGate]; llamadas y mensajes exigen confirmación explícita. */
@@ -76,6 +79,8 @@ class PhoneActions(
         is VoiceCommand.PlayVideo -> playVideo(command)
         VoiceCommand.ListApps -> listApps()
         VoiceCommand.ReadNotifications -> readNotifications()
+        is VoiceCommand.AddReminder -> addReminder(command)
+        VoiceCommand.ListReminders -> listReminders()
         is VoiceCommand.Reply -> ActionResult(true, command.text)
         is VoiceCommand.Unknown -> ActionResult(false, tr("No he entendido la orden."))
         is VoiceCommand.ModMacro -> runMacro(command, ConfirmationGate(), confirm = { false })
@@ -278,6 +283,17 @@ class PhoneActions(
             LookupProblem.NOT_FOUND -> tr("sin resultados")
         }
         return tr("No pude abrir el video. Falló el paso «{0}»: {1}.", stepText, problemText)
+    }
+
+    private suspend fun addReminder(command: VoiceCommand.AddReminder): ActionResult {
+        val service = reminders ?: return ActionResult(false, tr("Los recordatorios no están disponibles."))
+        val (ok, message) = ReminderMessages.of(withContext(Dispatchers.IO) { service.addFromText(command.text) })
+        return ActionResult(ok, message)
+    }
+
+    private suspend fun listReminders(): ActionResult {
+        val service = reminders ?: return ActionResult(false, tr("Los recordatorios no están disponibles."))
+        return ActionResult(true, withContext(Dispatchers.IO) { service.summaryText() })
     }
 
     private fun listApps(): ActionResult {

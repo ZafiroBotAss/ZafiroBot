@@ -55,6 +55,23 @@ object CommandParser {
             """what(?:'s| are| is)? (?:my )?notifications|leia (?:minhas )?notificacoes|lis (?:mes )?notifications|quelles notifications)""",
     )
 
+    private val ADD_REMINDER = Regex(
+        """^(?:recuerdame|recuerda me|recordame|acuerdame|(?:pon(?:me)?|crea(?:me)?|crear|anade|agrega|programa)\s+(?:un\s+)?recordatorio)\b""" +
+            """(?:\s+(?:de|para|que)\b)?\s*[:,]?\s*(.+)$""",
+    )
+    private val ADD_TASK = Regex(
+        """^(?:anota(?:me)?|apunta(?:me)?|anade(?:me)?|agrega(?:me)?|guarda|pon(?:me)?|crea(?:me)?)\s+(?:(?:un|una|como|en mis)\s+)?""" +
+            """(?:pendientes|pendiente|tarea)\b(?:\s+(?:de|que)\b)?\s*[:,]?\s*(.+)$""",
+    )
+    private val ADD_TO_LIST = Regex(
+        """^(?:anota(?:me)?|apunta(?:me)?|anade(?:me)?|agrega(?:me)?)\s+(.+?)\s+(?:a|en)\s+(?:mis|la lista de)\s+(?:pendientes|tareas)$""",
+    )
+    private val LIST_REMINDERS = Regex(
+        """^(?:que|cuales)\s+(?:tengo|hay|me quedan?|son mis)\s+(?:de\s+)?(?:pendientes?|por hacer|tareas)(?:\s+(?:hoy|para hoy))?$|""" +
+            """^(?:lee|leeme|dime|muestra(?:me)?|lista(?:me)?|enumera(?:me)?)\s+(?:mis|los|las)?\s*(?:pendientes|tareas|recordatorios)$|""" +
+            """^(?:mis pendientes|tengo (?:algo )?pendiente|que tengo pendiente|tengo pendientes)$""",
+    )
+
     private val TIMER_WORD = Regex("""\b(?:temporizador|timer|minuteur|minuterie|cronometro|cuenta atras|contador)\b""")
     private val ALARM_WORD = Regex("""\b(?:alarma|alarm|alarme|reveil|despiert\w*|wake me)\b""")
     private val RELATIVE = Regex("""\b(?:en|in|dentro de|within|dans|daqui a)\s+\d""")
@@ -151,6 +168,12 @@ object CommandParser {
 
         if (LIST_APPS.containsMatchIn(folded)) return VoiceCommand.ListApps
         if (READ_NOTIFICATIONS.containsMatchIn(folded)) return VoiceCommand.ReadNotifications
+
+        if (LIST_REMINDERS.containsMatchIn(folded)) return VoiceCommand.ListReminders
+        (ADD_REMINDER.find(folded) ?: ADD_TASK.find(folded) ?: ADD_TO_LIST.find(folded))?.let { m ->
+            val body = m.group(1)
+            if (body.isNotEmpty()) return VoiceCommand.AddReminder(body)
+        }
 
         if (TIMER_WORD.containsMatchIn(folded)) return timer(folded)
         if (ALARM_WORD.containsMatchIn(folded)) {

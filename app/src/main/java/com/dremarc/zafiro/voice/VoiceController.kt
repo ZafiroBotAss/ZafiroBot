@@ -22,6 +22,7 @@ import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.i18n.I18n
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.mods.VoiceMods
+import com.dremarc.zafiro.reminders.ReminderService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -68,11 +69,12 @@ class VoiceController(
     private val phone: () -> PhoneControl = { NoOpPhoneControl },
     private val languageTag: () -> String = { I18n.language },
     private val mods: VoiceMods = VoiceMods.None,
+    reminders: ReminderService? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val actions = PhoneActions(app, phone = phone)
+    private val actions = PhoneActions(app, phone = phone, reminders = reminders)
     private val contacts = ContactResolver(app)
     private val gate = ConfirmationGate()
 

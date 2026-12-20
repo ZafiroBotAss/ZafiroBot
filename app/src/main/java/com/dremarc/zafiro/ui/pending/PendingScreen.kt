@@ -1,0 +1,156 @@
+package com.dremarc.zafiro.ui.pending
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.reminders.PendingTask
+import com.dremarc.zafiro.reminders.ReminderConfig
+import com.dremarc.zafiro.reminders.ReminderFormat
+import com.dremarc.zafiro.reminders.ReminderMessages
+import com.dremarc.zafiro.reminders.ReminderService
+import com.dremarc.zafiro.reminders.Repeat
+import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.ScreenColumn
+import com.dremarc.zafiro.ui.settings.SwitchRow
+import com.dremarc.zafiro.ui.theme.Spacing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.ZoneId
+
+private data class PendingSnapshot(val tasks: List<PendingTask>, val config: ReminderConfig, val delivery: Boolean)
+
+@Composable
+fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val zone = remember { ZoneId.systemDefault() }
+    var snapshot by remember { mutableStateOf(PendingSnapshot(emptyList(), ReminderConfig(), true)) }
+    var draft by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<String?>(null) }
+
+    fun refresh() {
+        scope.launch {
+            snapshot = withContext(Dispatchers.IO) { PendingSnapshot(reminders.open(), reminders.config(), reminders.deliveryAvailable()) }
+        }
+    }
+
+    fun change(block: () -> Unit) {
+        scope.launch {
+            withContext(Dispatchers.IO) { block() }
+            refresh()
+        }
+    }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+
+    LaunchedEffect(Unit) { refresh() }
+
+    ScreenColumn(title = tr("Pendientes"), onBack = onBack) {
+        if (!snapshot.delivery) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(tr("Activa las notificaciones para recibir los avisos."))
+                Button(onClick = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }) { Text(tr("Activar notificaciones")) }
+            }
+        }
+
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            label = { Text(tr("Nuevo pendiente o recordatorio")) },
+            supportingText = { Text(tr("Ej.: llamar al médico mañana a las 9")) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = {
+                val text = draft
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) { reminders.addFromText(text) }
+                    val (ok, message) = ReminderMessages.of(result, zone)
+                    status = message
+                    if (ok) draft = ""
+                    refresh()
+                }
+            },
+            enabled = draft.isNotBlank(),
+        ) { Text(tr("Añadir")) }
+        status?.let { MutedText(it) }
+
+        if (snapshot.tasks.isEmpty()) MutedText(tr("No tienes pendientes."))
+        snapshot.tasks.forEach { task ->
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(task.title, style = MaterialTheme.typography.bodyLarge)
+                    dueLabel(task, zone)?.let { MutedText(it) }
+                }
+                TextButton(onClick = { change { reminders.done(task.id) } }) { Text(tr("Hecho")) }
+                TextButton(onClick = { change { reminders.delete(task.id) } }) { Text(tr("Borrar")) }
+            }
+        }
+
+        HorizontalDivider()
+        val config = snapshot.config
+        SwitchRow(
+            title = tr("Silenciar avisos de {0} a {1}", clock(config.quietStartMinute), clock(config.quietEndMinute)),
+            checked = config.quietEnabled,
+            onCheckedChange = { value -> change { reminders.updateConfig { it.copy(quietEnabled = value) } } },
+        )
+        SwitchRow(
+            title = tr("Resumen diario a las {0}", clock(config.briefingMinute)),
+            checked = config.briefingEnabled,
+            onCheckedChange = { value -> change { reminders.updateConfig { it.copy(briefingEnabled = value) } } },
+        )
+    }
+}
+
+private fun clock(minuteOfDay: Int): String = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
+
+private fun dueLabel(task: PendingTask, zone: ZoneId): String? {
+    val due = task.dueAt ?: return null
+    val base = ReminderFormat.dateTime(due, zone)
+    return when (task.repeat) {
+        Repeat.NONE -> base
+        Repeat.DAILY -> "$base · ${tr("Cada día")}"
+        Repeat.WEEKLY -> "$base · ${tr("Cada semana")}"
+        Repeat.WEEKDAYS -> "$base · ${tr("De lunes a viernes")}"
+    }
+}

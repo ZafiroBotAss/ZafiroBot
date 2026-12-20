@@ -22,6 +22,7 @@ import com.dremarc.zafiro.ui.whatsapp.WhatsAppScreen
 import com.dremarc.zafiro.ui.usage.UsageScreen
 import com.dremarc.zafiro.ui.extensions.ExtensionsScreen
 import com.dremarc.zafiro.ui.mods.ModsScreen
+import com.dremarc.zafiro.ui.pending.PendingScreen
 import com.dremarc.zafiro.ui.messaging.VoiceMessageScreen
 import com.dremarc.zafiro.ui.messaging.VoiceMessageViewModel
 import com.dremarc.zafiro.ui.voice.VoicePanel
@@ -69,6 +70,7 @@ private object Routes {
     const val EXTENSIONS = "extensions"
     const val MODS = "mods"
     const val MESSAGES = "messages"
+    const val PENDING = "pending"
 }
 
 private fun ArenaTab.route(): String = when (this) {
@@ -215,6 +217,10 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     )
                 }
 
+                composable(Routes.PENDING) {
+                    PendingScreen(reminders = container.reminders, onBack = { navController.popBackStack() })
+                }
+
                 composable(Routes.MODS) {
                     ModsScreen(mods = container.mods, onBack = { navController.popBackStack() })
                 }
@@ -258,6 +264,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         onOpenMods = { navController.navigate(Routes.MODS) },
                         onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
                         onOpenMessages = { navController.navigate(Routes.MESSAGES) },
+                        onOpenPending = { navController.navigate(Routes.PENDING) },
                         onBack = { navController.selectTab(ArenaTab.Home) },
                     )
                 }

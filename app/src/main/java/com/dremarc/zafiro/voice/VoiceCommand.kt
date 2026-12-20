@@ -26,6 +26,8 @@ sealed interface VoiceCommand {
     data class PlayVideo(val channel: String, val query: String = "", val latest: Boolean = true) : VoiceCommand
     data object ListApps : VoiceCommand
     data object ReadNotifications : VoiceCommand
+    data class AddReminder(val text: String) : VoiceCommand
+    data object ListReminders : VoiceCommand
 
     /** Respuesta hablada de la IA cuando no hay nada que ejecutar. */
     data class Reply(val text: String) : VoiceCommand

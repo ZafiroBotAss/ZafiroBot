@@ -1,6 +1,7 @@
 package com.dremarc.zafiro
 
 import android.app.Application
+import com.dremarc.zafiro.reminders.ReminderPlanner
 import com.dremarc.zafiro.system.SystemPhoneControl
 import com.dremarc.zafiro.voice.NoOpPhoneControl
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ class ZafiroApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        ReminderPlanner.schedule(this)
         val system = SystemPhoneControl(this)
         // El asistente usa el control real solo mientras el usuario mantiene concedido algún acceso.
         appScope.launch {

@@ -1,0 +1,47 @@
+package com.dremarc.zafiro.reminders
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+@Serializable
+data class ReminderConfig(
+    val quietEnabled: Boolean = false,
+    val quietStartMinute: Int = 22 * 60,
+    val quietEndMinute: Int = 7 * 60,
+    val briefingEnabled: Boolean = true,
+    val briefingMinute: Int = 8 * 60,
+) {
+    val quiet: QuietHours get() = QuietHours(quietEnabled, quietStartMinute, quietEndMinute)
+}
+
+interface ReminderConfigStore {
+    fun load(): ReminderConfig
+    fun save(config: ReminderConfig)
+}
+
+class InMemoryReminderConfigStore(private var config: ReminderConfig = ReminderConfig()) : ReminderConfigStore {
+    @Synchronized
+    override fun load(): ReminderConfig = config
+
+    @Synchronized
+    override fun save(config: ReminderConfig) {
+        this.config = config
+    }
+}
+
+class FileReminderConfigStore(private val file: File) : ReminderConfigStore {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    @Synchronized
+    override fun load(): ReminderConfig =
+        runCatching { if (file.isFile) json.decodeFromString<ReminderConfig>(file.readText()) else null }
+            .getOrNull() ?: ReminderConfig()
+
+    @Synchronized
+    override fun save(config: ReminderConfig) {
+        file.absoluteFile.parentFile?.mkdirs()
+        file.writeText(json.encodeToString(config))
+    }
+}
