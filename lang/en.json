@@ -723,5 +723,11 @@
  "El mensaje es demasiado largo para Telegram.": "The message is too long for Telegram.",
  "Telegram no encuentra ese chat: revisa el chat de destino.": "Telegram cannot find that chat: check the destination chat.",
  "Telegram no pudo leer el texto del mensaje.": "Telegram could not read the message text.",
- "Telegram rechazó el mensaje.": "Telegram rejected the message."
+ "Telegram rechazó el mensaje.": "Telegram rejected the message.",
+ "Nueva barra inferior con Inicio, Chat, Radar, Terminal y Ajustes, y diseño Arena claro": "New bottom bar with Home, Chat, Radar, Terminal and Settings, and a light Arena design",
+ "Mensajes por voz o texto a Telegram con 3 segundos para deshacer": "Voice or text messages to Telegram with 3 seconds to undo",
+ "Pendientes y recordatorios con fechas en español y resumen diario": "Pending tasks and reminders with Spanish dates and a daily summary",
+ "Elige el modelo desde una hoja en el chat": "Choose the model from a sheet in the chat",
+ "Núcleo de seguridad: no repite envíos y pide aprobación en acciones delicadas": "Safety core: no repeated sends and approval for sensitive actions",
+ "Mejor comprensión de «busca una canción de X» y menos envíos perdidos": "Better understanding of «search a song by X» and fewer lost sends"
 }
