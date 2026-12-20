@@ -61,10 +61,11 @@ internal enum class SettingsPage(
     LANGUAGE("Idioma · Language", "Descarga y elige el idioma de la app", { Icons.Filled.Language }, false),
     BACKUP("Copia de seguridad", "Exportar y restaurar tus datos", { Icons.Filled.Backup }, false),
     PENDING("Pendientes", "Recordatorios y tareas por hacer", { Icons.Filled.Notifications }, false),
+    MEMORY("Memoria", "Recuerdos y carpeta de Obsidian", { Icons.Filled.Memory }, false),
     STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),
 }
 
-private val MAIN_PAGES = listOf(SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE, SettingsPage.MESSAGES, SettingsPage.PENDING)
+private val MAIN_PAGES = listOf(SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE, SettingsPage.MESSAGES, SettingsPage.PENDING, SettingsPage.MEMORY)
 private val UPDATE_PAGES = listOf(SettingsPage.ABOUT)
 private val ADVANCED_PAGES = listOf(
     SettingsPage.APPEARANCE,

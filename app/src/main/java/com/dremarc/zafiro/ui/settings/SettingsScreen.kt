@@ -70,6 +70,7 @@ fun SettingsScreen(
     onOpenExtensions: () -> Unit = {},
     onOpenMessages: () -> Unit = {},
     onOpenPending: () -> Unit = {},
+    onOpenMemory: () -> Unit = {},
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -111,6 +112,7 @@ fun SettingsScreen(
                             SettingsPage.MODS -> onOpenMods()
                             SettingsPage.EXTENSIONS -> onOpenExtensions()
                             SettingsPage.PENDING -> onOpenPending()
+                            SettingsPage.MEMORY -> onOpenMemory()
                             else -> page = it
                         }
                     },
@@ -194,7 +196,7 @@ fun SettingsScreen(
                 }
                 SettingsPage.VOICE -> VoiceAssistantSection()
                 SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
-                SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.PENDING -> Unit
+                SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.PENDING, SettingsPage.MEMORY -> Unit
                 SettingsPage.LANGUAGE -> languageSection()
                 SettingsPage.BACKUP -> backupSection()
                 SettingsPage.STORAGE -> StorageSection()

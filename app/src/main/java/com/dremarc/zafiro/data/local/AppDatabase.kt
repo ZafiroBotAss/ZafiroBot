@@ -7,17 +7,20 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ConversationEntity::class, MessageEntity::class],
-    version = 1,
+    entities = [ConversationEntity::class, MessageEntity::class, MemoryEntity::class, MemoryFtsEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun conversationDao(): ConversationDao
     abstract fun messageDao(): MessageDao
+    abstract fun memoryDao(): MemoryDao
 
     companion object {
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context.also(::migrateLegacyDatabase), AppDatabase::class.java, DB_NAME).build()
+            Room.databaseBuilder(context.also(::migrateLegacyDatabase), AppDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }
 

@@ -71,6 +71,7 @@ private object Routes {
     const val MODS = "mods"
     const val MESSAGES = "messages"
     const val PENDING = "pending"
+    const val MEMORY = "memory"
 }
 
 private fun ArenaTab.route(): String = when (this) {
@@ -112,6 +113,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 media = container.mediaRepository,
                 settings = container.settingsRepository,
                 usageLog = container.usage,
+                chatMemory = container.chatMemory,
             )
         },
     )
@@ -221,6 +223,15 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     PendingScreen(reminders = container.reminders, onBack = { navController.popBackStack() })
                 }
 
+                composable(Routes.MEMORY) {
+                    com.dremarc.zafiro.ui.memory.MemoryScreen(
+                        memory = container.memoryService,
+                        settingsStore = container.memorySettings,
+                        sync = container.vaultSync,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
                 composable(Routes.MODS) {
                     ModsScreen(mods = container.mods, onBack = { navController.popBackStack() })
                 }
@@ -265,6 +276,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
                         onOpenMessages = { navController.navigate(Routes.MESSAGES) },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
+                        onOpenMemory = { navController.navigate(Routes.MEMORY) },
                         onBack = { navController.selectTab(ArenaTab.Home) },
                     )
                 }

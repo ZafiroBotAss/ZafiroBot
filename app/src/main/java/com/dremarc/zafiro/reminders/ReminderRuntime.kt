@@ -6,6 +6,9 @@ import java.io.File
 
 object ReminderRuntime {
     @Volatile
+    var changeListener: (() -> Unit)? = null
+
+    @Volatile
     private var instance: ReminderService? = null
 
     fun get(context: Context, gate: ActionGate? = null): ReminderService =
@@ -24,7 +27,10 @@ object ReminderRuntime {
             delivery = { ReminderNotifications.delivery(app) },
             gate = gate,
             configStore = config,
-            onChanged = { ReminderPlanner.schedule(app) },
+            onChanged = {
+                ReminderPlanner.schedule(app)
+                changeListener?.invoke()
+            },
         )
     }
 }

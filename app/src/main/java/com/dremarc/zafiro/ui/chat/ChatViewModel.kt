@@ -83,6 +83,7 @@ class ChatViewModel(
     private val media: MediaRepository,
     private val settings: SettingsRepository,
     private val usageLog: UsageLog,
+    private val chatMemory: com.dremarc.zafiro.memory.ChatMemory? = null,
 ) : ViewModel() {
 
     private val activeId = MutableStateFlow<String?>(null)
@@ -227,6 +228,7 @@ class ChatViewModel(
             return
         }
 
+        chatMemory?.captureExplicit(text)
         // La regla de WhatsApp va solo en el chat: no se guarda en las instrucciones del usuario.
         val appSettings = settings.settings.value.let {
             it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE).filter(String::isNotBlank).joinToString("\n\n"))
@@ -294,12 +296,16 @@ class ChatViewModel(
             ),
         )
 
+        val memoryBlock = chatMemory?.contextBlock(text).orEmpty()
+        val streamSettings = if (memoryBlock.isBlank()) appSettings else appSettings.copy(
+            systemPrompt = listOf(appSettings.systemPrompt, memoryBlock).filter(String::isNotBlank).joinToString("\n\n"),
+        )
         val answer = StringBuilder()
         var sources: List<WebSource> = emptyList()
         // Puede haber más de uno: una IA externa que responde vacío y luego Claude.
         val consumed = mutableListOf<TokenUsage>()
         try {
-            assistant.streamReply(appSettings, history, text, attachments).collect { event ->
+            assistant.streamReply(streamSettings, history, text, attachments).collect { event ->
                 transient.value.activity?.onEvent(event)
                 when (event) {
                     is StreamEvent.Engine, is StreamEvent.Activity -> Unit
@@ -340,6 +346,7 @@ class ChatViewModel(
                     }.getOrNull()
                 }
                 consumed.forEach { usageLog.record(it, messageId) }
+                if (messageId != null) chatMemory?.turnFinished(conversationId)
                 transient.update {
                     it.copy(
                         isStreaming = false,

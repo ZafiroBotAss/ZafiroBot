@@ -62,6 +62,24 @@ class ReminderService(
     fun open(): List<PendingTask> =
         store.all().filter { it.isActive }.sortedWith(compareBy<PendingTask> { it.dueAt ?: Long.MAX_VALUE }.thenBy { it.createdAt })
 
+    fun all(): List<PendingTask> = store.all()
+
+    fun get(id: String): PendingTask? = store.get(id)
+
+    fun edit(id: String, title: String, dueAt: Long?, repeat: Repeat): PendingTask? {
+        val clean = title.trim()
+        if (clean.isEmpty()) return null
+        return store.update(id) {
+            it.copy(
+                title = clean,
+                dueAt = dueAt,
+                repeat = if (dueAt == null) Repeat.NONE else repeat,
+                status = TaskStatus.OPEN,
+                notifiedAt = if (dueAt == it.dueAt) it.notifiedAt else null,
+            )
+        }?.also { onChanged() }
+    }
+
     fun done(id: String): PendingTask? =
         store.update(id) { scheduler.complete(it) }?.also { onChanged() }
 

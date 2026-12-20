@@ -26,6 +26,10 @@ import com.dremarc.zafiro.agent.FileLedgerStore
 import com.dremarc.zafiro.agent.OnceLedger
 import com.dremarc.zafiro.reminders.ReminderRuntime
 import com.dremarc.zafiro.reminders.ReminderService
+import com.dremarc.zafiro.reminders.ReminderResult
+import com.dremarc.zafiro.reminders.PendingTask
+import com.dremarc.zafiro.reminders.TaskStatus
+import kotlinx.coroutines.launch
 import com.dremarc.zafiro.data.messaging.MessageSender
 import com.dremarc.zafiro.data.messaging.TelegramConfig
 import com.dremarc.zafiro.data.messaging.TelegramMessageSender
@@ -92,6 +96,60 @@ class AppContainer(context: Context) {
             openCode = OpenCodeAssistantRepository(proot),
         )
     }
+    val memorySettings: com.dremarc.zafiro.memory.MemorySettingsStore =
+        com.dremarc.zafiro.memory.FileMemorySettingsStore(File(context.filesDir, "memory/settings.json"))
+    val memoryService = com.dremarc.zafiro.memory.MemoryService(
+        com.dremarc.zafiro.memory.RoomMemoryRepository(database),
+        memorySettings,
+    )
+    private var vaultCache: Pair<String, com.dremarc.zafiro.vault.VaultAccess>? = null
+    private val vaultProvider: () -> com.dremarc.zafiro.vault.VaultAccess? = {
+        val uri = memorySettings.load().vaultUri
+        when {
+            uri.isBlank() -> null
+            vaultCache?.first == uri -> vaultCache?.second
+            else -> com.dremarc.zafiro.vault.DocumentTreeVault(context.applicationContext, android.net.Uri.parse(uri))
+                .also { vaultCache = uri to it }
+        }
+    }
+    private val pendingPort = object : com.dremarc.zafiro.vault.PendingPort {
+        private fun PendingTask.toApp() = com.dremarc.zafiro.vault.AppTask(
+            id,
+            com.dremarc.zafiro.vault.TaskFields(title, dueAt, repeat, status == TaskStatus.DONE),
+        )
+
+        override fun all() = reminders.all().map { it.toApp() }
+        override fun get(id: String) = reminders.get(id)?.toApp()
+        override suspend fun create(fields: com.dremarc.zafiro.vault.TaskFields): String? =
+            (reminders.add(fields.title, dueAt = fields.dueAt, repeat = fields.repeat) as? ReminderResult.Created)?.task?.id
+
+        override fun edit(id: String, fields: com.dremarc.zafiro.vault.TaskFields): Boolean =
+            if (fields.done) reminders.done(id) != null else reminders.edit(id, fields.title, fields.dueAt, fields.repeat) != null
+
+        override fun delete(id: String) = reminders.delete(id)
+    }
+    val vaultSync = com.dremarc.zafiro.vault.VaultSync(
+        vaultProvider = vaultProvider,
+        gate = actionGate,
+        settings = memorySettings,
+        memory = memoryService,
+        repository = com.dremarc.zafiro.memory.RoomMemoryRepository(database),
+        pending = pendingPort,
+        conversations = conversationRepository,
+        state = com.dremarc.zafiro.vault.FilePendingStateStore(File(context.filesDir, "memory/pending-sync.json")),
+        scope = appScope,
+    )
+    val chatMemory: com.dremarc.zafiro.memory.ChatMemory =
+        com.dremarc.zafiro.memory.DefaultChatMemory(memoryService, vaultSync, appScope)
+
+    init {
+        ReminderRuntime.changeListener = { vaultSync.notePendingChanged() }
+        appScope.launch {
+            runCatching { memoryService.archiveStale() }
+            runCatching { vaultSync.syncAll() }
+        }
+    }
+
     val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)
     val updater = AppUpdater(context.applicationContext, httpClient)
     val mediaRepository: MediaRepository = AndroidMediaRepository(context.applicationContext)
