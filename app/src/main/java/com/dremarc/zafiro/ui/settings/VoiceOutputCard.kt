@@ -64,7 +64,7 @@ internal fun VoiceOutputCard() {
     var choosingCloud by remember { mutableStateOf(false) }
 
     val container = (context.applicationContext as ZafiroApplication).container
-    val cloud = remember { container.cloudSpeaker(voice) }
+    val speaker = remember { container.voiceSpeaker(voice) }
 
     DisposableEffect(Unit) {
         var created: TextToSpeech? = null
@@ -72,7 +72,7 @@ internal fun VoiceOutputCard() {
             if (status == TextToSpeech.SUCCESS) engine = created
         }
         onDispose {
-            cloud.stop()
+            speaker.shutdown()
             engine = null
             created?.shutdown()
         }
@@ -89,7 +89,7 @@ internal fun VoiceOutputCard() {
     var hasElevenKey by remember { mutableStateOf(container.voiceKeys.elevenLabsKey.isNotBlank()) }
     var sampleFailed by remember { mutableStateOf(false) }
     val hasKey = when (source) {
-        TtsEngine.SYSTEM -> true
+        TtsEngine.SYSTEM, TtsEngine.LOCAL -> true
         TtsEngine.GEMINI -> settings.freeAi[FreeProvider.GEMINI]?.apiKeys.orEmpty().isNotEmpty()
         TtsEngine.ELEVENLABS -> hasElevenKey
     }
@@ -101,11 +101,11 @@ internal fun VoiceOutputCard() {
     fun playSample() {
         sampleFailed = false
         engine?.stop()
-        val inCloud = cloud.speak(sample, language, private = false, onDone = {}, onFallback = {
+        val handled = speaker.speak(sample, language, private = false, onDone = {}, onFallback = {
             sampleFailed = true
             playWithSystem()
         })
-        if (inCloud) return
+        if (handled) return
         sampleFailed = source != TtsEngine.SYSTEM
         playWithSystem()
     }
@@ -121,15 +121,21 @@ internal fun VoiceOutputCard() {
                 TtsEngine.SYSTEM to tr("Voz del teléfono"),
                 TtsEngine.GEMINI to "Gemini",
                 TtsEngine.ELEVENLABS to "ElevenLabs",
+                TtsEngine.LOCAL to tr("Voz local claude"),
             ).forEach { (option, label) ->
                 VoiceRow(label, source == option) {
-                    cloud.stop()
+                    speaker.stop()
                     sampleFailed = false
                     source = option
                     voice.engine = option
                 }
             }
-            if (source != TtsEngine.SYSTEM) {
+            if (source == TtsEngine.LOCAL) {
+                MutedText(tr("Funciona sin conexión y el texto no sale del teléfono. Solo habla español."))
+                if (!container.voiceAddon.installed()) MutedText(tr("Falta el complemento: instálalo en Mods → Mods recomendados."))
+                MutedText(tr("Ajustes de la voz del teléfono, que se usa si la local falla:"))
+            }
+            if (source.cloud) {
                 val provider = if (source == TtsEngine.GEMINI) "Google (Gemini)" else "ElevenLabs"
                 MutedText(tr("El texto que se lee se envía a {0} y puede gastar cuota o costar dinero. Si falla, tarda o el texto es largo, se usa la voz del teléfono.", provider))
                 if (source == TtsEngine.GEMINI) {
@@ -195,7 +201,12 @@ internal fun VoiceOutputCard() {
             OutlinedButton(onClick = ::playSample, enabled = engine != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(tr("Escuchar muestra"))
             }
-            if (sampleFailed) MutedText(tr("No se pudo usar la voz en la nube (revisa la clave, la cuota y la conexión). Suena la del teléfono."))
+            if (sampleFailed) {
+                MutedText(
+                    if (source == TtsEngine.LOCAL) tr("No se pudo usar la voz local. Suena la del teléfono.")
+                    else tr("No se pudo usar la voz en la nube (revisa la clave, la cuota y la conexión). Suena la del teléfono."),
+                )
+            }
         }
     }
 

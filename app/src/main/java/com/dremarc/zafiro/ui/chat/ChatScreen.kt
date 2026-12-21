@@ -95,7 +95,7 @@ fun ChatScreen(
 
     val speech = remember { SpeechInput(context.applicationContext) }
     val tts = remember {
-        TtsController(context.applicationContext, (context.applicationContext as ZafiroApplication).container::cloudSpeaker)
+        TtsController(context.applicationContext, (context.applicationContext as ZafiroApplication).container::voiceSpeaker)
     }
     val speakingId by tts.speakingId.collectAsStateWithLifecycle()
 

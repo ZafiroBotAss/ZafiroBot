@@ -52,6 +52,18 @@ JUnit (EPL 1.0) se usa solo en las pruebas y no va en el APK.
 - Voz en la nube opcional: [Gemini API](https://ai.google.dev/gemini-api/terms) y [ElevenLabs](https://elevenlabs.io/terms-of-use), con tu clave y sujetos a sus condiciones. No se incluye código ni audio suyo.
 
 
+## Complemento de voz local (aparte, no va en el APK de Zafiro)
+
+En **Mods → Mods recomendados** puedes instalar una app de voz sin conexión. Zafiro la descarga de la publicación oficial, comprueba tamaño, SHA-256, paquete y firma, y Android pide tu confirmación. Zafiro no enlaza su código ni lo redistribuye: le pide leer texto mediante la interfaz de voz de Android.
+
+| Componente | Licencia | Fuente |
+|---|---|---|
+| Motor TTS sherpa-onnx 2.0.3 (`com.k2fsa.sherpa.onnx.tts.engine`) | Apache 2.0 | https://github.com/k2-fsa/sherpa-onnx |
+| Voz Piper es_MX «claude» high | apache-2.0 según su ficha | https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/claude/high |
+| espeak-ng (incluido en esa app para la fonetización) | GPL-3.0 | https://github.com/espeak-ng/espeak-ng |
+
+Esa app aparte incluye espeak-ng, de licencia GPL-3.0, además de ONNX Runtime (MIT).
+
 ## Servidor MCP (`mcp/zafiro-mcp`, no va en el APK)
 
 Declara licencia MIT en su `package.json`. npm descarga sus dependencias, todas MIT: `@modelcontextprotocol/sdk`, `zod`, `express` y `express-rate-limit`.

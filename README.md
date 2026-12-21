@@ -54,6 +54,7 @@ Las siguientes versiones se instalan desde **Ajustes → Actualizaciones**.
 - Los recuerdos relevantes para una pregunta se envían con ella a la IA que responda, también a las gratis. Antes de guardar un recuerdo, Zafiro intenta ocultar contraseñas, claves y números de tarjeta.
 - Las voces «en línea» del teléfono envían el texto leído a Google. Con «Solo voces sin conexión», la voz del teléfono no lo saca del aparato.
 - Voz en la nube (opcional, apagada por defecto): si eliges Gemini o ElevenLabs, el texto leído se envía a ese proveedor con tu clave y puede gastar cuota o costar dinero; en el plan gratuito de Gemini, Google puede usarlo para mejorar sus productos. Mensajes, notificaciones, confirmaciones, recordatorios y la lectura del chat no se envían salvo que actives «Contenido privado en la nube».
+- Voz local (opcional, en **Mods → Mods recomendados**): una app aparte de unos 90 MB que lee en español sin conexión, también el contenido privado. Incluye espeak-ng (GPL-3.0); ver [THIRD_PARTY.md](THIRD_PARTY.md).
 - Las IA que añades reciben tu clave y tus mensajes; la app muestra a qué servidor van antes de guardarla.
 
 ## Compilar

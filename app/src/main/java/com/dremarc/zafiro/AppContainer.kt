@@ -36,8 +36,9 @@ import com.dremarc.zafiro.data.usage.UsageLog
 import com.dremarc.zafiro.data.usage.UsageStore
 import com.dremarc.zafiro.data.usage.tracked
 import com.dremarc.zafiro.data.voice.CloudKeys
-import com.dremarc.zafiro.data.voice.CloudSpeaker
 import com.dremarc.zafiro.data.voice.SpeechVoice
+import com.dremarc.zafiro.data.voice.VoiceAddon
+import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.whatsapp.WhatsAppController
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
 import com.dremarc.zafiro.domain.model.FreeProvider
@@ -84,7 +85,10 @@ class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository = settingsStore
     val voiceKeys: VoiceKeyStore = settingsStore
 
-    fun cloudSpeaker(voice: SpeechVoice): CloudSpeaker = CloudSpeaker(voice) {
+    private val appContext = context.applicationContext
+    val voiceAddon = VoiceAddon(appContext)
+
+    fun voiceSpeaker(voice: SpeechVoice): VoiceSpeaker = VoiceSpeaker(appContext, voice, voiceAddon) {
         CloudKeys(settingsRepository.settings.value.freeAi[FreeProvider.GEMINI]?.apiKeys.orEmpty(), voiceKeys.elevenLabsKey)
     }
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -182,7 +186,7 @@ class AppContainer(context: Context) {
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
     val voice: VoiceController by lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, cloud = ::cloudSpeaker)
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, speaker = ::voiceSpeaker)
     }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

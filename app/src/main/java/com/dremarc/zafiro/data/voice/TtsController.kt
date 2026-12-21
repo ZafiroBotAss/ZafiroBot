@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Read-aloud for chat messages with [TextToSpeech]. [speakingId] holds the id of the
  * message currently being read (or null), so the UI can show a stop button.
  */
-class TtsController(context: Context, cloud: ((SpeechVoice) -> CloudSpeaker)? = null) {
+class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? = null) {
 
     private val speakingIdState = MutableStateFlow<String?>(null)
     val speakingId: StateFlow<String?> = speakingIdState.asStateFlow()
@@ -23,7 +23,7 @@ class TtsController(context: Context, cloud: ((SpeechVoice) -> CloudSpeaker)? = 
     private var ready = false
     private var pending: Pair<String, String>? = null
     private val voice = SpeechVoice(context)
-    private val cloudVoice = cloud?.invoke(voice)
+    private val extraVoice = speaker?.invoke(voice)
     private val main = Handler(Looper.getMainLooper())
     private var spokenText = ""
     private var spokenOnline = false
@@ -58,14 +58,14 @@ class TtsController(context: Context, cloud: ((SpeechVoice) -> CloudSpeaker)? = 
         tts?.stop()
         speakingIdState.value = id
         // Un mensaje del chat puede citar correos, mensajes o archivos: cuenta como contenido privado.
-        val inCloud = cloudVoice?.speak(
+        val handled = extraVoice?.speak(
             clean,
             I18n.language,
             private = true,
             onDone = { speakingIdState.value = null },
             onFallback = { speakWithSystem(id, clean) },
         ) == true
-        if (!inCloud) speakWithSystem(id, clean)
+        if (!handled) speakWithSystem(id, clean)
     }
 
     private fun speakWithSystem(id: String, clean: String) {
@@ -78,13 +78,13 @@ class TtsController(context: Context, cloud: ((SpeechVoice) -> CloudSpeaker)? = 
 
     fun stop() {
         pending = null
-        cloudVoice?.stop()
+        extraVoice?.stop()
         tts?.stop()
         speakingIdState.value = null
     }
 
     fun shutdown() {
-        cloudVoice?.stop()
+        extraVoice?.shutdown()
         tts?.stop()
         tts?.shutdown()
         tts = null

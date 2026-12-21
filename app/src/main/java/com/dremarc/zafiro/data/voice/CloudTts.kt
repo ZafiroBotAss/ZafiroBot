@@ -22,8 +22,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Base64
 
-/** Quién pone la voz. [SYSTEM] es el motor del teléfono. */
-enum class TtsEngine { SYSTEM, GEMINI, ELEVENLABS }
+/** Quién pone la voz. [SYSTEM] es el motor del teléfono; [LOCAL], el complemento sin conexión. */
+enum class TtsEngine { SYSTEM, GEMINI, ELEVENLABS, LOCAL;
+
+    val cloud: Boolean get() = this == GEMINI || this == ELEVENLABS
+}
 
 /** Proveedor de voz en la nube: solo arma la petición y lee la respuesta, sin Android. */
 interface CloudTtsProvider {
@@ -41,7 +44,7 @@ object CloudTts {
     const val MAX_CHARS = 800
 
     fun provider(engine: TtsEngine): CloudTtsProvider? = when (engine) {
-        TtsEngine.SYSTEM -> null
+        TtsEngine.SYSTEM, TtsEngine.LOCAL -> null
         TtsEngine.GEMINI -> GeminiTts
         TtsEngine.ELEVENLABS -> ElevenLabsTts
     }

@@ -13,7 +13,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
-import com.dremarc.zafiro.data.voice.CloudSpeaker
+import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.domain.model.ChatException
@@ -71,7 +71,7 @@ class VoiceController(
     private val languageTag: () -> String = { I18n.language },
     private val mods: VoiceMods = VoiceMods.None,
     reminders: ReminderService? = null,
-    cloud: ((SpeechVoice) -> CloudSpeaker)? = null,
+    speaker: ((SpeechVoice) -> VoiceSpeaker)? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -87,7 +87,7 @@ class VoiceController(
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val voice = SpeechVoice(app)
-    private val cloudVoice = cloud?.invoke(voice)
+    private val extraVoice = speaker?.invoke(voice)
     private var spokenText = ""
     private var spokenOnline = false
     private var work: Job? = null
@@ -178,7 +178,7 @@ class VoiceController(
 
     fun shutdown() {
         releaseRecognizer()
-        cloudVoice?.stop()
+        extraVoice?.shutdown()
         tts?.shutdown()
         tts = null
         ttsReady = false
@@ -451,14 +451,14 @@ class VoiceController(
         listenAfterSpeech = listenAfter
         _state.update { it.copy(status = VoiceStatus.Speaking, reply = text) }
         tts?.stop()
-        val inCloud = cloudVoice?.speak(
+        val handled = extraVoice?.speak(
             text,
             locale().toLanguageTag(),
             private,
             onDone = ::spokenDone,
             onFallback = { sayWithSystem(text) },
         ) == true
-        if (!inCloud) sayWithSystem(text)
+        if (!handled) sayWithSystem(text)
     }
 
     private fun sayWithSystem(text: String) {
@@ -496,7 +496,7 @@ class VoiceController(
     }
 
     private fun stopSpeaking() {
-        cloudVoice?.stop()
+        extraVoice?.stop()
         tts?.stop()
         listenAfterSpeech = false
     }
