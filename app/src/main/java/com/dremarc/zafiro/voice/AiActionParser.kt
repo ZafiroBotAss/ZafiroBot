@@ -50,7 +50,7 @@ object AiActionParser {
         Slot rules for search, web_search, play_music and youtube_video: "query" is ONLY the thing to look for (artist, song, topic or place).
         Remove the command verb (search, play, put on, find), the container words (song, music, track, video, artist, place, "something by") and the app name (put it in "app").
         Examples: "busca una canción de Milo J" -> {"action":"play_music","args":{"query":"Milo J","app":""}}; "search Queen on Spotify" -> {"action":"search","args":{"query":"Queen","app":"spotify"}}.
-        Never invent contacts or phone numbers. Use the user's own words only for contact names and message text.
+        Never invent contacts or phone numbers. Use the user's own words only for contact names, message text and app names: never translate an app name ("calculadora" stays "calculadora").
     """.trimIndent()
 
     /** Ajustes para consultar la IA: sin herramientas, y con un proveedor gratis si hay clave. */
