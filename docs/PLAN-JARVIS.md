@@ -1,0 +1,90 @@
+# Zafiro: siguiente etapa "tipo JARVIS"
+
+Contexto para Claude Code. Repo: `ZafiroBotAss/ZafiroBot` (app Android en Kotlin + Jetpack Compose). Versión actual en `main`: **1.24.0** (21 dic 2026).
+
+## Ya hecho (no rehacer)
+- Rediseño **Arena** (1.23.0): tokens, Newsreader + Inter, tab bar inferior, Inicio, Chat con hoja de modelo (`ModelSheet.kt`), Conversaciones, Ajustes, tema oscuro opcional.
+- Logo y loader **Piscis** (`ui/anim/PiscesLoader.kt`, `PiscesMotion.kt`, ciclo 4,4 s estilo Discord).
+- Voz: órdenes del teléfono (llamar, música, temporizadores, abrir apps), varias órdenes en una frase, contexto corto de la sesión, memoria y recuerdos.
+- Pendientes y recordatorios visibles para la IA (1.24.0). Ya existe `reminders/DailyBriefing.kt`: partir de ahí.
+- Voces en la nube opcionales (Gemini, ElevenLabs) y voz local "claude" como mod.
+
+Diagnóstico propio: parecido con JARVIS 35/100. Falta que hable primero, que se pueda interrumpir, abrirlo rápido, mejor reconocimiento de voz y control de más apps.
+
+## Reglas
+- Trabaja en una rama nueva por punto y **abre un PR**; nada directo a `main`, no publiques versiones sin que yo lo diga.
+- Cada acción que escriba, envíe o toque otra app pide **confirmación** antes.
+- Sin secretos en el repo (es público). Sin logos ni nombres de otras apps.
+- Explícame cada cambio en palabras simples y dame pistas para que yo pruebe ajustes por mi cuenta.
+- Probar en mi Redmi real antes de dar algo por terminado.
+
+## Plan, en orden
+1. **Avisos proactivos:** resumen de la mañana (agenda, pendientes, clima si hay) y recordatorios dichos en voz alta, a una hora que elijo en Ajustes. Respetar horas de silencio y modo No molestar.
+2. **Interrumpir la voz:** si hablo mientras Zafiro habla, se calla y me escucha (barge-in). Botón de "callar" visible.
+3. **Acceso rápido:** abrir el asistente con el botón de encendido o el gesto de asistente, como Gemini (ya hay VoiceInteractionService: revisar que funcione en el Redmi/HyperOS).
+4. **Reconocimiento de voz mejor:** opción sin conexión (por ejemplo Vosk o Whisper pequeño) con el del sistema como respaldo. Medir peso de la APK y batería.
+5. **Control de apps más amplio:** vía accesibilidad, con confirmación antes de cada paso y lista de apps permitidas.
+
+## Pendiente de mi parte
+- Probar la voz local "claude" en el Redmi (1.24.0). Si me gusta, se publica.
+- **Bot de WhatsApp por terminal:** cualquier conexión no oficial (incluida la de terminal) puede hacer que suspendan el número, aunque mande pocos mensajes. Si lo hago, primero con un chip aparte; la vía oficial es la API de WhatsApp Business (tiene costo). No empezar este punto hasta que yo decida.
+
+## Éxito de esta etapa
+- Cada punto en su PR, compila (`assembleDebug`), pruebas en verde y probado en el Redmi.
+- Al final, nueva nota de parecido con JARVIS y qué falta.
+
+## Investigación (21 dic 2026)
+Notas para cada paso del plan, revisadas contra el código de `main` 1.24.0 y la documentación oficial. Son ideas de partida: confirma cada una en el Redmi.
+
+**Ojo general:** la app apunta a Android 9 (`targetSdk = 28`, por proot). Eso hoy facilita cosas (alarmas exactas sin permiso extra, menos límites en segundo plano), pero Google Play pide `targetSdk` 36 desde el 31 ago 2026, así que con este valor solo se reparte por GitHub. Si algún día sube el `targetSdk`, revisar los pasos 1 y 5.
+
+### 1. Avisos proactivos hablados
+- **Idea:** ya existe `BriefingWorker` (WorkManager), pero WorkManager no da hora exacta y HyperOS lo retrasa. Usar `AlarmManager.setExactAndAllowWhileIdle` para el resumen y los recordatorios; al sonar, decidir si se habla o solo se notifica.
+- **Antes de hablar, revisar:** horas de silencio (ya está `QuietHours`), No molestar (`NotificationManager.getCurrentInterruptionFilter()` distinto de `INTERRUPTION_FILTER_ALL` = solo notificación), modo silencio o vibración (`AudioManager.ringerMode`) y si hay una llamada. Pedir foco de audio `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` para bajar la música mientras habla.
+- **Contenido:** `DailyBriefing.build()` + agenda (`AndroidPhoneContext`, ya lee el calendario) + clima opcional con una API gratuita (revisar sus condiciones). Dejar en la notificación un botón "Escuchar" por si no habló.
+- **Riesgos en HyperOS:** mata las apps en segundo plano. Hay que pedir al usuario "Inicio automático" y "Ahorro de batería: Sin restricciones" (dontkillmyapp.com/xiaomi). Un botón en Ajustes que abra la ficha de la app ayuda.
+- **Archivos:** `reminders/ReminderWork.kt`, `ReminderConfig.kt` (añadir "hablar en voz alta" y hora), `ReminderScheduler.kt`, `ReminderNotifications.kt`, `data/voice/TtsController.kt`, uno nuevo tipo `reminders/SpokenBriefing.kt`, y la pantalla de Ajustes.
+
+### 2. Interrumpir la voz (barge-in)
+- **Fase A (fácil):** botón "Callar" grande en `VoicePanel` y tocar la esfera para cortar; llama a `TtsController.stop()` / `VoiceSpeaker.stop()` y pasa a escuchar.
+- **Fase B:** mientras Zafiro habla, abrir el micrófono con `AudioRecord` y la fuente `VOICE_COMMUNICATION`, activar `AcousticEchoCanceler` y `NoiseSuppressor` si `isAvailable()`, y pasar el audio por un detector de voz. Si detecta voz ~300 ms seguidos: callar, soltar el micrófono y arrancar el reconocedor normal.
+- **Librerías:** detector Silero VAD (licencia MIT), que se puede usar con sherpa-onnx (Apache 2.0, la misma familia de la voz "claude"). Para empezar, un umbral de volumen simple sirve para probar.
+- **Riesgos:** la cancelación de eco cambia mucho entre teléfonos; en el altavoz del Redmi puede confundir la propia voz de Zafiro con la tuya. Probar primero con audífonos y subir el umbral si se corta solo.
+- **Archivos:** `voice/VoiceController.kt` (estado `Speaking` y `say()`), `data/voice/TtsController.kt`, `data/voice/VoiceSpeaker.kt`, `ui/voice/VoicePanel.kt`, uno nuevo `data/voice/BargeInDetector.kt`.
+
+### 3. Abrir con el botón de encendido o el gesto
+- **Lo que hay:** `ZafiroVoiceInteractionService` con `supportsAssist` y la sesión que abre `VoicePanelActivity`. En emulador ya funcionó como asistente.
+- **En el Redmi:** elegir Zafiro en Ajustes > Aplicaciones > Aplicaciones predeterminadas > Asistente digital. Luego buscar "botón de encendido" en el buscador de Ajustes y poner "asistente" al mantenerlo pulsado. En algunos Xiaomi ese botón solo abre Google/Gemini; el gesto de deslizar desde la esquina suele abrir el predeterminado. Probar los dos.
+- **Mejoras:** mosaico en Ajustes rápidos (`TileService` + `startActivityAndCollapse`; en Android 13+ se puede pedir añadirlo con `requestAddTileService`), atajo al mantener el icono (`shortcuts.xml`), y que el panel se vea sobre la pantalla bloqueada (`setShowWhenLocked(true)` y `setTurnScreenOn(true)` en `VoicePanelActivity`). En Ajustes, un botón que abra la pantalla de apps predeterminadas y diga si Zafiro ya es el asistente (`RoleManager.isRoleHeld(ROLE_ASSISTANT)`).
+- **Archivos:** `system/ZafiroVoiceInteractionService.kt`, `system/VoicePanelActivity.kt`, `AndroidManifest.xml`, nuevo `system/ZafiroTileService.kt`, `res/xml/shortcuts.xml`, `ui/settings/VoiceAssistantSection.kt`.
+
+### 4. Reconocimiento de voz sin conexión
+- **Orden recomendado:**
+  1. **El del propio teléfono sin internet:** `SpeechRecognizer.createOnDeviceSpeechRecognizer` (Android 12+), y en Android 13+ `checkRecognitionSupport` y `triggerModelDownload` para bajar el paquete de español. No pesa nada en la APK. Depende de que el Redmi tenga el servicio de voz de Google.
+  2. **Vosk** como descarga aparte (igual que la voz "claude"), no dentro de la APK: modelo `vosk-model-small-es-0.42`, 39 MB, Apache 2.0, da texto mientras hablas. Error de ~16 % en Common Voice frente a ~7,5 % del modelo grande (1,4 GB, no apto para el teléfono). Usa ~300 MB de RAM.
+  3. **whisper.cpp** (MIT): mejor español, pero tiny pesa 75 MB y base 142 MB, no da texto en vivo y gasta más batería. Mejor para dictados largos que para conversar.
+- **Respaldo:** si el sin conexión falla o entiende poco, volver al reconocedor actual (`SpeechRecognizers.create`).
+- **Medir:** peso con Android Studio > Build > Analyze APK. Batería con `adb shell dumpsys batterystats --reset`, usar 10 minutos, luego `adb shell dumpsys batterystats com.dremarc.grokbot`.
+- **Riesgos:** HyperOS puede cerrar el proceso si usa mucha RAM; el modelo pequeño se equivoca más con ruido.
+- **Archivos:** `data/voice/SpeechInput.kt`, `data/voice/SpeechRecognizers.kt`, `voice/VoiceController.kt` (crea su propio reconocedor: unir los dos detrás de una interfaz común), `data/voice/VoiceAddon.kt` (modelo de descarga), `ui/settings/VoiceAssistantSection.kt`.
+
+### 5. Control de apps más amplio
+- **Lo que hay:** `SystemBridge` ya toca, desliza, lee la pantalla, pulsa por texto, escribe y hace scroll; `ScreenActionPolicy` bloquea bancos, gestores de contraseñas y apps personales de Google; `SensitiveStepPolicy` pide confirmar palabras como "enviar" o "pagar"; ya hay `agent/AuditLog.kt`.
+- **Idea:** lista de apps permitidas que elijo en Ajustes (vacía por defecto). La IA arma un plan de pasos; cada paso se muestra y se dice ("Voy a pulsar 'Buscar' en YouTube, ¿sí?") y solo se hace con un sí. Botón flotante y palabra para parar, y límite de pasos y de tiempo.
+- **Google Play:** Zafiro es un asistente, no una herramienta para personas con discapacidad, así que no puede marcar `isAccessibilityTool`. Play prohíbe usar accesibilidad para que la app "inicie, planee y ejecute acciones por su cuenta"; solo permite reglas fijas escritas por una persona, con aviso destacado y consentimiento dentro de la app. Con IA decidiendo los pasos no pasaría en Play; por GitHub sí, con las confirmaciones.
+- **Riesgos:** en Android 13+ una APK instalada desde el navegador tiene "ajustes restringidos": para activar la accesibilidad hay que ir a Información de la app > ⋮ > Permitir ajustes restringidos. HyperOS muestra una espera de aviso al activarla y puede apagar el servicio si mata la app (de nuevo, Inicio automático). Pantallas con `FLAG_SECURE` salen en negro en la captura.
+- **Archivos:** `system/SystemBridge.kt`, `system/ScreenActionPolicy.kt`, `system/SensitiveStepPolicy.kt`, `agent/ActionGate.kt`, `agent/PermissionPolicy.kt`, `res/xml/accessibility_service_config.xml` (añadir `android:isAccessibilityTool="false"`), una sección nueva en Ajustes y `voice/VoiceController.kt`.
+
+### Fuentes
+- Alarmas exactas: https://developer.android.com/about/versions/14/changes/schedule-exact-alarms
+- Xiaomi en segundo plano: https://dontkillmyapp.com/xiaomi
+- Cancelación de eco (Android 10+): https://source.android.com/devices/audio/implement-pre-processing
+- Roles de Android (asistente): https://source.android.com/docs/core/permissions/android-roles
+- Mosaicos de Ajustes rápidos: https://developer.android.com/develop/ui/views/quicksettings-tiles
+- Reconocedor de voz: https://developer.android.com/reference/android/speech/SpeechRecognizer
+- Modelos Vosk: https://alphacephei.com/vosk/models
+- sherpa-onnx (VAD, palabra clave): https://k2-fsa.github.io/sherpa/onnx/
+- whisper.cpp (tamaños): https://huggingface.co/ggerganov/whisper.cpp
+- Accesibilidad en Google Play: https://support.google.com/googleplay/android-developer/answer/10964491
+- Nivel de API en Play: https://support.google.com/googleplay/android-developer/answer/11926878
+- Ajustes restringidos: https://support.google.com/android/answer/12623953
