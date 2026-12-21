@@ -44,10 +44,11 @@ Deja esa sesión de Terminal abierta. Si la cierras, el servidor se para.
 2. Abre **Local**. En la clave pon exactamente el valor de `--api-key`. Sin clave, Zafiro no usa Local.
 3. Modelo: déjalo vacío. Por defecto envía `gemma-3-1b-it`; con un solo modelo cargado, llama-server no debería depender de ese nombre (sin probar).
 4. Pulsa "Probar conexión". Debe salir OK con la clave.
-5. Para usar solo Local, elígelo en Ajustes → Modelo. En Automático, Local se prueba el último, después de las IA de la nube.
+5. Para usar solo Local, elígelo en el selector de modelo del chat (**Elegir modelo**). Aparece activo solo cuando tiene clave. En Automático, Local se prueba después de Groq, Gemini, NVIDIA y OpenRouter, y antes de las IA añadidas con **Usar en Automático**.
 
 ## Notas
 
 - Local no aparece en OpenCode: OpenCode no tiene ese proveedor.
+- En Automático, si Local no empieza a responder en 40 segundos, Zafiro pasa a la siguiente IA.
 - Si activas "Pasar estas claves a la Terminal", Zafiro define `LLAMA_API_KEY`. llama-server la lee como `--api-key` cuando no pasas el flag (según la documentación de llama.cpp; sin probar).
 - Un modelo de 1B responde peor que las IA de la nube. Sirve para chats sencillos.

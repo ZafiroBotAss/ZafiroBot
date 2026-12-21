@@ -45,7 +45,7 @@ Junto al campo de texto hay un selector. Toca **Elegir modelo**. Opciones:
 - **Sonnet 5.5**: equilibrado para el día a día.
 - **Opus 5.5**: para tareas complejas.
 - **Fable 5.2**: el más capaz; gasta más de tu límite.
-- En "Otras IA" aparecen los proveedores a los que les pusiste clave (sección 4).
+- Debajo aparecen las IA de **Otras IA** (sección 4). Las que no tienen clave salen apagadas.
 
 El botón **Ver uso** abre la pantalla de consumo.
 
@@ -67,14 +67,19 @@ Toca el botón **+** ("Adjuntar y herramientas"):
 
 ### Voz
 
-- El micrófono ("Dictar por voz") escribe lo que dices. Pulsa de nuevo para detener.
-- La app también puede leer respuestas en voz alta.
+- El micrófono ("Dictar por voz") escribe lo que dices, con el reconocedor de voz de tu teléfono. Pulsa de nuevo para detener.
+- El botón de onda junto al campo de texto abre el **Asistente de voz**: toca el orbe y habla. Responde preguntas y conversa, y puede hacer cosas del teléfono: abrir apps, poner alarmas o temporizadores, buscar en la web, llamar o enviar mensajes.
+- Una frase puede pedir hasta 3 cosas, y se hacen en orden. Las **llamadas** y los **mensajes** piden tu confirmación antes de ejecutarse.
+- El asistente recuerda el hilo de la conversación de voz durante unos minutos. Ese contexto solo está en memoria: se borra al cerrar el panel o tras 5 minutos sin hablar.
+- Las preguntas las responde una IA: una con clave (sección 4) o Claude. Si no hay ninguna IA disponible, Zafiro te lo dice.
+- Voz y velocidad: **Ajustes → Asistente predeterminado → Voz de las respuestas**. Elige una voz de la lista, pulsa **Escuchar muestra** y ajusta la velocidad. **Solo voces sin conexión** evita las voces en línea, que envían el texto a Google.
+- La app también puede leer respuestas en voz alta (botón **Leer en voz alta** de cada respuesta).
 
 ### Imágenes con /imagine
 
 Escribe `/imagine` y una descripción, por ejemplo `/imagine un zafiro brillante`. También sirve el botón **Crear imagen**. Las imágenes las genera **Pollinations**, un servicio independiente de Anthropic.
 
-## 4. Ajustes → Integración API's
+## 4. Ajustes → Otras IA
 
 Aquí puedes usar otras IA además de Claude para charlas sencillas.
 
@@ -93,12 +98,17 @@ En cada proveedor, el botón **Obtener clave en …** abre su página. Necesitas
 | NVIDIA | plan gratis | https://build.nvidia.com/settings/api-keys |
 | OpenRouter | plan gratis | https://openrouter.ai/settings/keys |
 | Grok (xAI) | **de pago** (cada respuesta consume tu saldo) | https://console.x.ai/team/default/api-keys |
+| OpenAI | de pago | https://platform.openai.com/api-keys |
+| Mistral | de pago | https://console.mistral.ai/api-keys |
+| DeepSeek | de pago | https://platform.deepseek.com/api_keys |
+| Cerebras | de pago | https://cloud.cerebras.ai |
+| Local | sin página: lo instalas tú en el teléfono | ver [IA-LOCAL.md](IA-LOCAL.md) |
 
-Cuidado: **Groq** (con q) y **Grok** (con k, de xAI) son empresas distintas.
+Cuidado: **Groq** (con q) y **Grok** (con k, de xAI) son empresas distintas. Para Local no hay botón **Obtener clave**: su clave es la que pusiste en `--api-key`.
 
 ### Pegar la clave
 
-1. Ve a **Ajustes → Integración API's**.
+1. Ve a **Ajustes → Otras IA**.
 2. Abre el proveedor (toca su nombre).
 3. Pega la clave en "Clave de …". El ojo (**Mostrar** / **Ocultar**) deja ver lo que pegaste.
 4. Pulsa **Guardar**.
@@ -113,6 +123,16 @@ El proveedor pasa a decir **Con clave**.
 
 Con varias claves, si una da error de autenticación, se queda sin saldo o llega a su límite de peticiones, Zafiro **pasa a la siguiente sola**. El proveedor mostrará "N claves".
 
+### Añadir otra IA
+
+Al final de **Otras IA**, pulsa **Añadir otra IA**:
+
+1. Escribe en **Buscar proveedor**. La lista sale de un catálogo de proveedores compatibles con OpenAI (tomado de models.dev). Si el tuyo no está, elige **Personalizada**.
+2. Con un proveedor del catálogo solo escribes el **Modelo** y la **API key**. Con **Personalizada** escribes también el **Nombre** y la **URL base** (https; http solo para 127.0.0.1).
+3. Antes de guardar, la app muestra a qué servidor irán tu clave y tus mensajes. Pulsa **Añadir** y después **Guardar**.
+
+Cada IA añadida tiene **Usar en Automático**, apagado por defecto. Si lo activas, Automático la usa después de las gratis. Como no se sabe si cobra, puede consumir tu saldo. **Borrar esta IA** la quita.
+
 ### Campo "Modelo"
 
 Cada proveedor trae un modelo por defecto (se ve en gris). Si dejas el campo **Modelo** vacío, se usa ese. Si escribes otro, tiene que ser **exactamente** el nombre que muestra el proveedor.
@@ -120,13 +140,17 @@ Cada proveedor trae un modelo por defecto (se ve en gris). Si dejas el campo **M
 ### Cómo se usan
 
 - Solo para charlas sencillas. Con Mi Google, búsqueda web, imágenes o PDF se usa Claude.
-- En **Automático** solo se usan los gratis, en este orden: Groq, Gemini, NVIDIA y OpenRouter (los que tengan clave). Si uno falla, prueba el siguiente y al final Claude.
-- **Grok** responde solo si lo eliges a mano como modelo.
+- Con el interruptor **Usar otras IA para chat simple** apagado, Automático usa solo Claude.
+- En **Automático** se usan las gratis que tengan clave, en este orden: Groq, Gemini, NVIDIA y OpenRouter. Después van **Local** (si lo tienes) y las IA añadidas con **Usar en Automático**. Si una falla, prueba la siguiente y al final Claude.
+- **Grok, OpenAI, Mistral, DeepSeek y Cerebras** son de pago: solo responden si los eliges en el selector de modelo.
+- Si eliges una IA a mano y falla, verás el error. No responde otra IA en su lugar.
+- Tras un fallo, Automático salta esa IA un rato: 15 segundos si no hay conexión; 1 minuto si hay error del servidor o límite de peticiones (o lo que indique el proveedor, hasta una hora); 5 minutos si la clave, el saldo o el permiso no sirven. Si Claude tampoco responde, se prueban igualmente las que estaban en pausa. Si eliges esa IA a mano, siempre se prueba.
 
 ### Seguridad
 
 - Las claves se guardan **cifradas en tu teléfono**. No están en el código de la app ni se suben a ningún repositorio.
 - Los chats con datos de Google **nunca** van a estas IA.
+- **Local** responde desde tu teléfono: su conversación no sale de él.
 - Los planes gratis pueden usar lo que envías para mejorar sus modelos. **No envíes datos privados ni sensibles** con ellos.
 - "Pasar estas claves a la Terminal" está **apagado** por defecto. Si lo enciendes, los programas de la Terminal podrán leer tus claves. La clave de Anthropic nunca se pasa.
 
@@ -145,7 +169,7 @@ En **Terminal** pulsa **Herramientas de IA**. Puedes instalar:
 
 Pulsa **Instalar** y espera ("Instalando… puede tardar varios minutos"). Usa Wi-Fi. Cuando termina, la tarjeta dice "Escribe: …" con el comando; el botón pasa a **Actualizar**. Cada herramienta tiene sus propias condiciones y costes.
 
-Para que usen tus claves, enciende "Pasar estas claves a la Terminal" en Integración API's, guarda y usa **Reiniciar terminal**.
+Para que usen tus claves, enciende "Pasar estas claves a la Terminal" en Otras IA, guarda y usa **Reiniciar terminal**.
 
 No encontré un editor T-Code en esta versión, así que no se describe aquí.
 
@@ -171,6 +195,18 @@ Lee tus mensajes **desde las notificaciones** (WhatsApp no te da otra forma). Pa
 
 **Regla de oro: nada se envía sin tu confirmación.** Si pides un mensaje desde el chat, aparece una tarjeta "Mensaje de WhatsApp" que puedes editar. Si el contacto tiene una notificación activa, se responde desde ella tras confirmar con **Enviar**. Si no, **Abrir WhatsApp** lo prepara y tú pulsas enviar allí.
 
+### Memoria
+Ajustes → **Memoria**.
+
+- **Usar memoria** está activado por defecto. Para guardar algo, escribe en el chat «recuerda que…» seguido de lo que quieras recordar. Zafiro lo usa en los chats siguientes cuando viene al caso.
+- Cada recuerdo se puede **Fijar** (quedan arriba en la lista) o **Borrar**. El campo de búsqueda filtra la lista. Si un recuerdo parece una instrucción dirigida a la IA, queda en cuarentena hasta que pulses **Aprobar**.
+- **Carpeta de Obsidian** (opcional): pulsa **Elegir carpeta** y escoge una carpeta de tu bóveda. Zafiro solo escribe dentro de `Zafiro/`:
+  - una nota por chat, en `Zafiro/Historial`, al terminar cada respuesta;
+  - tus recuerdos, en `Zafiro/Memoria`;
+  - tareas y recordatorios, en `Zafiro/Pendientes.md`, que se sincronizan en los dos sentidos.
+- **Sincronizar ahora** fuerza la sincronización. **Quitar** deja de usar la carpeta. El resto de tus notas no se modifica.
+- **Leer mis notas** (apagado por defecto) indexa una subcarpeta de tus notas como datos, no como instrucciones. Escribe su nombre en **Subcarpeta a leer**.
+
 ### Mi Google
 Actívalo con el interruptor **Mi Google** del botón **+**. Lee tu Gmail, Calendar y Drive con los conectores de tu cuenta de Claude. **Solo lectura**: no envía ni borra nada. No funciona junto a Extensiones.
 
@@ -189,7 +225,7 @@ Para usarlas, activa **Extensiones** en el botón **+** del chat. Un chat con ex
 
 - **Exportar copia**: guarda conversaciones, ajustes y recordatorios en un archivo JSON.
 - **Restaurar copia**: la recupera.
-- No incluye claves, sesión de Claude, imágenes ni Linux. El archivo **no va cifrado**: guárdalo en un lugar seguro.
+- No incluye claves, sesión de Claude, memoria, carpeta de Obsidian, imágenes ni Linux. El archivo **no va cifrado**: guárdalo en un lugar seguro.
 
 **Ajustes → Idioma · Language**
 
@@ -203,18 +239,22 @@ El español viene incluido. Los demás idiomas se descargan al elegirlos (**Actu
 |---|---|
 | El chat "no responde" con otra IA | Revisa que la clave sea válida en la página del proveedor (usa **Obtener clave en …**). Comprueba el nombre del modelo y que haya internet. Con varias claves, añade otra. |
 | Gemini da error de modelo | El campo **Modelo** debe ser exactamente el nombre que lista Gemini. Si dudas, déjalo vacío para usar el por defecto. |
+| Automático no usa una IA que tiene clave | Tras un fallo se salta un rato. Elígela a mano en el selector de modelo para probarla siempre. |
+| Local no responde | Comprueba que `llama-server` siga en marcha en la Terminal y que la clave sea la de `--api-key`. Mira [IA-LOCAL.md](IA-LOCAL.md). La primera respuesta puede tardar. |
 | Terminal atascada en la instalación | Verifica que tengas Wi-Fi y espacio. Pulsa **Reintentar**. Si Android pide un permiso, actívalo y pulsa **Instalar** de nuevo. |
 | No puedo activar el acceso a notificaciones (Xiaomi / MIUI) | Android bloquea el interruptor ("ajustes restringidos"). En la pantalla de WhatsApp pulsa **Información de la app**, abre el menú de los tres puntos y permite los ajustes restringidos. Luego vuelve a **Dar acceso a notificaciones**. (Los pasos exactos varían por versión de MIUI; sin verificar) |
 | Se corta con la pantalla apagada | Desactiva la optimización de batería para Z4firo en los ajustes de Android. (Ruta exacta según tu marca; sin verificar) |
-| Quiero la última versión | **Ajustes → Actualización y acerca de → Buscar actualización**. Verás "Novedades de esta versión". |
+| Quiero la última versión | **Ajustes → Actualizaciones → Buscar actualización**. Verás "Novedades de esta versión". |
 | Las notificaciones del Radar no llegan | Pulsa **Activar notificaciones** en Radar y revisa la batería. |
 
 ## 9. Privacidad
 
 - La app **no lee ni guarda** tus credenciales de Claude. Claude Code se usa sin modificar.
 - Tus claves de otros proveedores se guardan **cifradas** en el teléfono.
-- Tus conversaciones y recordatorios se guardan **solo en el teléfono**.
+- Tus conversaciones y recordatorios se guardan en el teléfono. Si eliges una carpeta de Obsidian, las conversaciones, la memoria y Pendientes también se escriben ahí (ver Memoria).
 - Los datos de Google y los mensajes de WhatsApp **no van** a las IA gratis.
+- Los recuerdos relevantes para una pregunta viajan con ella a la IA que responda, también a las gratis. Antes de guardar un recuerdo, la app intenta ocultar contraseñas, claves y números de tarjeta.
+- Las voces «en línea» envían a Google el texto que se lee. Con «Solo voces sin conexión» no sale del teléfono.
 - Las imágenes de `/imagine` pasan por Pollinations.
 - Clima, dólar y feriados se piden a servicios gratis (Open-Meteo, exchangerate-api y Nager.Date).
 - Las copias de seguridad no van cifradas.

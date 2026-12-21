@@ -28,7 +28,7 @@ Manrope (sans geométrica, OFL) para todo; se retiró Fraunces. Títulos en Semi
 
 ## Iconos (res/drawable/ic_z_*, ui/common/ZIcons.kt)
 - Monolínea propios: viewBox 24, trazo 1.75, extremos y uniones redondos, sin relleno; se tiñen con el tema (acento zafiro, o `onSurfaceVariant` en barras).
-- Cada motor tiene una forma simple y distinta: Claude (tres rayos), Gemini (dos rombos), Groq (rayo), NVIDIA (chip), OpenRouter (ruta que se bifurca), OpenCode (`</>`), Grok (círculo tachado), Auto (gema). Son glifos abstractos, no las marcas oficiales.
+- Los servicios con marca usan su logo (`res/drawable/logo_*`, trazados de lobe-icons; ver `docs/licenses/CREDITOS-IMAGENES.md`): Claude, Gemini, Groq, NVIDIA, OpenRouter, Grok, OpenAI, Mistral, DeepSeek y Cerebras. Local, OpenCode y Auto usan glifos propios (`ic_z_local`, `ic_z_opencode`, `ic_z_auto`). Las IA del catálogo y las añadidas a mano muestran su inicial.
 - `EngineLogo` los muestra en una ficha redondeada con contorno neón. Acceso en Compose: `ZIcons.Send`, etc. (`@Composable`, devuelven `ImageVector`; en un `enum` usar una lambda).
 - Icono de la app: gema de zafiro en contorno sobre `#05070D`, con capa monocroma.
 

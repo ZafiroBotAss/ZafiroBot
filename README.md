@@ -11,15 +11,17 @@ Guía para usuarios: [docs/GUIA-USUARIO.md](docs/GUIA-USUARIO.md)
 - **Terminal**: Ubuntu (proot) descargable desde la app, con Claude Code instalado mediante su instalador oficial. Botón para instalar OpenCode, Gemini CLI, Codex CLI y Qwen Code, y opción (apagada por defecto) para pasarles tus claves.
 - **Selector de modelo** junto al campo de texto (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, automático u otra IA) y pantalla **Uso** con tokens por respuesta, de hoy, 7 y 30 días y por modelo, y límites de tu plan de Claude.
 - **Extensiones**: skills (instrucciones en `SKILL.md`) y servidores **MCP** remotos en el chat. Cada herramienta MCP se marca a mano; los tokens se guardan cifrados. No se combinan con Mi Google. Un chat con servidores MCP sigue en Claude: sus datos no van a IA gratis.
-- **Chat** con Claude, con historial, adjuntos (imagen, PDF, texto), búsqueda web, dictado y lectura en voz alta.
+- **Chat** con Claude, con historial, adjuntos (imagen, PDF, texto), búsqueda web, dictado (con el reconocedor de voz del teléfono) y lectura en voz alta.
+- **Modo voz** (botón de onda junto al campo de texto): responde preguntas y conversa, recuerda el hilo de la conversación de voz durante unos minutos (solo en memoria) y hace hasta 3 acciones de una misma frase. Las llamadas y los mensajes piden confirmación. En **Ajustes → Asistente predeterminado** eliges la voz y la velocidad.
+- **Memoria**: di «recuerda que…» en el chat y Zafiro guarda ese dato para usarlo cuando venga al caso. Con una carpeta de Obsidian, Zafiro escribe las conversaciones, la memoria y Pendientes dentro de `Zafiro/`, y puede leer una subcarpeta de tus notas como datos.
 - **Diseño** negro AMOLED con barras acrílicas. Mantén pulsado un chat del menú para borrar varias conversaciones.
 - **Mensajes de WhatsApp desde el chat**: pide uno y aparece una tarjeta editable. Si el contacto tiene una notificación activa, se responde desde ella tras confirmar; si no, se abre WhatsApp y lo envías allí.
 - **Mi Google**: lectura de Gmail, Calendar y Drive con los conectores de tu cuenta de Claude. Solo lectura.
 - **Radar**: resumen del día (clima, dólar, feriados), pendientes, recordatorios y aviso diario.
 - **WhatsApp** (opcional): lee los mensajes de las notificaciones, los resume y redacta respuestas con Claude. No se guardan en el teléfono ni van a IA gratis; nada se envía sin tu confirmación.
-- **Integración API's** (opcional): Groq, Gemini, NVIDIA y OpenRouter (planes gratis) y Grok de xAI (de pago) para chat simple, con tus claves; puedes añadir varias por proveedor y Zafiro pasa a la siguiente sola si una da error de autenticación, saldo o límite de peticiones. En Automático solo se usan los gratis; Grok responde si lo eliges. Groq y Grok son empresas distintas. Los datos de Google nunca se envían a estos servicios.
+- **Otras IA** (opcional, con tus claves), para chat simple: Groq, Gemini, NVIDIA y OpenRouter (planes gratis); OpenAI, Mistral, DeepSeek, Cerebras y Grok de xAI (de pago); **Local**, un `llama-server` que instalas en la Terminal del teléfono (sin probar con ningún modelo; ver [docs/IA-LOCAL.md](docs/IA-LOCAL.md)); y cualquier proveedor compatible con OpenAI, elegido de un catálogo o añadido a mano. Puedes poner varias claves por proveedor y Zafiro pasa a la siguiente si una da error de autenticación, saldo o límite de peticiones. En Automático solo se usan las gratis, Local y las añadidas que actives; las de pago responden si las eliges. Un proveedor que falla se salta un rato en Automático. Groq y Grok son empresas distintas. Los datos de Google nunca se envían a estos servicios.
 - Imágenes con `/imagine <descripción>`, mediante **Pollinations** (servicio independiente de Anthropic).
-- Copia de seguridad en JSON (sin claves), idiomas descargables (inglés, portugués, francés) y actualizador interno.
+- Copia de seguridad en JSON (sin claves ni memoria), idiomas descargables (inglés, portugués, francés) y actualizador interno.
 
 ## T-Code en la Terminal
 
@@ -41,13 +43,17 @@ El binario es un build estático arm64 de T-CODE (rama `termux` de tcode-rs, com
 
 Opcional: en **Ajustes → Claude** puedes poner una API key de Anthropic; el chat usará la API en lugar de Claude Code (salvo en Mi Google).
 
-Las siguientes versiones se instalan desde **Ajustes → Actualización y acerca de**.
+Las siguientes versiones se instalan desde **Ajustes → Actualizaciones**.
 
 ## Privacidad
 
 - La app no lee ni guarda las credenciales de Claude. Claude Code se usa sin modificar.
 - Las claves que pegues se guardan cifradas en el dispositivo (`EncryptedSharedPreferences`).
 - Conversaciones y recordatorios se guardan en el teléfono.
+- Con una carpeta de Obsidian, esas conversaciones, la memoria y Pendientes también se escriben en ella, dentro de `Zafiro/`. Zafiro no escribe fuera de esa subcarpeta.
+- Los recuerdos relevantes para una pregunta se envían con ella a la IA que responda, también a las gratis. Antes de guardar un recuerdo, Zafiro intenta ocultar contraseñas, claves y números de tarjeta.
+- Las voces «en línea» envían el texto leído a Google. Con «Solo voces sin conexión» no sale del teléfono.
+- Las IA que añades reciben tu clave y tus mensajes; la app muestra a qué servidor van antes de guardarla.
 
 ## Compilar
 
