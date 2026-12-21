@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -74,6 +76,7 @@ private const val KEY_CONTACTS_ASKED = "contacts_asked"
 private const val HEIGHT_FRACTION = 0.3f
 private const val MIN_HEIGHT_DP = 190
 private const val MAX_HEIGHT_DP = 320
+private const val TEXT_HEIGHT_FRACTION = 0.4f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -219,13 +222,20 @@ private fun PanelText(line: () -> PanelLine, status: () -> VoiceStatus, modifier
         PanelLineKind.Reply, PanelLineKind.Hint -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onSurface
     }
+    // Lo dictado se resume; respuestas, confirmaciones y errores se leen enteros desplazando.
+    val whole = current.kind != PanelLineKind.Transcript && current.kind != PanelLineKind.Hint
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * TEXT_HEIGHT_FRACTION).dp
+    val scroll = remember(current.text) { ScrollState(0) }
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
         color = color,
-        maxLines = if (current.kind == PanelLineKind.Prompt) 4 else 2,
+        maxLines = if (whole) Int.MAX_VALUE else 2,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier
+            .heightIn(max = maxHeight)
+            .verticalScroll(scroll)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
