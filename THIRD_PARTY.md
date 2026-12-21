@@ -49,6 +49,7 @@ JUnit (EPL 1.0) se usa solo en las pruebas y no va en el APK.
 
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT): el proveedor «Local» se conecta a un `llama-server` que instalas tú.
 - Claude, Groq, Gemini, NVIDIA, OpenRouter, Grok, OpenAI, Mistral, DeepSeek, Cerebras, los demás proveedores del catálogo y Telegram son servicios de sus dueños; se usan con tus propias cuentas.
+- Voz en la nube opcional: [Gemini API](https://ai.google.dev/gemini-api/terms) y [ElevenLabs](https://elevenlabs.io/terms-of-use), con tu clave y sujetos a sus condiciones. No se incluye código ni audio suyo.
 
 
 ## Servidor MCP (`mcp/zafiro-mcp`, no va en el APK)

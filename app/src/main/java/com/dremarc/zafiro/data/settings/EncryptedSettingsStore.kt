@@ -17,12 +17,16 @@ import java.io.File
  * Settings persisted in EncryptedSharedPreferences (AES-256 GCM values, SIV keys).
  * The API key is never hardcoded: the user pastes it on the Settings screen.
  */
-class EncryptedSettingsStore(context: Context) : SettingsRepository {
+class EncryptedSettingsStore(context: Context) : SettingsRepository, VoiceKeyStore {
 
     private val prefs: SharedPreferences = openPrefs(context).also { migrateLegacy(context, it) }
     private val state = MutableStateFlow(read())
 
     override val settings: StateFlow<AppSettings> = state.asStateFlow()
+
+    override var elevenLabsKey: String
+        get() = prefs.getString(KEY_ELEVENLABS, null).orEmpty()
+        set(value) = prefs.edit().putString(KEY_ELEVENLABS, value.trim()).apply()
 
     override fun save(settings: AppSettings) {
         val editor = prefs.edit()
@@ -79,6 +83,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         /** Nombre usado antes de la 1.7.0; solo para migrar. */
         val LEGACY_FILE_NAME = "gro" + "kbot_secure_prefs"
         const val KEY_API_KEY = "anthropic_api_key"
+        const val KEY_ELEVENLABS = "elevenlabs_api_key"
         const val KEY_MODEL = "model_id"
         const val KEY_SYSTEM_PROMPT = "system_prompt"
         const val KEY_WEB_SEARCH = "web_search_enabled"

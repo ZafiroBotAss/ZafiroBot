@@ -51,6 +51,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.voice.MicPermission
 import com.dremarc.zafiro.data.voice.SpeechInput
+import com.dremarc.zafiro.ZafiroApplication
 import com.dremarc.zafiro.data.voice.TtsController
 import com.dremarc.zafiro.domain.model.Conversation
 import com.dremarc.zafiro.domain.model.Role
@@ -93,7 +94,9 @@ fun ChatScreen(
     val listState = rememberLazyListState()
 
     val speech = remember { SpeechInput(context.applicationContext) }
-    val tts = remember { TtsController(context.applicationContext) }
+    val tts = remember {
+        TtsController(context.applicationContext, (context.applicationContext as ZafiroApplication).container::cloudSpeaker)
+    }
     val speakingId by tts.speakingId.collectAsStateWithLifecycle()
 
     var listening by remember { mutableStateOf(false) }

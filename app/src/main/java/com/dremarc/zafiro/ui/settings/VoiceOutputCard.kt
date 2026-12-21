@@ -12,12 +12,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,10 +31,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.dremarc.zafiro.ZafiroApplication
+import com.dremarc.zafiro.data.voice.CloudTts
+import com.dremarc.zafiro.data.voice.ElevenLabsTts
 import com.dremarc.zafiro.data.voice.SpeechVoice
+import com.dremarc.zafiro.data.voice.TtsEngine
 import com.dremarc.zafiro.data.voice.VoiceOption
 import com.dremarc.zafiro.data.voice.VoiceSelection
+import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.i18n.I18n
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.common.MutedText
@@ -53,6 +61,10 @@ internal fun VoiceOutputCard() {
     var offlineOnly by remember { mutableStateOf(voice.offlineOnly) }
     var rate by remember { mutableFloatStateOf(voice.rate) }
     var choosing by remember { mutableStateOf(false) }
+    var choosingCloud by remember { mutableStateOf(false) }
+
+    val container = (context.applicationContext as ZafiroApplication).container
+    val cloud = remember { container.cloudSpeaker(voice) }
 
     DisposableEffect(Unit) {
         var created: TextToSpeech? = null
@@ -60,6 +72,7 @@ internal fun VoiceOutputCard() {
             if (status == TextToSpeech.SUCCESS) engine = created
         }
         onDispose {
+            cloud.stop()
             engine = null
             created?.shutdown()
         }
@@ -68,9 +81,33 @@ internal fun VoiceOutputCard() {
     val choices = remember(engine, language, offlineOnly) { engine?.let { voice.choices(it, language) }.orEmpty() }
     val labels = voiceLabels(choices)
     val sample = tr("Hola, soy Zafiro. Así sonaré cuando te responda.")
-    fun playSample() {
+    val settings by container.settingsRepository.settings.collectAsState()
+    var source by remember { mutableStateOf(voice.engine) }
+    var cloudVoice by remember(source) { mutableStateOf(voice.cloudVoice(source)) }
+    var cloudPrivate by remember { mutableStateOf(voice.cloudPrivate) }
+    var elevenKey by remember { mutableStateOf("") }
+    var hasElevenKey by remember { mutableStateOf(container.voiceKeys.elevenLabsKey.isNotBlank()) }
+    var sampleFailed by remember { mutableStateOf(false) }
+    val hasKey = when (source) {
+        TtsEngine.SYSTEM -> true
+        TtsEngine.GEMINI -> settings.freeAi[FreeProvider.GEMINI]?.apiKeys.orEmpty().isNotEmpty()
+        TtsEngine.ELEVENLABS -> hasElevenKey
+    }
+
+    fun playWithSystem() {
         val tts = engine ?: return
         if (voice.apply(tts, language) != null) tts.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "zafiro-sample")
+    }
+    fun playSample() {
+        sampleFailed = false
+        engine?.stop()
+        val inCloud = cloud.speak(sample, language, private = false, onDone = {}, onFallback = {
+            sampleFailed = true
+            playWithSystem()
+        })
+        if (inCloud) return
+        sampleFailed = source != TtsEngine.SYSTEM
+        playWithSystem()
     }
     fun select(name: String) {
         selected = name
@@ -80,10 +117,63 @@ internal fun VoiceOutputCard() {
 
     SectionCard(title = tr("Voz de las respuestas"), icon = ZIcons.Wave) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            listOf(
+                TtsEngine.SYSTEM to tr("Voz del teléfono"),
+                TtsEngine.GEMINI to "Gemini",
+                TtsEngine.ELEVENLABS to "ElevenLabs",
+            ).forEach { (option, label) ->
+                VoiceRow(label, source == option) {
+                    cloud.stop()
+                    sampleFailed = false
+                    source = option
+                    voice.engine = option
+                }
+            }
+            if (source != TtsEngine.SYSTEM) {
+                val provider = if (source == TtsEngine.GEMINI) "Google (Gemini)" else "ElevenLabs"
+                MutedText(tr("El texto que se lee se envía a {0} y puede gastar cuota o costar dinero. Si falla, tarda o el texto es largo, se usa la voz del teléfono.", provider))
+                if (source == TtsEngine.GEMINI) {
+                    MutedText(tr("Usa tu clave de Gemini. En el plan gratuito, Google puede usar ese texto para mejorar sus productos."))
+                    if (!hasKey) MutedText(tr("Falta la clave de Gemini: añádela en Ajustes → Otras IA."))
+                } else {
+                    OutlinedTextField(
+                        value = elevenKey,
+                        onValueChange = { elevenKey = it },
+                        label = { Text(if (hasElevenKey) tr("Clave de ElevenLabs (guardada)") else tr("Clave de ElevenLabs")) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            container.voiceKeys.elevenLabsKey = elevenKey
+                            hasElevenKey = elevenKey.isNotBlank()
+                            elevenKey = ""
+                        },
+                        enabled = elevenKey.isNotBlank() || hasElevenKey,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(if (elevenKey.isBlank() && hasElevenKey) tr("Borrar clave") else tr("Guardar clave"))
+                    }
+                }
+                OutlinedButton(onClick = { choosingCloud = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(tr("Voz: {0}", cloudLabel(source, cloudVoice)))
+                }
+                SwitchRow(
+                    title = tr("Contenido privado en la nube"),
+                    subtitle = tr("Envía también mensajes, notificaciones, confirmaciones, recordatorios y la lectura del chat. Apagado, eso lo lee la voz del teléfono."),
+                    checked = cloudPrivate,
+                    onCheckedChange = {
+                        cloudPrivate = it
+                        voice.cloudPrivate = it
+                    },
+                )
+                MutedText(tr("Ajustes de la voz del teléfono, para lo que no va a la nube:"))
+            }
             MutedText(tr("Las voces «en línea» envían el texto que se lee al proveedor del motor de voz (Google)."))
             SwitchRow(
                 title = tr("Solo voces sin conexión"),
-                subtitle = tr("El texto leído no sale del teléfono."),
+                subtitle = tr("La voz del teléfono no envía el texto fuera."),
                 checked = offlineOnly,
                 onCheckedChange = {
                     offlineOnly = it
@@ -105,7 +195,29 @@ internal fun VoiceOutputCard() {
             OutlinedButton(onClick = ::playSample, enabled = engine != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(tr("Escuchar muestra"))
             }
+            if (sampleFailed) MutedText(tr("No se pudo usar la voz en la nube (revisa la clave, la cuota y la conexión). Suena la del teléfono."))
         }
+    }
+
+    if (choosingCloud) {
+        AlertDialog(
+            onDismissRequest = { choosingCloud = false },
+            title = { Text(tr("Elige una voz")) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(CloudTts.provider(source)?.voices.orEmpty()) { id ->
+                        VoiceRow(cloudLabel(source, id), cloudVoice == id) {
+                            cloudVoice = id
+                            voice.setCloudVoice(source, id)
+                            playSample()
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { choosingCloud = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Cerrar")) }
+            },
+        )
     }
 
     if (choosing) {
@@ -125,6 +237,22 @@ internal fun VoiceOutputCard() {
             },
         )
     }
+}
+
+private fun cloudLabel(engine: TtsEngine, id: String): String {
+    if (engine == TtsEngine.ELEVENLABS) return ElevenLabsTts.names[id] ?: id
+    val style = when (id) {
+        "Sulafat" -> tr("cálida")
+        "Achird" -> tr("amable")
+        "Vindemiatrix" -> tr("suave")
+        "Achernar" -> tr("delicada")
+        "Aoede" -> tr("ligera")
+        "Puck" -> tr("animada")
+        "Charon" -> tr("informativa")
+        "Kore" -> tr("firme")
+        else -> return id
+    }
+    return "$id · $style"
 }
 
 /** Los nombres del motor son códigos: se muestran como país, número y si usa la red. */

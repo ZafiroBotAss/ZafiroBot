@@ -40,3 +40,16 @@ sealed interface VoiceCommand {
 /** Todo lo que envía algo a otra persona o llama exige confirmación antes de ejecutarse. */
 fun VoiceCommand.requiresConfirmation(): Boolean =
     this is VoiceCommand.Call || this is VoiceCommand.SendMessage
+
+/**
+ * Si el resultado hablado puede llevar mensajes, contactos, notificaciones u otros datos personales.
+ * Lista cerrada: una orden nueva se considera privada hasta que se decida aquí.
+ */
+fun VoiceCommand.speaksPrivateText(): Boolean = when (this) {
+    is VoiceCommand.Reply, is VoiceCommand.OpenApp, is VoiceCommand.OpenUrl, is VoiceCommand.WebSearch,
+    is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.Navigate,
+    is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer,
+    -> false
+    is VoiceCommand.ModMacro -> modId != AiActionParser.AI_PLAN || steps.any { it.speaksPrivateText() }
+    else -> true
+}
