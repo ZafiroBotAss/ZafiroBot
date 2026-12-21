@@ -1,7 +1,9 @@
 package com.dremarc.zafiro.voice
 
 import com.dremarc.zafiro.domain.model.AppSettings
+import com.dremarc.zafiro.domain.model.ChatProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.chosenProvider
 import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.json.Json
@@ -49,7 +51,7 @@ object AiActionParser {
             googleEnabled = false,
             extensionsEnabled = false,
         )
-        val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
+        val chosen = settings.chosenProvider()
         // Un proveedor de pago elegido se respeta. Con los gratis, el enrutador prueba todos.
         if (chosen != null && chosen.paid && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
         return if (plannerProvider(settings) != null) {
@@ -73,8 +75,9 @@ object AiActionParser {
             "Extra actions from installed mods (same JSON format, use them only when the request clearly fits):\n" + extra
     }
 
-    private fun plannerProvider(settings: AppSettings): FreeProvider? =
+    private fun plannerProvider(settings: AppSettings): ChatProvider? =
         PLANNER_ORDER.firstOrNull { settings.freeSettingsFor(it).apiKey.isNotBlank() }
+            ?: settings.customProviders.firstOrNull { it.auto && it.apiKey.isNotBlank() }
 
     private val PLANNER_ORDER = listOf(
         FreeProvider.GROQ, FreeProvider.GEMINI, FreeProvider.NVIDIA, FreeProvider.OPENROUTER, FreeProvider.LOCAL,
@@ -82,7 +85,7 @@ object AiActionParser {
 
     /** Texto que explica qué configurar cuando no hay ninguna IA utilizable; null si hay alguna. */
     fun plannerProblem(settings: AppSettings): String? {
-        val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
+        val chosen = settings.chosenProvider()
         if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return null
         if (plannerProvider(settings) != null) return null
         if (settings.apiKey.isNotBlank() || settings.engine == AppSettings.ENGINE_CLAUDE) return null

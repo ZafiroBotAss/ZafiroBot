@@ -17,11 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,35 +34,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.AppSettings
-import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.data.freeai.hostOf
+import com.dremarc.zafiro.domain.model.CustomProvider
+import com.dremarc.zafiro.domain.model.chatProviders
+import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.common.Engine
+import com.dremarc.zafiro.ui.common.EngineLogo
+import com.dremarc.zafiro.ui.common.ProviderLogo
 import com.dremarc.zafiro.ui.theme.Arena
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-private enum class ModelChoice(val icon: ImageVector, val engine: String) {
-    Auto(Icons.Filled.AutoAwesome, AppSettings.ENGINE_AUTO),
-    ClaudeCode(Icons.Filled.Code, AppSettings.ENGINE_CLAUDE),
-    Gemini(Icons.Filled.Language, FreeProvider.GEMINI.name),
-    Groq(Icons.Filled.Bolt, FreeProvider.GROQ.name),
-}
-
-private fun currentChoice(settings: AppSettings): ModelChoice? =
-    ModelChoice.values().firstOrNull { it.engine == settings.engine }
-
-private fun isConfigured(choice: ModelChoice, settings: AppSettings): Boolean = when (choice) {
-    ModelChoice.Auto, ModelChoice.ClaudeCode -> true
-    ModelChoice.Gemini -> settings.freeAi[FreeProvider.GEMINI]?.apiKey?.isNotBlank() == true
-    ModelChoice.Groq -> settings.freeAi[FreeProvider.GROQ]?.apiKey?.isNotBlank() == true
-}
+private val ROW_LOGO = 36.dp
 
 @Composable
 fun ModelChoiceChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -121,7 +108,6 @@ fun ArenaModelSheet(
     val reduce = LocalReduceMotion.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val selected = currentChoice(settings)
 
     fun close(after: () -> Unit) {
         after()
@@ -168,17 +154,42 @@ fun ArenaModelSheet(
                 color = Arena.textPrimary,
                 modifier = Modifier.padding(bottom = Spacing.sm),
             )
-            ModelChoice.values().forEach { choice ->
-                val configured = isConfigured(choice, settings)
-                ModelRow(
-                    icon = choice.icon,
-                    title = choiceTitle(choice),
-                    detail = choiceDetail(choice, configured),
-                    selected = choice == selected,
-                    enabled = configured,
-                    onClick = { close { onSelect(choice.engine, null) } },
-                )
-            }
+            ModelRow(
+                logo = { EngineLogo(Engine.AUTO, size = ROW_LOGO) },
+                title = tr("Auto"),
+                detail = tr("Elige la mejor opción para cada pregunta"),
+                selected = settings.engine == AppSettings.ENGINE_AUTO,
+                enabled = true,
+                onClick = { close { onSelect(AppSettings.ENGINE_AUTO, null) } },
+            )
+            ModelRow(
+                logo = { EngineLogo(Engine.CLAUDE, size = ROW_LOGO) },
+                title = "Claude Code",
+                detail = tr("Respuestas con Claude Code"),
+                selected = settings.engine == AppSettings.ENGINE_CLAUDE,
+                enabled = true,
+                onClick = { close { onSelect(AppSettings.ENGINE_CLAUDE, null) } },
+            )
+            // Primero las que ya se pueden usar; el resto queda a la vista, apagadas.
+            settings.chatProviders()
+                .sortedBy { settings.freeSettingsFor(it).apiKey.isBlank() }
+                .forEach { provider ->
+                    val config = settings.freeSettingsFor(provider)
+                    val configured = config.apiKey.isNotBlank()
+                    ModelRow(
+                        logo = { ProviderLogo(provider, size = ROW_LOGO) },
+                        title = provider.label,
+                        detail = when {
+                            !configured -> tr("Añade tu clave en Ajustes → Integración API's")
+                            provider is CustomProvider -> "${config.model} · ${hostOf(provider.url)}"
+                            provider.paid -> "${config.model} · ${tr("De pago")}"
+                            else -> config.model
+                        },
+                        selected = settings.engine == provider.id,
+                        enabled = configured,
+                        onClick = { close { onSelect(provider.id, null) } },
+                    )
+                }
             Button(
                 onClick = { close { onSelect(AppSettings.ENGINE_AUTO, null) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = Spacing.md),
@@ -195,25 +206,8 @@ fun ArenaModelSheet(
 }
 
 @Composable
-private fun choiceTitle(choice: ModelChoice): String = when (choice) {
-    ModelChoice.Auto -> tr("Auto")
-    ModelChoice.ClaudeCode -> "Claude Code"
-    ModelChoice.Gemini -> "Gemini"
-    ModelChoice.Groq -> "Groq"
-}
-
-@Composable
-private fun choiceDetail(choice: ModelChoice, configured: Boolean): String = when {
-    !configured -> tr("Añade tu clave en Ajustes → Integración API's")
-    choice == ModelChoice.Auto -> tr("Elige la mejor opción para cada pregunta")
-    choice == ModelChoice.ClaudeCode -> tr("Respuestas con Claude Code")
-    choice == ModelChoice.Gemini -> tr("Tu clave de Gemini")
-    else -> tr("Tu clave de Groq")
-}
-
-@Composable
 private fun ModelRow(
-    icon: ImageVector,
+    logo: @Composable () -> Unit,
     title: String,
     detail: String,
     selected: Boolean,
@@ -234,12 +228,7 @@ private fun ModelRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (selected) Arena.accentText else Arena.textSecondary,
-            modifier = Modifier.size(24.dp),
-        )
+        logo()
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = Arena.textPrimary)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = Arena.textSecondary)

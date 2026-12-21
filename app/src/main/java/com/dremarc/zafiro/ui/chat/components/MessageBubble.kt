@@ -43,8 +43,7 @@ import androidx.compose.foundation.background
 import com.dremarc.zafiro.domain.whatsapp.ReplyPart
 import com.dremarc.zafiro.domain.whatsapp.parseReply
 import com.dremarc.zafiro.domain.chat.StreamActivity
-import com.dremarc.zafiro.ui.common.EngineLogo
-import com.dremarc.zafiro.ui.common.engineNamed
+import com.dremarc.zafiro.ui.common.NamedLogo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -160,7 +159,7 @@ fun AssistantMessage(
         }
         usage?.let {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EngineLogo(engineNamed(it.source), size = 24.dp)
+                NamedLogo(it.source, size = 24.dp)
                 Text(
                     tr(
                         "{0} · {1} entrada · {2} salida",

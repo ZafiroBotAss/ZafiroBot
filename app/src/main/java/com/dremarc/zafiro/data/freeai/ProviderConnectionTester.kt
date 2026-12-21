@@ -1,6 +1,6 @@
 package com.dremarc.zafiro.data.freeai
 
-import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.ChatProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -24,18 +24,18 @@ data class KeyCheck(
 /** Llama a GET /models del proveedor con cada clave guardada. */
 class ProviderConnectionTester(private val client: OkHttpClient) {
 
-    suspend fun test(provider: FreeProvider, keys: List<String>): List<KeyCheck> = withContext(Dispatchers.IO) {
+    suspend fun test(provider: ChatProvider, keys: List<String>): List<KeyCheck> = withContext(Dispatchers.IO) {
         keys.mapIndexed { index, key -> check(provider, index, key) }
     }
 
-    private fun check(provider: FreeProvider, index: Int, key: String): KeyCheck {
+    private fun check(provider: ChatProvider, index: Int, key: String): KeyCheck {
         return try {
             val request = Request.Builder()
                 .url(provider.baseUrl + "/models")
                 .header("Authorization", "Bearer $key")
                 .get()
                 .build()
-            client.newCall(request).execute().use { response ->
+            client.forProvider(provider).newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (response.isSuccessful) {
                     KeyCheck(index, true, response.code, models = parseModelIds(body))

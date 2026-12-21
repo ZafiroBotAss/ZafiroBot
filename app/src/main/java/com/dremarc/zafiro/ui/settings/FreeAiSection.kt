@@ -72,7 +72,7 @@ fun FreeAiSection(
                 onCheckedChange = { value -> onEdit { it.copy(freeAiEnabled = value) } },
             )
             MutedText(
-                tr("Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA y OpenRouter (solo los que tengan clave); Local, tu llama-server, va el último. Grok es de pago: responde solo si lo eliges como modelo."),
+                tr("Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA y OpenRouter (solo los que tengan clave), después Local, tu llama-server, y las IA añadidas en las que lo actives. Grok, OpenAI, Mistral, DeepSeek y Cerebras son de pago: responden solo si los eliges como modelo."),
             )
             PrivacyNotice(
                 tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
@@ -104,6 +104,8 @@ fun FreeAiSection(
                 )
             }
         }
+
+        CustomProvidersSection(draft = draft, onEdit = onEdit)
     }
 }
 
@@ -151,6 +153,9 @@ private fun FreeProviderFields(
     val note = when (provider) {
         FreeProvider.GROQ -> tr("Con q: no es Grok. Tiene plan gratis.")
         FreeProvider.GROK -> tr("Con k, de xAI: no es Groq. De pago: cada respuesta consume tu saldo.")
+        FreeProvider.OPENAI, FreeProvider.DEEPSEEK -> tr("De pago: cada respuesta consume tu saldo.")
+        FreeProvider.MISTRAL -> tr("De pago: el modo gratis de Mistral no incluye la API.")
+        FreeProvider.CEREBRAS -> tr("De pago: solo tiene un crédito de prueba temporal.")
         FreeProvider.LOCAL -> tr("En este teléfono (llama-server en 127.0.0.1:8080). Escribe su --api-key. Sin clave, esta IA no se usa.")
         else -> null
     }

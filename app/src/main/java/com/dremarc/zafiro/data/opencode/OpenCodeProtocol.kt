@@ -27,6 +27,10 @@ internal val FreeProvider.openCodeId: String?
         FreeProvider.NVIDIA -> "nvidia"
         FreeProvider.OPENROUTER -> "openrouter"
         FreeProvider.GROK -> "xai"
+        FreeProvider.OPENAI -> "openai"
+        FreeProvider.MISTRAL -> "mistral"
+        FreeProvider.DEEPSEEK -> "deepseek"
+        FreeProvider.CEREBRAS -> "cerebras"
         FreeProvider.LOCAL -> null
     }
 

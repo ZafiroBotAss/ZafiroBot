@@ -24,8 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.chat.StreamActivity
 import com.dremarc.zafiro.domain.chat.statusText
-import com.dremarc.zafiro.ui.common.EngineLogo
-import com.dremarc.zafiro.ui.common.engineNamed
+import com.dremarc.zafiro.ui.common.NamedLogo
 import kotlinx.coroutines.delay
 
 private const val FIRST_TICK_MS = 300L
@@ -61,8 +60,8 @@ fun ThinkingIndicator(activity: StreamActivity, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        EngineLogo(
-            engine = engineNamed(snapshot.engine),
+        NamedLogo(
+            name = snapshot.engine,
             size = 28.dp,
             modifier = Modifier.graphicsLayer {
                 val p = pulse?.value ?: 1f

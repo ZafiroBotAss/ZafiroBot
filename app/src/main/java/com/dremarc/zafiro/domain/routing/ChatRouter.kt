@@ -3,7 +3,10 @@ package com.dremarc.zafiro.domain.routing
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatMessage
-import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.ChatProvider
+import com.dremarc.zafiro.domain.model.CustomProvider
+import com.dremarc.zafiro.domain.model.chatProviders
+import com.dremarc.zafiro.domain.model.chosenProvider
 import com.dremarc.zafiro.domain.model.Role
 import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.i18n.tr
@@ -14,7 +17,7 @@ sealed interface ChatRoute {
 
     /** Proveedores gratis con clave, en orden de prueba. Si todos fallan, Claude. */
     data class Free(
-        val providers: List<FreeProvider>,
+        val providers: List<ChatProvider>,
         /** true: el usuario eligió ese proveedor; si falla se muestra el error, no responde otro. */
         val strict: Boolean = false,
     ) : ChatRoute
@@ -51,7 +54,7 @@ object ChatRouter {
         history: List<ChatMessage>,
         attachments: List<Attachment>,
     ): ChatRoute {
-        val providers = FreeProvider.values().filter { settings.freeSettingsFor(it).apiKey.isNotBlank() }
+        val providers = settings.chatProviders().filter { settings.freeSettingsFor(it).apiKey.isNotBlank() }
         val needsClaude = settings.googleEnabled ||
             settings.webSearchEnabled ||
             settings.extensionsEnabled ||
@@ -62,7 +65,7 @@ object ChatRouter {
         if (settings.engine == AppSettings.ENGINE_OPENCODE) return ChatRoute.OpenCode
         if (settings.engine != AppSettings.ENGINE_AUTO) {
             // Un proveedor cuya clave se borró no pasa a Claude ni a otro (podría ser de pago): se avisa.
-            val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
+            val chosen = settings.chosenProvider()
             if (chosen != null) {
                 if (chosen !in providers) {
                     return ChatRoute.Unavailable(
@@ -72,10 +75,14 @@ object ChatRouter {
                 }
                 return ChatRoute.Free(listOf(chosen), strict = true)
             }
+            // Una IA añadida y luego borrada: se avisa, no responde otra.
+            if (settings.engine.startsWith(CustomProvider.ID_PREFIX)) {
+                return ChatRoute.Unavailable(tr("IA borrada"), tr("La IA elegida ya no existe. Elige otra IA."))
+            }
             return ChatRoute.Claude
         }
-        // En automático nunca se gasta saldo: los de pago solo responden si se eligen.
-        val free = providers.filterNot { it.paid }
+        // En automático los de pago solo responden si se eligen; los añadidos, si el usuario lo permitió, al final.
+        val free = providers.filterNot { it.paid } + providers.filter { it is CustomProvider && it.auto }
         return when {
             settings.freeAiEnabled && free.isNotEmpty() -> ChatRoute.Free(free)
             else -> ChatRoute.Claude

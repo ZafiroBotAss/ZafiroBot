@@ -3,6 +3,7 @@ package com.dremarc.zafiro.domain.routing
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatMessage
+import com.dremarc.zafiro.domain.model.CustomProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.FreeProviderSettings
 import com.dremarc.zafiro.domain.model.Role
@@ -167,6 +168,44 @@ class ChatRouterTest {
         assertEquals(
             ChatRoute.Free(listOf(FreeProvider.GROK), strict = true),
             ChatRouter.route(onlyPaid.copy(engine = FreeProvider.GROK.name), emptyList(), emptyList()),
+        )
+    }
+
+    private fun custom(auto: Boolean = false, key: String = "k") =
+        CustomProvider("u1", "Mi IA", "https://api.example.com/v1", "m", key, auto)
+
+    @Test
+    fun customProviderJoinsAutoOnlyWhenEnabledAndAfterBuiltIns() {
+        val keys = mapOf(FreeProvider.LOCAL to "k", FreeProvider.GROQ to "k")
+        val off = settings(keys = keys).copy(customProviders = listOf(custom()))
+        assertEquals(
+            ChatRoute.Free(listOf(FreeProvider.GROQ, FreeProvider.LOCAL)),
+            ChatRouter.route(off, emptyList(), emptyList()),
+        )
+        val on = off.copy(customProviders = listOf(custom(auto = true)))
+        assertEquals(
+            ChatRoute.Free(listOf(FreeProvider.GROQ, FreeProvider.LOCAL, custom(auto = true))),
+            ChatRouter.route(on, emptyList(), emptyList()),
+        )
+    }
+
+    @Test
+    fun chosenCustomProviderIsStrictAndADeletedOneNeverFallsBack() {
+        val chosen = settings().copy(customProviders = listOf(custom()), engine = custom().id)
+        assertEquals(ChatRoute.Free(listOf(custom()), strict = true), ChatRouter.route(chosen, emptyList(), emptyList()))
+        val deleted = chosen.copy(customProviders = emptyList())
+        assertTrue(ChatRouter.route(deleted, emptyList(), emptyList()) is ChatRoute.Unavailable)
+        val noKey = chosen.copy(customProviders = listOf(custom(key = "")))
+        assertTrue(ChatRouter.route(noKey, emptyList(), emptyList()) is ChatRoute.Unavailable)
+    }
+
+    @Test
+    fun newPaidProvidersNeverAnswerInAutomatic() {
+        val paid = listOf(FreeProvider.OPENAI, FreeProvider.MISTRAL, FreeProvider.DEEPSEEK, FreeProvider.CEREBRAS)
+        assertTrue(paid.all { it.paid })
+        assertEquals(
+            ChatRoute.Claude,
+            ChatRouter.route(settings(keys = paid.associateWith { "k" }), emptyList(), emptyList()),
         )
     }
 }

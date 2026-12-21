@@ -6,6 +6,8 @@ import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.ChatMessage
+import com.dremarc.zafiro.domain.model.ChatProvider
+import com.dremarc.zafiro.domain.model.CustomProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.FreeProviderSettings
 import com.dremarc.zafiro.domain.model.StreamEvent
@@ -40,11 +42,11 @@ class RoutingAssistantRepositoryTest {
     }
 
     /** Proveedores gratis simulados: anota a cuáles se les pregunta. */
-    private class FakeFree(private val replies: Map<FreeProvider, Flow<StreamEvent>>) : FreeProviderStream {
-        val asked = mutableListOf<FreeProvider>()
+    private class FakeFree(private val replies: Map<ChatProvider, Flow<StreamEvent>>) : FreeProviderStream {
+        val asked = mutableListOf<ChatProvider>()
 
         override fun stream(
-            provider: FreeProvider,
+            provider: ChatProvider,
             settings: AppSettings,
             history: List<ChatMessage>,
             userText: String,
@@ -301,7 +303,7 @@ class RoutingAssistantRepositoryTest {
         RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = free, clock = { now })
 
     /** Groq falla con [error] y Gemini responde; devuelve a quién se preguntó en el segundo mensaje. */
-    private fun secondAsk(error: ChatException, waitMs: Long = 1_000, second: AppSettings = settings()): List<FreeProvider> {
+    private fun secondAsk(error: ChatException, waitMs: Long = 1_000, second: AppSettings = settings()): List<ChatProvider> {
         val free = FakeFree(mapOf(FreeProvider.GROQ to flow { throw error }, FreeProvider.GEMINI to ok("hola")))
         val repo = cooling(free)
         replyOf(repo, settings())
@@ -418,5 +420,20 @@ class RoutingAssistantRepositoryTest {
         broken = false
 
         assertEquals("ya" + ResponseMarks.via("Groq"), textOf(replyOf(repo, onlyGroq)))
+    }
+
+    @Test
+    fun autoCustomProviderRestsAfterFailingAndComesBackWhenEdited() {
+        val custom = CustomProvider("u1", "Mi IA", "https://api.example.com/v1", "m", "k", auto = true)
+        val free = FakeFree(mapOf(custom to failBefore(AppError.RateLimited)))
+        val repo = cooling(free)
+        val config = settings(keys = emptyMap()).copy(customProviders = listOf(custom))
+
+        replyOf(repo, config)
+        replyOf(repo, config)
+        assertEquals(listOf<ChatProvider>(custom), free.asked)
+
+        replyOf(repo, config.copy(customProviders = listOf(custom.copy(model = "otro"))))
+        assertEquals(2, free.asked.size)
     }
 }

@@ -34,6 +34,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .putBoolean(KEY_FREE_AI, settings.freeAiEnabled)
             .putBoolean(KEY_TERMINAL_KEYS, settings.terminalKeys)
+            .putString(KEY_CUSTOM_PROVIDERS, CustomProvidersCodec.encode(settings.customProviders))
             .putString(KEY_ENGINE, settings.engine)
             .putBoolean(KEY_EXTENSIONS, settings.extensionsEnabled)
             .putString(KEY_TELEGRAM_TOKEN, settings.telegramToken.trim())
@@ -63,6 +64,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
                 model = prefs.getString(freeModelName(provider), null).orEmpty(),
             )
         },
+        customProviders = CustomProvidersCodec.decode(prefs.getString(KEY_CUSTOM_PROVIDERS, null)),
         darkTheme = prefs.getBoolean(KEY_DARK_THEME, false),
         terminalKeys = prefs.getBoolean(KEY_TERMINAL_KEYS, false),
         engine = prefs.getString(KEY_ENGINE, null).orEmpty(),
@@ -86,6 +88,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository {
         const val KEY_FREE_AI = "free_ai_enabled"
         const val KEY_TERMINAL_KEYS = "terminal_keys"
         const val KEY_ENGINE = "chat_engine"
+        const val KEY_CUSTOM_PROVIDERS = "custom_providers"
         const val KEY_EXTENSIONS = "extensions_enabled"
         const val KEY_TELEGRAM_TOKEN = "telegram_bot_token"
         const val KEY_TELEGRAM_CHAT = "telegram_default_chat"

@@ -5,6 +5,8 @@ import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.ChatMessage
+import com.dremarc.zafiro.domain.model.ChatProvider
+import com.dremarc.zafiro.domain.model.CustomProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.domain.model.StreamEvent
@@ -67,7 +69,7 @@ class RoutingAssistantRepository(
             return@flow
         }
         var freeError: ChatException? = null
-        val resting = mutableListOf<FreeProvider>()
+        val resting = mutableListOf<ChatProvider>()
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {
                 // El elegido a propósito se prueba siempre.
@@ -130,7 +132,7 @@ class RoutingAssistantRepository(
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
     private suspend fun FlowCollector<StreamEvent>.tryFree(
-        provider: FreeProvider,
+        provider: ChatProvider,
         strict: Boolean,
         settings: AppSettings,
         history: List<ChatMessage>,
@@ -144,7 +146,7 @@ class RoutingAssistantRepository(
         val replies = free.stream(provider, settings, history, userText, attachments)
         (if (strict) replies else replies.requireTextWithin(
             // Un modelo en el teléfono tarda más en arrancar.
-            if (provider == FreeProvider.LOCAL) firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR else firstTextTimeoutMs,
+            if (provider == FreeProvider.LOCAL || (provider is CustomProvider && provider.url.startsWith("http://"))) firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR else firstTextTimeoutMs,
         ))
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->

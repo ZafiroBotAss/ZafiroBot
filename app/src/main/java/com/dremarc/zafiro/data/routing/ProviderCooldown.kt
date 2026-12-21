@@ -2,7 +2,7 @@ package com.dremarc.zafiro.data.routing
 
 import com.dremarc.zafiro.domain.model.AppError
 import com.dremarc.zafiro.domain.model.ChatException
-import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.ChatProvider
 import com.dremarc.zafiro.domain.model.FreeProviderSettings
 import java.util.concurrent.ConcurrentHashMap
 
@@ -11,19 +11,19 @@ class ProviderCooldown(private val clock: () -> Long) {
     /** [config] son las claves y el modelo que fallaron: si cambian, el descanso deja de valer. */
     private data class Entry(val until: Long, val config: FreeProviderSettings)
 
-    private val entries = ConcurrentHashMap<FreeProvider, Entry>()
+    private val entries = ConcurrentHashMap<ChatProvider, Entry>()
 
-    fun isCooling(provider: FreeProvider, config: FreeProviderSettings): Boolean {
+    fun isCooling(provider: ChatProvider, config: FreeProviderSettings): Boolean {
         val entry = entries[provider] ?: return false
         return entry.config == config && clock() < entry.until
     }
 
-    fun failed(provider: FreeProvider, config: FreeProviderSettings, error: ChatException) {
+    fun failed(provider: ChatProvider, config: FreeProviderSettings, error: ChatException) {
         val duration = durationMs(error) ?: return
         entries[provider] = Entry(clock() + duration, config)
     }
 
-    fun succeeded(provider: FreeProvider) {
+    fun succeeded(provider: ChatProvider) {
         entries.remove(provider)
     }
 

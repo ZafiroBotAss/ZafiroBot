@@ -70,7 +70,7 @@ internal fun engineLabel(
 private fun activeEngine(settings: AppSettings, history: List<ChatMessage>, attachments: List<Attachment>): Engine =
     when (val route = ChatRouter.route(settings, history, attachments)) {
         ChatRoute.Claude -> Engine.CLAUDE
-        is ChatRoute.Free -> if (route.strict) engineOf(route.providers.first()) else Engine.AUTO
+        is ChatRoute.Free -> (route.providers.first() as? FreeProvider)?.takeIf { route.strict }?.let(::engineOf) ?: Engine.AUTO
         ChatRoute.OpenCode -> Engine.OPENCODE
         is ChatRoute.Unavailable ->
             FreeProvider.values().firstOrNull { it.name == settings.engine }?.let(::engineOf) ?: Engine.AUTO

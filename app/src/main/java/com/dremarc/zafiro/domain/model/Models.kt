@@ -65,9 +65,11 @@ data class AppSettings(
     val freeAi: Map<FreeProvider, FreeProviderSettings> = emptyMap(),
     /** false = tema claro Arena (por defecto); true = tema oscuro neón. */
     val darkTheme: Boolean = false,
+    /** IA añadidas por el usuario. */
+    val customProviders: List<CustomProvider> = emptyList(),
     /** Pasa las claves de otras IA a la Terminal como variables de entorno (apagado por defecto). */
     val terminalKeys: Boolean = false,
-    /** Quién responde: [ENGINE_AUTO], [ENGINE_CLAUDE], [ENGINE_OPENCODE] o el nombre de un [FreeProvider]. */
+    /** Quién responde: [ENGINE_AUTO], [ENGINE_CLAUDE], [ENGINE_OPENCODE] o el id de un [ChatProvider]. */
     val engine: String = ENGINE_AUTO,
     /** Skills y servidores MCP en el chat. Excluye Mi Google. */
     val extensionsEnabled: Boolean = false,
@@ -78,7 +80,7 @@ data class AppSettings(
     override fun toString(): String =
         "AppSettings(model=$model, engine=$engine, apiKey=${mask(apiKey)}, telegramToken=${mask(telegramToken)}, " +
             "telegramChatId=${mask(telegramChatId)}, freeAiProviders=${freeAi.keys.map { it.name }}, " +
-            "webSearchEnabled=$webSearchEnabled, googleEnabled=$googleEnabled, freeAiEnabled=$freeAiEnabled, " +
+            "customProviders=${customProviders.size}, webSearchEnabled=$webSearchEnabled, googleEnabled=$googleEnabled, freeAiEnabled=$freeAiEnabled, " +
             "extensionsEnabled=$extensionsEnabled, darkTheme=$darkTheme)"
 
     companion object {

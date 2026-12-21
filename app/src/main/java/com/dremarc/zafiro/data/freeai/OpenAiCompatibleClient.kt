@@ -5,6 +5,8 @@ import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.ChatMessage
+import com.dremarc.zafiro.domain.model.ChatProvider
+import com.dremarc.zafiro.domain.model.CustomProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.model.freeSettingsFor
@@ -24,11 +26,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
 import com.dremarc.zafiro.domain.model.TokenUsage
+import com.dremarc.zafiro.i18n.tr
 
 /** Un proveedor gratis que responde con texto en streaming. */
 interface FreeProviderStream {
     fun stream(
-        provider: FreeProvider,
+        provider: ChatProvider,
         settings: AppSettings,
         history: List<ChatMessage>,
         userText: String,
@@ -48,17 +51,25 @@ class OpenAiCompatibleClient(
 
     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
     override fun stream(
-        provider: FreeProvider,
+        provider: ChatProvider,
         settings: AppSettings,
         history: List<ChatMessage>,
         userText: String,
         attachments: List<Attachment>,
     ): Flow<StreamEvent> = flow {
         val providerSettings = settings.freeSettingsFor(provider)
+        // Segunda barrera: una IA añadida solo sale por HTTPS (o al propio teléfono).
+        if (provider is CustomProvider && normalizeBaseUrl(provider.url) == null) {
+            throw ChatException(AppError.Unavailable(tr("La URL de esta IA no es válida.")))
+        }
+        val http = client.forProvider(provider)
         val keys = rotation.order(provider, providerSettings.activeKeys)
         if (keys.isEmpty()) throw ChatException(AppError.MissingApiKey)
 
-        fun call(key: String, includeUsage: Boolean) = client.newCall(
+        // OpenAI retiró max_tokens en sus modelos que razonan.
+        var completionTokens = provider == FreeProvider.OPENAI
+
+        fun request(key: String, includeUsage: Boolean) =
             Request.Builder()
                 .url(provider.baseUrl + "/chat/completions")
                 .header("Authorization", "Bearer $key")
@@ -73,10 +84,17 @@ class OpenAiCompatibleClient(
                         includeUsage = includeUsage,
                         reasoningEffort = if (includeUsage) provider.reasoningEffort else null,
                         thinking = provider == FreeProvider.NVIDIA && providerSettings.model == provider.defaultModel,
+                        completionTokens = completionTokens,
                     ).toString().toRequestBody(JSON_MEDIA_TYPE),
                 )
-                .build(),
-        )
+                .build()
+
+        fun call(key: String, includeUsage: Boolean): Call = try {
+            http.newCall(request(key, includeUsage))
+        } catch (e: IllegalArgumentException) {
+            // Una clave con caracteres que no caben en una cabecera. Sin causa: su mensaje podría citarla.
+            throw ChatException(AppError.InvalidApiKey)
+        }
 
         var active: Call = call(keys.first(), includeUsage = true)
         // Si el colector se cancela (botón Parar), se aborta la llamada HTTP.
@@ -90,7 +108,10 @@ class OpenAiCompatibleClient(
                     active = call(key, includeUsage = true)
                     var current = active.execute()
                     // Algún proveedor puede rechazar stream_options: se repite sin pedir el consumo.
-                    if (current.code == 400) {
+                    // Mistral y otros rechazan campos desconocidos con 422.
+                    if (current.code == 400 || current.code == 422) {
+                        val detail = runCatching { current.peekBody(MAX_STRAY.toLong()).string() }.getOrDefault("")
+                        if ("max_completion_tokens" in detail) completionTokens = true
                         current.close()
                         active = call(key, includeUsage = false)
                         currentCoroutineContext().ensureActive()
@@ -195,16 +216,25 @@ class OpenAiCompatibleClient(
 }
 
 /** Gemini razona por defecto y eso retrasa el primer texto. La documentación oficial no confirma `low` para cada modelo: si responde 400, se repite sin reasoning_effort ni stream_options. */
-private val FreeProvider.reasoningEffort: String?
+private val ChatProvider.reasoningEffort: String?
     get() = if (this == FreeProvider.GEMINI) "low" else null
 
-internal val FreeProvider.baseUrl: String
+/** Las IA añadidas no siguen redirecciones: la clave y el chat solo van al host que se mostró. */
+internal fun OkHttpClient.forProvider(provider: ChatProvider): OkHttpClient =
+    if (provider is CustomProvider) newBuilder().followRedirects(false).followSslRedirects(false).build() else this
+
+internal val ChatProvider.baseUrl: String
     get() = when (this) {
+        is CustomProvider -> url
         FreeProvider.GROQ -> "https://api.groq.com/openai/v1"
         FreeProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/openai"
         FreeProvider.NVIDIA -> "https://integrate.api.nvidia.com/v1"
         FreeProvider.OPENROUTER -> "https://openrouter.ai/api/v1"
         FreeProvider.GROK -> "https://api.x.ai/v1"
+        FreeProvider.OPENAI -> "https://api.openai.com/v1"
+        FreeProvider.MISTRAL -> "https://api.mistral.ai/v1"
+        FreeProvider.DEEPSEEK -> "https://api.deepseek.com"
+        FreeProvider.CEREBRAS -> "https://api.cerebras.ai/v1"
         // llama-server en el propio teléfono (Terminal). Solo loopback: ver network_security_config.xml.
         FreeProvider.LOCAL -> "http://127.0.0.1:8080/v1"
     }

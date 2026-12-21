@@ -117,11 +117,13 @@ internal object OpenAiRequestBuilder {
         thinking: Boolean = false,
         /** Esfuerzo de razonamiento (`low`...): menos espera hasta el primer texto. null: no se envía. */
         reasoningEffort: String? = null,
+        /** Envía el límite como `max_completion_tokens` en vez de `max_tokens`. */
+        completionTokens: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
         if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
-        put("max_tokens", MAX_TOKENS)
+        put(if (completionTokens) "max_completion_tokens" else "max_tokens", MAX_TOKENS)
         if (reasoningEffort != null) put("reasoning_effort", reasoningEffort)
         if (thinking) {
             // Valores del ejemplo de NVIDIA para este modelo.
