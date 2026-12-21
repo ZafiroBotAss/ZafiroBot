@@ -130,9 +130,11 @@ class VoiceController(
         _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) }
     }
 
-    /** Procesa texto escrito como si se hubiera dicho. */
+    /** Procesa texto escrito como si se hubiera dicho: deja de escuchar y sigue el mismo camino. */
     fun submitText(text: String) {
         if (text.isBlank()) return
+        releaseRecognizer()
+        stopSpeaking()
         process(text.trim())
     }
 
@@ -396,7 +398,7 @@ class VoiceController(
         } catch (e: Exception) {
             return VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
         }
-        return AiActionParser.parse(raw, mods::resolveTool) ?: VoiceCommand.Unknown(heard)
+        return AiActionParser.interpret(raw, mods::resolveTool) ?: VoiceCommand.Unknown(heard)
     }
 
     private fun say(text: String, listenAfter: Boolean) {

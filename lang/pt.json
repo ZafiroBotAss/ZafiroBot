@@ -778,5 +778,6 @@
  "De pago: el modo gratis de Mistral no incluye la API.": "Pago: o modo grátis da Mistral não inclui a API.",
  "De pago: solo tiene un crédito de prueba temporal.": "Pago: só tem um crédito de teste temporário.",
  "Este servidor no ofrece la lista de modelos; prueba a enviar un mensaje.": "Este servidor não oferece a lista de modelos; experimente enviar uma mensagem.",
- "Groq, Gemini, OpenAI, Mistral y muchas más": "Groq, Gemini, OpenAI, Mistral e muitas mais"
+ "Groq, Gemini, OpenAI, Mistral y muchas más": "Groq, Gemini, OpenAI, Mistral e muitas mais",
+ "Escribe una orden de prueba": "Escreva um comando de teste"
 }
