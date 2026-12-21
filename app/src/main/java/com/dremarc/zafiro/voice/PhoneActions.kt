@@ -64,7 +64,9 @@ class PhoneActions(
         gate: ConfirmationGate,
         prepare: suspend (VoiceCommand) -> VoiceCommand = { it },
         confirm: suspend (VoiceCommand) -> Boolean,
-    ): ActionResult = ModMacroRunner.run(macro.steps, gate, prepare, confirm, ::execute)
+    ): ActionResult = ModMacroRunner.run(
+        macro.steps, gate, prepare, confirm, ::execute, keepReplies = macro.modId == AiActionParser.AI_PLAN,
+    )
 
     private suspend fun run(command: VoiceCommand): ActionResult = when (command) {
         is VoiceCommand.OpenApp -> openApp(command.name)

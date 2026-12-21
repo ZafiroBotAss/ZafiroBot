@@ -135,8 +135,14 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
     val minHeight = (screenHeight * HEIGHT_FRACTION).toInt().coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP).dp
     val colors = MaterialTheme.colorScheme
 
+    // Cerrar a propósito corta todo; si el panel se va al abrirse otra app, lo pendiente se dice.
+    val close = {
+        controller.stopListening()
+        onDismiss()
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = Radius.sheet + 8.dp, topEnd = Radius.sheet + 8.dp),
         containerColor = colors.surfaceContainerLow.copy(alpha = 0.94f),
@@ -158,7 +164,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = close) {
                     Icon(Icons.Filled.Close, contentDescription = tr("Cerrar"))
                 }
             }

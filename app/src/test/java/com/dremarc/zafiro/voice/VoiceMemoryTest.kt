@@ -33,6 +33,7 @@ class VoiceMemoryTest {
         memory.remember("mandale a Ana secreto", message, "Enviado")
         memory.remember("envíale un mensaje a Ana", answer, "¿Qué le digo?")
         memory.remember("lee mis notificaciones", VoiceCommand.ReadNotifications, "Banco: clave 1")
+        memory.remember("a y b", VoiceCommand.ModMacro(AiActionParser.AI_PLAN, listOf(answer, message)), "x")
         memory.remember("macro", VoiceCommand.ModMacro("mod", listOf(answer)), "x")
         assertTrue(memory.history().isEmpty())
     }

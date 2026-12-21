@@ -95,6 +95,9 @@ class VoiceController(
     private var forceExplicitRecognizer = false
     private var macroJob: Job? = null
     private val memory = VoiceMemory()
+    /** Hay una orden ejecutándose o su resultado sonando: abrir otra app no debe cortarlo. */
+    private var finishing = false
+    private var panelClosed = false
     private var macroAnswer: CompletableDeferred<Boolean>? = null
 
     fun hasAudioPermission(): Boolean =
@@ -109,6 +112,7 @@ class VoiceController(
     fun startListening() {
         if (!hasAudioPermission()) return fail(tr("Permiso de micrófono denegado"))
         if (!isRecognitionAvailable()) return fail(tr("Reconocimiento de voz no disponible en este dispositivo"))
+        panelClosed = false
         stopSpeaking()
         releaseRecognizer()
         val (created, explicit) = SpeechRecognizers.create(app, forceExplicitRecognizer)
@@ -132,18 +136,33 @@ class VoiceController(
         stopSpeaking()
         work?.cancel()
         macroJob?.cancel()
+        finishing = false
         _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) }
     }
 
-    /** El panel se cerró: corta lo que hubiera y olvida el contexto. */
+    /**
+     * El panel desapareció: porque se cerró o porque la orden abrió otra app. Olvida el contexto y
+     * nunca deja nada por confirmar; lo que ya se estaba ejecutando termina y se dice.
+     */
     fun closeSession() {
-        stopListening()
+        panelClosed = true
         memory.clear()
+        awaitingBodyFor = null
+        if (!finishing) {
+            gate.cancel()
+            stopListening()
+            _state.update { it.copy(pending = null) }
+            return
+        }
+        releaseRecognizer()
+        listenAfterSpeech = false
+        macroAnswer?.complete(false)
     }
 
     /** Procesa texto escrito como si se hubiera dicho: deja de escuchar y sigue el mismo camino. */
     fun submitText(text: String) {
         if (text.isBlank()) return
+        panelClosed = false
         releaseRecognizer()
         stopSpeaking()
         process(text.trim())
@@ -278,7 +297,13 @@ class VoiceController(
             propose(heard, partial.copy(text = heard))
             return
         }
-        val command = CommandParser.parse(heard) ?: mods.match(heard) ?: askAi(heard)
+        val local = CommandParser.parse(heard) ?: mods.match(heard)
+        val command = when {
+            local == null -> askAi(heard)
+            AiActionParser.needsPlan(local, heard) && AiActionParser.plannerProblem(settings.settings.value) == null ->
+                askAi(heard, fallback = local)
+            else -> local
+        }
         if (command is VoiceCommand.ModMacro) {
             runMacro(heard, command)
             return
@@ -310,6 +335,7 @@ class VoiceController(
 
     private fun runMacro(heard: String, macro: VoiceCommand.ModMacro) {
         macroJob?.cancel()
+        finishing = true
         macroJob = scope.launch {
             try {
                 val result = actions.runMacro(macro, gate, prepare = ::resolve, confirm = ::askDuringMacro)
@@ -325,7 +351,10 @@ class VoiceController(
     }
 
     private suspend fun askDuringMacro(command: VoiceCommand): Boolean {
+        // Sin panel no hay forma de confirmar: no se hace.
+        if (panelClosed) return false
         if (command is VoiceCommand.Call && command.number == null) return false
+        if (command is VoiceCommand.SendMessage && command.text.isBlank()) return false
         val prompt = confirmationPrompt(command)
         val answer = CompletableDeferred<Boolean>()
         macroAnswer = answer
@@ -354,6 +383,7 @@ class VoiceController(
         when (outcome) {
             is GateOutcome.Execute -> {
                 _state.update { it.copy(pending = null, status = VoiceStatus.Thinking) }
+                finishing = true
                 work = scope.launch {
                     val result = actions.execute(outcome)
                     finish(heard, result.message, result.ok, speak = true, command = outcome.command)
@@ -368,7 +398,7 @@ class VoiceController(
     }
 
     private fun finish(heard: String, message: String, ok: Boolean, speak: Boolean, command: VoiceCommand? = null) {
-        if (command != null) memory.remember(heard, command, message)
+        if (command != null && !panelClosed) memory.remember(heard, command, message)
         _state.update {
             it.copy(
                 reply = message,
@@ -390,7 +420,7 @@ class VoiceController(
         else -> tr("¿Confirmas?")
     }
 
-    private suspend fun askAi(heard: String): VoiceCommand {
+    private suspend fun askAi(heard: String, fallback: VoiceCommand? = null): VoiceCommand {
         AiActionParser.plannerProblem(settings.settings.value)?.let { return VoiceCommand.Reply(it) }
         val planner = AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools())
         val context = memory.history()
@@ -403,15 +433,15 @@ class VoiceController(
                     }
                     out.toString()
                 }
-            } ?: return VoiceCommand.Reply(tr("La IA tardó demasiado en responder. Inténtalo otra vez."))
+            } ?: return fallback ?: VoiceCommand.Reply(tr("La IA tardó demasiado en responder. Inténtalo otra vez."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: ChatException) {
-            return VoiceCommand.Reply(tr("No pude consultar la IA: {0}", e.error.userMessage))
+            return fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA: {0}", e.error.userMessage))
         } catch (e: Exception) {
-            return VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
+            return fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
         }
-        return AiActionParser.interpret(raw, mods::resolveTool) ?: VoiceCommand.Unknown(heard)
+        return AiActionParser.interpret(raw, mods::resolveTool) ?: fallback ?: VoiceCommand.Unknown(heard)
     }
 
     private fun say(text: String, listenAfter: Boolean) {
@@ -468,6 +498,7 @@ class VoiceController(
             listenAfterSpeech = false
             startListening()
         } else {
+            finishing = false
             _state.update { it.copy(status = VoiceStatus.Idle) }
         }
     }

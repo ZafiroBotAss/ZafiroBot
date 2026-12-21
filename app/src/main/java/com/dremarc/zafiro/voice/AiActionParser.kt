@@ -7,6 +7,7 @@ import com.dremarc.zafiro.domain.model.chosenProvider
 import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,6 +39,9 @@ object AiActionParser {
         none {}  (only for unintelligible input)
         Use reply for any question, calculation, translation, advice or conversation, and answer it yourself (e.g. "la raíz cuadrada de 10" -> {"action":"reply","args":{"text":"La raíz cuadrada de 10 es aproximadamente 3,16."}}).
         The reply text is read aloud: brief, in the user's language, plain sentences, no markdown, lists, links, emojis or symbols (say "raíz cuadrada", "por", "por ciento" in words).
+        If the request asks for several things, output {"actions": [{"action": ..., "args": ...}, ...]} with at most 3 items,
+        one per thing, in the requested order, except that reply goes before actions that open another app or screen.
+        (e.g. "open the calculator and tell me 15 times 23" -> a reply with the result, then open_app.)
         Earlier turns, if any, are only context to resolve references like "it" or "there": act only on the latest
         request and never repeat an earlier action unless the latest request asks for it.
         If you cannot tell what the user wants, prefer reply with a short clarifying question over none.
@@ -72,6 +76,25 @@ object AiActionParser {
         "web_search", "search", "play_music", "youtube_video", "list_apps", "read_notifications", "reply",
     )
 
+    /** [VoiceCommand.ModMacro.modId] de las varias acciones pedidas a la IA de una vez. */
+    const val AI_PLAN = ""
+    const val MAX_PLAN_STEPS = 3
+
+    /**
+     * ¿Parece pedir más de una cosa? Las reglas locales solo entienden una, así que se consulta a la IA.
+     * Mensajes y recordatorios llevan texto libre y no se reparten.
+     */
+    fun needsPlan(local: VoiceCommand, heard: String): Boolean =
+        local !is VoiceCommand.SendMessage && local !is VoiceCommand.AddReminder &&
+            local !is VoiceCommand.ModMacro && COMPOUND.containsMatchIn(fold(heard))
+
+    // Sobre texto sin acentos: conjunción y, poco después, un verbo de orden o una pregunta.
+    private val COMPOUND = Regex(
+        """(?:\s(?:y|e|and|et|then|luego|despues|ademas|also|puis)|[,;.])\s+(?:(?:ademas|tambien|luego|despues|then|also|me|tambem|aussi)\s+){0,2}""" +
+            """(?:dime|di|abre|pon|llama|manda|envia|busca|reproduce|cuanto|cuantos|cuanta|cuantas|que hora|""" +
+            """tell|open|call|send|search|play|set|what|how|diz|abra|liga|procura|dis|ouvre|appelle|cherche|mets)\b""",
+    )
+
     const val MAX_MOD_TOOLS_CHARS = 2_000
 
     fun plannerPrompt(modTools: String): String {
@@ -101,6 +124,17 @@ object AiActionParser {
     fun parse(raw: String, modTool: (String, JsonObject) -> VoiceCommand? = { _, _ -> null }): VoiceCommand? {
         val json = extractObject(raw) ?: return null
         val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
+        val list = root["actions"] as? JsonArray ?: return parseAction(root, modTool)
+        // Una acción no válida anula el plan entero: mejor preguntar que hacer solo una parte.
+        val steps = list.take(MAX_PLAN_STEPS).map { item ->
+            (item as? JsonObject)?.let { parseAction(it, modTool) } ?: return null
+        }
+        if (steps.size <= 1) return steps.firstOrNull()
+        if (steps.any { it is VoiceCommand.ModMacro }) return null
+        return VoiceCommand.ModMacro(AI_PLAN, steps)
+    }
+
+    private fun parseAction(root: JsonObject, modTool: (String, JsonObject) -> VoiceCommand?): VoiceCommand? {
         val action = root["action"].str()?.trim()?.lowercase() ?: return null
         val args = (root["args"] as? JsonObject) ?: JsonObject(emptyMap())
         if (action !in ACTIONS && '.' in action) return modTool(action, args)
@@ -116,12 +150,17 @@ object AiActionParser {
         val text = raw.replace(VIA_MARK, "").trim()
         val command = parse(text, modTool)
         return when {
-            command is VoiceCommand.Reply -> speakable(command.text).ifEmpty { null }?.let { VoiceCommand.Reply(it) }
+            command is VoiceCommand.Reply -> spoken(command)
+            command is VoiceCommand.ModMacro && command.modId == AI_PLAN ->
+                command.copy(steps = command.steps.map { if (it is VoiceCommand.Reply) spoken(it) ?: return null else it })
             command != null -> command
             looksLikeJson(text) -> null
             else -> speakable(text).ifEmpty { null }?.let { VoiceCommand.Reply(it) }
         }
     }
+
+    private fun spoken(reply: VoiceCommand.Reply): VoiceCommand.Reply? =
+        speakable(reply.text).ifEmpty { null }?.let { VoiceCommand.Reply(it) }
 
     private fun looksLikeJson(text: String): Boolean =
         text.startsWith("{") || JSON_ARRAY.containsMatchIn(text) || "```json" in text || JSON_HINT.containsMatchIn(text)

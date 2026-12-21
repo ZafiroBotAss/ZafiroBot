@@ -11,10 +11,17 @@ object ModMacroRunner {
         prepare: suspend (VoiceCommand) -> VoiceCommand,
         confirm: suspend (VoiceCommand) -> Boolean,
         execute: suspend (GateOutcome.Execute) -> ActionResult,
+        /** Si se corta a medias, las respuestas que faltaban se dicen igualmente. */
+        keepReplies: Boolean = false,
     ): ActionResult {
         if (steps.isEmpty()) return ActionResult(false, tr("No he entendido la orden."))
         val messages = mutableListOf<String>()
-        for (raw in steps.take(MAX_STEPS)) {
+        val planned = steps.take(MAX_STEPS)
+        fun stop(ok: Boolean, index: Int): ActionResult {
+            if (keepReplies) messages += planned.drop(index + 1).filterIsInstance<VoiceCommand.Reply>().map { it.text }
+            return ActionResult(ok, messages.joinToString(" "))
+        }
+        for ((index, raw) in planned.withIndex()) {
             if (raw is VoiceCommand.ModMacro) return ActionResult(false, tr("Cancelado."))
             val step = prepare(raw)
             var outcome = gate.submit(step)
@@ -25,13 +32,16 @@ object ModMacroRunner {
                 is GateOutcome.Execute -> {
                     val result = execute(outcome)
                     messages += result.message
-                    if (!result.ok) return ActionResult(false, messages.joinToString(" "))
+                    if (!result.ok) return stop(false, index)
                 }
                 is GateOutcome.Cancelled -> {
                     messages += tr("Cancelado.")
-                    return ActionResult(true, messages.joinToString(" "))
+                    return stop(true, index)
                 }
-                else -> return ActionResult(false, (messages + tr("Cancelado.")).joinToString(" "))
+                else -> {
+                    messages += tr("Cancelado.")
+                    return stop(false, index)
+                }
             }
         }
         return ActionResult(true, messages.joinToString(" "))

@@ -43,6 +43,8 @@ class VoiceMemory(private val clock: () -> Long = { System.nanoTime() / 1_000_00
         is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.Navigate,
         is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer,
         -> true
+        // Las macros de mods pueden leer notificaciones: solo se guarda el plan de la IA.
+        is VoiceCommand.ModMacro -> command.modId == AiActionParser.AI_PLAN && command.steps.all(::safe)
         else -> false
     }
 
