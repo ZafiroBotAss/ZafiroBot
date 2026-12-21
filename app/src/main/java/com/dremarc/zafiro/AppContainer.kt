@@ -8,6 +8,7 @@ import com.dremarc.zafiro.data.backup.BackupManager
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +95,7 @@ class AppContainer(context: Context) {
             claudeCode = ClaudeCodeAssistantRepository(proot) { extensions.data.value },
             free = OpenAiCompatibleClient(httpClient),
             openCode = OpenCodeAssistantRepository(proot),
+            clock = SystemClock::elapsedRealtime,
         )
     }
     val memorySettings: com.dremarc.zafiro.memory.MemorySettingsStore =

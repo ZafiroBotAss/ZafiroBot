@@ -294,4 +294,129 @@ class RoutingAssistantRepositoryTest {
 
         assertEquals("tarde" + ResponseMarks.via("Groq"), textOf(events))
     }
+
+    private var now = 0L
+
+    private fun cooling(free: FreeProviderStream, claude: AssistantRepository = FakeClaude("cc")) =
+        RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = free, clock = { now })
+
+    /** Groq falla con [error] y Gemini responde; devuelve a quién se preguntó en el segundo mensaje. */
+    private fun secondAsk(error: ChatException, waitMs: Long = 1_000, second: AppSettings = settings()): List<FreeProvider> {
+        val free = FakeFree(mapOf(FreeProvider.GROQ to flow { throw error }, FreeProvider.GEMINI to ok("hola")))
+        val repo = cooling(free)
+        replyOf(repo, settings())
+        free.asked.clear()
+        now += waitMs
+        replyOf(repo, second)
+        return free.asked
+    }
+
+    private val both = listOf(FreeProvider.GROQ, FreeProvider.GEMINI)
+    private val onlyGemini = listOf(FreeProvider.GEMINI)
+
+    @Test
+    fun failedProviderIsSkippedUntilCooldownExpires() {
+        for (error in listOf(
+            ChatException(AppError.RateLimited),
+            ChatException(AppError.InvalidApiKey),
+            ChatException(AppError.Server("HTTP 429: x"), httpStatus = 429),
+            ChatException(AppError.Server("HTTP 503"), httpStatus = 503),
+            ChatException(AppError.Network),
+        )) {
+            assertEquals(onlyGemini, secondAsk(error))
+            assertEquals(both, secondAsk(error, waitMs = ProviderCooldown.AUTH_MS))
+        }
+    }
+
+    @Test
+    fun retryAfterSetsTheRateLimitCooldown() {
+        val error = ChatException(AppError.RateLimited, httpStatus = 429, retryAfterSeconds = 120)
+
+        assertEquals(onlyGemini, secondAsk(error, waitMs = 119_000))
+        assertEquals(both, secondAsk(error, waitMs = 120_000))
+    }
+
+    @Test
+    fun offlineCooldownIsShort() {
+        assertEquals(both, secondAsk(ChatException(AppError.Network), waitMs = ProviderCooldown.NETWORK_MS))
+    }
+
+    @Test
+    fun requestSpecificErrorsDoNotCoolDown() {
+        assertEquals(both, secondAsk(ChatException(AppError.Server("HTTP 400"), httpStatus = 400)))
+        assertEquals(both, secondAsk(ChatException(AppError.Server("respuesta vacía"))))
+    }
+
+    @Test
+    fun changedKeyEndsTheCooldown() {
+        val newKey = settings(keys = mapOf(FreeProvider.GROQ to "nueva", FreeProvider.GEMINI to "k2"))
+
+        assertEquals(both, secondAsk(ChatException(AppError.InvalidApiKey), second = newKey))
+    }
+
+    @Test
+    fun hangingProviderIsSkippedOnTheNextMessage() {
+        val free = FakeFree(mapOf(FreeProvider.GROQ to hang(), FreeProvider.GEMINI to ok("hola")))
+        val repo = timed(free, FakeClaude("cc"))
+
+        replyOf(repo, settings())
+        replyOf(repo, settings())
+
+        assertEquals(both + FreeProvider.GEMINI, free.asked)
+    }
+
+    @Test
+    fun chosenProviderIsNeverSkippedAndItsSuccessClearsTheCooldown() {
+        var broken = true
+        val groq = flow {
+            if (broken) throw ChatException(AppError.RateLimited)
+            emit(StreamEvent.TextDelta("ya"))
+        }
+        val free = FakeFree(mapOf(FreeProvider.GROQ to groq, FreeProvider.GEMINI to ok("hola")))
+        val repo = cooling(free)
+        replyOf(repo, settings())
+        broken = false
+        free.asked.clear()
+
+        replyOf(repo, settings().copy(engine = FreeProvider.GROQ.name))
+        replyOf(repo, settings())
+
+        assertEquals(listOf(FreeProvider.GROQ, FreeProvider.GROQ), free.asked)
+    }
+
+    @Test
+    fun allCoolingGoesToClaude() {
+        val free = FakeFree(emptyMap())
+        val claude = FakeClaude("cc")
+        val repo = cooling(free, claude)
+        replyOf(repo, settings())
+        free.asked.clear()
+
+        assertEquals("cc", textOf(replyOf(repo, settings())))
+        assertEquals(emptyList<FreeProvider>(), free.asked)
+    }
+
+    @Test
+    fun allCoolingWithoutClaudeTriesThemAnyway() {
+        var broken = true
+        val groq = flow {
+            if (broken) throw ChatException(AppError.RateLimited)
+            emit(StreamEvent.TextDelta("ya"))
+        }
+        val noClaude = object : AssistantRepository {
+            override fun streamReply(
+                settings: AppSettings,
+                history: List<ChatMessage>,
+                userText: String,
+                attachments: List<Attachment>,
+            ): Flow<StreamEvent> = failBefore(AppError.LinuxMissing)
+        }
+        val free = FakeFree(mapOf(FreeProvider.GROQ to groq))
+        val repo = cooling(free, noClaude)
+        val onlyGroq = settings(keys = mapOf(FreeProvider.GROQ to "k1"))
+        runCatching { replyOf(repo, onlyGroq) }
+        broken = false
+
+        assertEquals("ya" + ResponseMarks.via("Groq"), textOf(replyOf(repo, onlyGroq)))
+    }
 }

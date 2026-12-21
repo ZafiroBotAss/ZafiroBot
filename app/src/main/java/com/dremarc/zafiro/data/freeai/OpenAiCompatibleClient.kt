@@ -114,7 +114,11 @@ class OpenAiCompatibleClient(
             response.use { resp ->
                 if (!resp.isSuccessful) {
                     val body = runCatching { resp.body?.string().orEmpty() }.getOrDefault("")
-                    throw ChatException(httpError(resp.code, OpenAiChunkParser.errorMessage(body)))
+                    throw ChatException(
+                        httpError(resp.code, OpenAiChunkParser.errorMessage(body)),
+                        httpStatus = resp.code,
+                        retryAfterSeconds = resp.header("retry-after")?.trim()?.toLongOrNull(),
+                    )
                 }
                 val source = resp.body?.source()
                     ?: throw ChatException(AppError.Unknown("respuesta vacía"))
@@ -141,7 +145,7 @@ class OpenAiCompatibleClient(
                                     emit(StreamEvent.TextDelta(chunk.text))
                                 }
                                 is OpenAiChunk.Finish -> finishReason = chunk.reason
-                                is OpenAiChunk.Error -> throw ChatException(AppError.Server(chunk.message))
+                                is OpenAiChunk.Error -> throw ChatException(AppError.Server(chunk.message), httpStatus = 500)
                                 OpenAiChunk.Done -> done = true
                                 OpenAiChunk.Empty -> Unit
                             }

@@ -19,4 +19,10 @@ sealed class AppError(private val template: String, private vararg val args: Any
 }
 
 /** Thrown across layer boundaries carrying a typed [AppError]. */
-class ChatException(val error: AppError) : Exception(error.userMessage)
+class ChatException(
+    val error: AppError,
+    /** Código HTTP del fallo, si lo hubo. */
+    val httpStatus: Int? = null,
+    /** Cabecera Retry-After en segundos, si el servidor la envió. */
+    val retryAfterSeconds: Long? = null,
+) : Exception(error.userMessage)

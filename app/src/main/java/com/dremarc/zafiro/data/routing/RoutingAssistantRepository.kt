@@ -6,6 +6,7 @@ import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.routing.ChatRoute
@@ -29,7 +30,7 @@ import com.dremarc.zafiro.i18n.tr
 /**
  * Reemplaza al antiguo SwitchingAssistantRepository. Elige la IA con [ChatRouter]:
  * los proveedores gratis pasan al siguiente solo si fallan antes del primer texto;
- * al final responde Claude, como siempre.
+ * al final responde Claude, como siempre. Los que acaban de fallar descansan un rato.
  */
 class RoutingAssistantRepository(
     private val anthropicApi: AssistantRepository,
@@ -39,7 +40,10 @@ class RoutingAssistantRepository(
     private val openCode: AssistantRepository? = null,
     /** En automático, plazo para el primer texto de cada proveedor gratis. */
     private val firstTextTimeoutMs: Long = FIRST_TEXT_TIMEOUT_MS,
+    /** Reloj monótono en milisegundos. */
+    clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : AssistantRepository {
+    private val cooldown = ProviderCooldown(clock)
 
     override fun streamReply(
         settings: AppSettings,
@@ -63,16 +67,31 @@ class RoutingAssistantRepository(
             return@flow
         }
         var freeError: ChatException? = null
+        val resting = mutableListOf<FreeProvider>()
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {
+                // El elegido a propósito se prueba siempre.
+                if (!route.strict && cooldown.isCooling(provider, settings.freeSettingsFor(provider))) {
+                    resting += provider
+                    continue
+                }
                 val failure = Failure()
                 if (tryFree(provider, route.strict, settings, history, userText, attachments, failure)) return@flow
                 failure.error?.let { freeError = it }
             }
         }
+        var claudeText = false
         try {
-            emitClaude(settings, history, userText, attachments)
+            emitClaude(settings, history, userText, attachments) { claudeText = true }
         } catch (e: ChatException) {
+            // Sin respaldo, mejor probar los que descansaban que dejar al usuario sin respuesta.
+            if (!claudeText) {
+                for (provider in resting) {
+                    val failure = Failure()
+                    if (tryFree(provider, false, settings, history, userText, attachments, failure)) return@flow
+                    failure.error?.let { freeError = it }
+                }
+            }
             // Sin Claude configurado, el fallo útil es el del proveedor externo, no "falta la API key".
             val unusable = e.error === AppError.MissingApiKey || e.error === AppError.LinuxMissing
             throw if (unusable) freeError ?: e else e
@@ -97,7 +116,7 @@ class RoutingAssistantRepository(
         }
         watchdog = launch {
             delay(timeoutMs)
-            close(ChatException(AppError.Server(tr("el proveedor no respondió a tiempo"))))
+            close(ChatException(AppError.Server(tr("el proveedor no respondió a tiempo")), httpStatus = 408))
             reader.cancel()
         }
         reader.invokeOnCompletion { watchdog?.cancel() }
@@ -129,13 +148,16 @@ class RoutingAssistantRepository(
         ))
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->
-                if (e !is ChatException || emittedText || strict) throw e
+                if (e !is ChatException || emittedText) throw e
+                cooldown.failed(provider, settings.freeSettingsFor(provider), e)
+                if (strict) throw e
                 failed = true
-                failure.error = e as ChatException
+                failure.error = e
             }
             .collect { emit(it) }
         if (strict && !emittedText) throw ChatException(AppError.Server("respuesta vacía"))
         if (failed || !emittedText) return false
+        cooldown.succeeded(provider)
         emit(StreamEvent.TextDelta(ResponseMarks.via(provider.label)))
         return true
     }
@@ -145,12 +167,14 @@ class RoutingAssistantRepository(
         history: List<ChatMessage>,
         userText: String,
         attachments: List<Attachment>,
+        onText: () -> Unit,
     ) {
         // Como antes: con API key va a la API; sin ella, o con Google, Claude Code.
         val upstream = if (settings.apiKey.isBlank() || settings.googleEnabled || settings.extensionsEnabled) claudeCode else anthropicApi
         var marked = false
         emit(StreamEvent.Engine("Claude"))
         upstream.streamReply(settings, history, userText, attachments).collect { event ->
+            if (event is StreamEvent.TextDelta) onText()
             if (settings.googleEnabled && !marked && event is StreamEvent.TextDelta) {
                 marked = true
                 emit(StreamEvent.TextDelta(ResponseMarks.GOOGLE_HEADER))
