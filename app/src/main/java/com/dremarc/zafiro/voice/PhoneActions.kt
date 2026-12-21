@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.MediaStore
@@ -41,6 +42,7 @@ object LinkBuilder {
     }
 
     fun searchUrl(query: String): String = "https://www.google.com/search?q=${enc(query)}"
+    fun youTubeResults(query: String): String = "https://www.youtube.com/results?search_query=${enc(query)}"
     fun mapsNavigation(destination: String): String = "google.navigation:q=${enc(destination)}"
     fun geo(destination: String): String = "geo:0,0?q=${enc(destination)}"
 }
@@ -240,7 +242,7 @@ class PhoneActions(
         else ActionResult(false, tr("No hay navegador disponible."))
     }
 
-    private fun playMusic(command: VoiceCommand.PlayMusic): ActionResult {
+    private suspend fun playMusic(command: VoiceCommand.PlayMusic): ActionResult {
         val apps = launcherApps()
         val preferred = command.app.takeIf { it.isNotBlank() }?.let { findApp(it, apps) }
         val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
@@ -248,13 +250,49 @@ class PhoneActions(
             putExtra(SearchManager.QUERY, command.query)
             preferred?.let { setPackage(it.second) }
         }
-        if (launch(intent)) return ActionResult(true, tr("Reproduciendo {0}.", command.query.ifBlank { tr("música") }))
+        val target = preferred?.second ?: if (command.app.isBlank()) defaultHandler(intent) else null
+        if (PlaybackPolicy.route(command.query, command.app, target) == PlaybackRoute.YOUTUBE_VIDEO) {
+            return playOnYouTube(command.query)
+        }
+        val wasActive = audioActive()
+        if (launch(intent)) {
+            val appName = apps.firstOrNull { it.second == target }?.first
+            if (target == YOUTUBE_PACKAGE) return ActionResult(true, tr("Abriendo {0}.", appName ?: "YouTube"))
+            val confirmed = PlaybackPolicy.confirm(wasActive, ::audioActive)
+            return ActionResult(true, PlaybackPolicy.searchIntentMessage(command.query, appName, confirmed))
+        }
         val app = preferred ?: findApp("spotify", apps) ?: findApp("youtube music", apps)
         val launchIntent = app?.let { context.packageManager.getLaunchIntentForPackage(it.second) }
         if (launchIntent != null && launch(launchIntent)) {
             return ActionResult(false, tr("He abierto {0}, pero no pude iniciar la búsqueda de {1}.", app.first, command.query.ifBlank { tr("música") }))
         }
         return ActionResult(false, tr("No encuentro una app de música."))
+    }
+
+    private suspend fun playOnYouTube(query: String): ActionResult {
+        val video = (withContext(Dispatchers.IO) { videos.search(query) } as? VideoLookup.Found)?.video
+        if (video != null && YouTubeParsing.isVideoId(video.id)) {
+            val wasActive = audioActive()
+            if (openVideo(video.id)) {
+                val confirmed = PlaybackPolicy.confirm(wasActive, ::audioActive)
+                return ActionResult(true, PlaybackPolicy.videoMessage(video.title, video.channel, confirmed))
+            }
+        }
+        val url = LinkBuilder.youTubeResults(query)
+        return if (view(url, YOUTUBE_PACKAGE) || view(url)) ActionResult(true, PlaybackPolicy.resultsMessage(query))
+        else ActionResult(false, tr("No hay navegador disponible."))
+    }
+
+    private fun defaultHandler(intent: Intent): String? =
+        context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+
+    private fun audioActive(): Boolean =
+        (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.isMusicActive ?: true
+
+    private fun openVideo(id: String): Boolean {
+        val app = Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(YOUTUBE_PACKAGE)
+        val url = "https://www.youtube.com/watch?v=$id"
+        return launch(app) || view(url, YOUTUBE_PACKAGE) || view(url)
     }
 
     private suspend fun playVideo(command: VoiceCommand.PlayVideo): ActionResult {
@@ -267,13 +305,8 @@ class PhoneActions(
             is VideoLookup.Found -> lookup.video
         }
         if (!YouTubeParsing.isVideoId(video.id)) return ActionResult(false, videoFailure(LookupStep.SEARCH, LookupProblem.NOT_FOUND))
-        val app = Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:${video.id}")).setPackage(YOUTUBE_PACKAGE)
-        val opened = launch(app) || view("https://www.youtube.com/watch?v=${video.id}", YOUTUBE_PACKAGE) ||
-            view("https://www.youtube.com/watch?v=${video.id}")
-        if (!opened) return ActionResult(false, tr("Encontré el video, pero no puedo abrir YouTube ni un navegador."))
-        val title = video.title.ifBlank { tr("el video") }
-        return if (video.channel.isBlank()) ActionResult(true, tr("Abriendo {0}.", title))
-        else ActionResult(true, tr("Abriendo {0} de {1}.", title, video.channel))
+        if (!openVideo(video.id)) return ActionResult(false, tr("Encontré el video, pero no puedo abrir YouTube ni un navegador."))
+        return ActionResult(true, PlaybackPolicy.videoMessage(video.title, video.channel, confirmed = false))
     }
 
     private fun videoFailure(step: LookupStep, problem: LookupProblem): String {
@@ -334,7 +367,7 @@ class PhoneActions(
         const val SEND_WAIT_MS = 8_000L
         const val POLL_MS = 300L
         val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
-        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+        const val YOUTUBE_PACKAGE = PlaybackPolicy.YOUTUBE_PACKAGE
         const val MAX_LISTED_APPS = 25
         const val MAX_NOTIFICATIONS = 8
         val SEND_LABELS = listOf("Enviar", "Send", "Envoyer")
