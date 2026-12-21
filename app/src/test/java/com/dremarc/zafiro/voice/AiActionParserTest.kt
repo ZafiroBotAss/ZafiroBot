@@ -51,13 +51,14 @@ class AiActionParserTest {
             freeAi = mapOf(FreeProvider.GEMINI to FreeProviderSettings(apiKeys = listOf("k"))),
         )
         val planned = AiActionParser.plannerSettings(settings)
-        assertEquals(FreeProvider.GEMINI.name, planned.engine)
+        assertEquals(AppSettings.ENGINE_AUTO, planned.engine)
+        assertTrue(planned.freeAiEnabled)
         assertFalse(planned.webSearchEnabled)
         assertFalse(planned.googleEnabled)
         assertEquals(AiActionParser.SYSTEM_PROMPT, planned.systemPrompt)
     }
 
-    @Test fun plannerKeepsChosenFreeProviderAndLeavesEngineWithoutKeys() {
+    @Test fun plannerLetsFreeProvidersFallBack() {
         val chosen = AppSettings(
             engine = FreeProvider.GROQ.name,
             freeAi = mapOf(
@@ -65,7 +66,7 @@ class AiActionParserTest {
                 FreeProvider.GEMINI to FreeProviderSettings(apiKeys = listOf("b")),
             ),
         )
-        assertEquals(FreeProvider.GROQ.name, AiActionParser.plannerSettings(chosen).engine)
+        assertEquals(AppSettings.ENGINE_AUTO, AiActionParser.plannerSettings(chosen).engine)
         assertEquals(AppSettings.ENGINE_AUTO, AiActionParser.plannerSettings(AppSettings()).engine)
     }
 }
@@ -113,6 +114,6 @@ class LinkBuilderTest {
     @Test fun plannerProblemClearedWithNvidiaKey() {
         val s = AppSettings(freeAi = mapOf(FreeProvider.NVIDIA to FreeProviderSettings(apiKeys = listOf("k"))))
         assertNull(AiActionParser.plannerProblem(s))
-        assertEquals("NVIDIA", AiActionParser.plannerSettings(s).engine)
+        assertEquals(AppSettings.ENGINE_AUTO, AiActionParser.plannerSettings(s).engine)
     }
 }

@@ -752,5 +752,7 @@
  "Usar memoria": "Utiliser la mémoire",
  "Zafiro solo escribe dentro de la subcarpeta Zafiro/. El resto de tus notas es de solo lectura.": "Zafiro n'écrit que dans le sous-dossier Zafiro/. Le reste de tes notes est en lecture seule.",
  "fijado": "épinglé",
- "Recuerdos y carpeta de Obsidian": "Souvenirs et dossier Obsidian"
+ "Recuerdos y carpeta de Obsidian": "Souvenirs et dossier Obsidian",
+ "el proveedor no respondió a tiempo": "le fournisseur n'a pas répondu à temps",
+ "No pude consultar la IA: {0}": "Impossible de consulter l'IA : {0}"
 }

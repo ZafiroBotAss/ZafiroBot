@@ -16,6 +16,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.repository.SettingsRepository
@@ -414,6 +415,8 @@ class VoiceController(
             } ?: return VoiceCommand.Reply(tr("La IA tardó demasiado en responder. Inténtalo otra vez."))
         } catch (e: CancellationException) {
             throw e
+        } catch (e: ChatException) {
+            return VoiceCommand.Reply(tr("No pude consultar la IA: {0}", e.error.userMessage))
         } catch (e: Exception) {
             return VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
         }
@@ -471,7 +474,7 @@ class VoiceController(
     }
 
     private companion object {
-        const val AI_TIMEOUT_MS = 25_000L
+        const val AI_TIMEOUT_MS = 45_000L
         const val MAX_HISTORY = 30
         val PREFERRED_RECOGNIZERS = listOf("com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as")
     }

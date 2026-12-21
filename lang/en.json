@@ -752,5 +752,7 @@
  "Usar memoria": "Use memory",
  "Zafiro solo escribe dentro de la subcarpeta Zafiro/. El resto de tus notas es de solo lectura.": "Zafiro only writes inside the Zafiro/ subfolder. The rest of your notes is read-only.",
  "fijado": "pinned",
- "Recuerdos y carpeta de Obsidian": "Memories and Obsidian folder"
+ "Recuerdos y carpeta de Obsidian": "Memories and Obsidian folder",
+ "el proveedor no respondió a tiempo": "the provider did not answer in time",
+ "No pude consultar la IA: {0}": "I could not reach the AI: {0}"
 }

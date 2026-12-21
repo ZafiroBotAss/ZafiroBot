@@ -11,7 +11,14 @@ import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.routing.ChatRoute
 import com.dremarc.zafiro.domain.routing.ChatRouter
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -30,6 +37,8 @@ class RoutingAssistantRepository(
     private val free: FreeProviderStream,
     /** OpenCode de la Terminal; null si no está disponible: se avisa, no se pasa a Claude. */
     private val openCode: AssistantRepository? = null,
+    /** En automático, plazo para el primer texto de cada proveedor gratis. */
+    private val firstTextTimeoutMs: Long = FIRST_TEXT_TIMEOUT_MS,
 ) : AssistantRepository {
 
     override fun streamReply(
@@ -72,6 +81,33 @@ class RoutingAssistantRepository(
 
     private class Failure(var error: ChatException? = null)
 
+    /** Corta un proveedor colgado: sin texto a tiempo, falla y se prueba el siguiente. */
+    private fun Flow<StreamEvent>.requireTextWithin(timeoutMs: Long): Flow<StreamEvent> = channelFlow {
+        var watchdog: Job? = null
+        val reader = launch(start = CoroutineStart.LAZY) {
+            try {
+                collect {
+                    if (it is StreamEvent.TextDelta) watchdog?.cancel()
+                    send(it)
+                }
+            } catch (e: ChatException) {
+                // Cerrar el canal entrega antes lo ya enviado; fallar el scope podría perderlo.
+                close(e)
+            }
+        }
+        watchdog = launch {
+            delay(timeoutMs)
+            close(ChatException(AppError.Server(tr("el proveedor no respondió a tiempo"))))
+            reader.cancel()
+        }
+        reader.invokeOnCompletion { watchdog?.cancel() }
+        reader.start()
+    }.buffer(Channel.RENDEZVOUS)
+
+    private companion object {
+        const val FIRST_TEXT_TIMEOUT_MS = 10_000L
+    }
+
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
     private suspend fun FlowCollector<StreamEvent>.tryFree(
         provider: FreeProvider,
@@ -85,7 +121,8 @@ class RoutingAssistantRepository(
         var emittedText = false
         var failed = false
         emit(StreamEvent.Engine(provider.label))
-        free.stream(provider, settings, history, userText, attachments)
+        val replies = free.stream(provider, settings, history, userText, attachments)
+        (if (strict) replies else replies.requireTextWithin(firstTextTimeoutMs))
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->
                 if (e !is ChatException || emittedText || strict) throw e

@@ -9,8 +9,11 @@ import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.FreeProviderSettings
 import com.dremarc.zafiro.domain.model.StreamEvent
+import com.dremarc.zafiro.domain.model.TokenUsage
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
@@ -214,5 +217,81 @@ class RoutingAssistantRepositoryTest {
 
         assertNotNull(failure)
         assertEquals(0, claude.calls)
+    }
+
+    private fun hang(onCancel: () -> Unit = {}): Flow<StreamEvent> = flow {
+        try {
+            awaitCancellation()
+        } finally {
+            onCancel()
+        }
+    }
+
+    private fun timed(free: FakeFree, claude: FakeClaude) = RoutingAssistantRepository(
+        anthropicApi = claude,
+        claudeCode = claude,
+        free = free,
+        firstTextTimeoutMs = 200,
+    )
+
+    @Test
+    fun hangingProviderIsCancelledAndFallsBackToNext() {
+        var cancelled = false
+        val free = FakeFree(
+            mapOf(
+                FreeProvider.GROQ to hang { cancelled = true },
+                FreeProvider.GEMINI to ok("hola"),
+            ),
+        )
+        val claude = FakeClaude("cc")
+
+        val events = replyOf(timed(free, claude), settings())
+
+        assertEquals("hola" + ResponseMarks.via("Gemini"), textOf(events))
+        assertEquals(listOf(FreeProvider.GROQ, FreeProvider.GEMINI), free.asked)
+        assertEquals(true, cancelled)
+        assertEquals(0, claude.calls)
+    }
+
+    @Test
+    fun allProvidersHangingReachClaude() {
+        val free = FakeFree(mapOf(FreeProvider.GROQ to hang(), FreeProvider.GEMINI to hang()))
+        val claude = FakeClaude("cc")
+
+        val events = replyOf(timed(free, claude), settings())
+
+        assertEquals("cc", textOf(events))
+        assertEquals(1, claude.calls)
+    }
+
+    @Test
+    fun slowButStreamingProviderIsNotCutAndKeepsUsage() {
+        val usage = StreamEvent.Usage(TokenUsage("Groq", "m", 1, 2))
+        val slow = flow {
+            emit(StreamEvent.TextDelta("ho"))
+            delay(600)
+            emit(StreamEvent.TextDelta("la"))
+            emit(usage)
+        }
+        val free = FakeFree(mapOf(FreeProvider.GROQ to slow, FreeProvider.GEMINI to ok("nunca")))
+
+        val events = replyOf(timed(free, FakeClaude("cc")), settings())
+
+        assertEquals("hola" + ResponseMarks.via("Groq"), textOf(events))
+        assertEquals(listOf<StreamEvent>(usage), events.filterIsInstance<StreamEvent.Usage>())
+        assertEquals(listOf(FreeProvider.GROQ), free.asked)
+    }
+
+    @Test
+    fun strictProviderIsNotCut() {
+        val slow = flow<StreamEvent> {
+            delay(600)
+            emit(StreamEvent.TextDelta("tarde"))
+        }
+        val free = FakeFree(mapOf(FreeProvider.GROQ to slow))
+
+        val events = replyOf(timed(free, FakeClaude("cc")), settings().copy(engine = FreeProvider.GROQ.name))
+
+        assertEquals("tarde" + ResponseMarks.via("Groq"), textOf(events))
     }
 }

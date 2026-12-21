@@ -50,9 +50,13 @@ object AiActionParser {
             extensionsEnabled = false,
         )
         val chosen = FreeProvider.values().firstOrNull { it.name == settings.engine }
-        if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
-        val free = plannerProvider(settings)
-        return if (free != null) base.copy(engine = free.name, freeAiEnabled = true) else base
+        // Un proveedor de pago elegido se respeta. Con los gratis, el enrutador prueba todos.
+        if (chosen != null && chosen.paid && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
+        return if (plannerProvider(settings) != null) {
+            base.copy(engine = AppSettings.ENGINE_AUTO, freeAiEnabled = true)
+        } else {
+            base
+        }
     }
 
     val ACTIONS: Set<String> = setOf(
