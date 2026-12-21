@@ -113,4 +113,15 @@ class VoiceQuestionsTest {
         val reply = AiActionParser.interpret("Voy a llamar a Ana y enviar un mensaje.")
         assertTrue(reply is VoiceCommand.Reply)
     }
+
+    @Test fun doubleEscapedReplyTextIsCleaned() {
+        val raw = """{"action":"reply","args":{"text":"mar,\\nolas que \\\"cantan\\\"\\ty van"}}"""
+        assertEquals(VoiceCommand.Reply("mar, olas que \"cantan\" y van"), AiActionParser.interpret(raw))
+        assertEquals(VoiceCommand.Reply("uno dos"), AiActionParser.interpret("""uno\ndos"""))
+    }
+
+    @Test fun messageBodiesKeepTheirBackslashes() {
+        val raw = """{"action":"send_message","args":{"channel":"sms","contact":"Ana","text":"a\\nb"}}"""
+        assertEquals("""a\nb""", (AiActionParser.interpret(raw) as VoiceCommand.SendMessage).text)
+    }
 }

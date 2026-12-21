@@ -126,7 +126,7 @@ object AiActionParser {
 
     /** Quita el markdown que la voz leería mal y acorta en un final de frase. */
     internal fun speakable(text: String): String {
-        var out = text.replace(FENCE, " ")
+        var out = unescape(text).replace(FENCE, " ")
             .replace(LINK, "$1")
             .replace(URL, " ")
             .replace(LINE_MARKS, "")
@@ -139,7 +139,13 @@ object AiActionParser {
         return if (sentence > MAX_REPLY_CHARS / 3) cut.take(sentence + 1) else cut.substringBeforeLast(' ')
     }
 
+    /** Algunos modelos escapan dos veces y dejan "\n" o "\"" escritos tal cual. */
+    private fun unescape(text: String): String =
+        ESCAPES.replace(text) { if (it.groupValues[1] == "\"") "\"" else "\n" }
+
     const val MAX_REPLY_CHARS = 600
+
+    private val ESCAPES = Regex("""\\([nrt"])""")
 
     private val VIA_MARK = Regex("""\s*_vía [^\n]+_\s*$""")
     private val JSON_ARRAY = Regex("""^\[\s*[{\["]""")
