@@ -130,9 +130,11 @@ class VoiceController(
         _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) }
     }
 
-    /** Procesa texto escrito como si se hubiera dicho. */
+    /** Procesa texto escrito como si se hubiera dicho: deja de escuchar y sigue el mismo camino. */
     fun submitText(text: String) {
         if (text.isBlank()) return
+        releaseRecognizer()
+        stopSpeaking()
         process(text.trim())
     }
 
