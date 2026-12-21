@@ -34,3 +34,7 @@ JUnit (EPL 1.0) se usa solo en las pruebas y no va en el APK.
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT): el proveedor «Local» se conecta a un `llama-server` que instalas tú.
 - Claude, Groq, Gemini, NVIDIA, OpenRouter, Grok y Telegram son servicios de sus dueños; se usan con tus propias cuentas.
 
+
+## Servidor MCP (`mcp/zafiro-mcp`, no va en el APK)
+
+Declara licencia MIT en su `package.json`. npm descarga sus dependencias, todas MIT: `@modelcontextprotocol/sdk`, `zod`, `express` y `express-rate-limit`.
