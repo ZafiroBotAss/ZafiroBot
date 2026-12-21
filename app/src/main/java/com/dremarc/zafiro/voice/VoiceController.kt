@@ -430,7 +430,7 @@ class VoiceController(
         } catch (e: ChatException) {
             return fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA: {0}", e.error.userMessage))
         } catch (e: Exception) {
-            return fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
+            return fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Otras IA."))
         }
         return AiActionParser.interpret(raw, mods::resolveTool) ?: fallback ?: VoiceCommand.Unknown(heard)
     }

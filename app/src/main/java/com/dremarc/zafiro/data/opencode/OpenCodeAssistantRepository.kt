@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.flowOn
 import java.io.IOException
 
 /**
- * Chat a través del OpenCode instalado en la Terminal, con las claves de Integración API's.
+ * Chat a través del OpenCode instalado en la Terminal, con las claves de Ajustes → Otras IA.
  * Las claves viajan solo por el entorno del proceso.
  */
 class OpenCodeAssistantRepository(
@@ -42,7 +42,7 @@ class OpenCodeAssistantRepository(
             )
         }
         val model = openCodeModel(settings) ?: throw ChatException(
-            AppError.Unavailable(tr("OpenCode necesita una clave. Añade tu clave en Ajustes → Integración API's.")),
+            AppError.Unavailable(tr("OpenCode necesita una clave. Añade tu clave en Ajustes → Otras IA.")),
         )
         val args = openCodeArgs(model, openCodePrompt(settings, history, userText, attachments))
         val process = try {

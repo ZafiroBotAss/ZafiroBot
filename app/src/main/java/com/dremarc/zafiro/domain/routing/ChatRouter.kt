@@ -70,7 +70,7 @@ object ChatRouter {
                 if (chosen !in providers) {
                     return ChatRoute.Unavailable(
                         chosen.label,
-                        tr("{0} no tiene clave. Añade tu clave en Ajustes → Integración API's o elige otra IA.", chosen.label),
+                        tr("{0} no tiene clave. Añade tu clave en Ajustes → Otras IA o elige otra IA.", chosen.label),
                     )
                 }
                 return ChatRoute.Free(listOf(chosen), strict = true)
