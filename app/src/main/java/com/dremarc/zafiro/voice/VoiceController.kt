@@ -396,7 +396,7 @@ class VoiceController(
         } catch (e: Exception) {
             return VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Integración API's."))
         }
-        return AiActionParser.parse(raw, mods::resolveTool) ?: VoiceCommand.Unknown(heard)
+        return AiActionParser.interpret(raw, mods::resolveTool) ?: VoiceCommand.Unknown(heard)
     }
 
     private fun say(text: String, listenAfter: Boolean) {

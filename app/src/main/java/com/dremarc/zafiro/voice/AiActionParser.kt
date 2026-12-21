@@ -34,8 +34,12 @@ object AiActionParser {
         youtube_video {"channel": string, "query": string, "which": "latest" | "search"}  (latest: newest video of a channel; search: a specific video, query = its topic)
         list_apps {}
         read_notifications {}
-        reply {"text": string}  (a short spoken answer for questions or chat, in the user's language)
-        none {}  (the request is unclear)
+        reply {"text": string}  (your own spoken answer, for everything that is not a phone action)
+        none {}  (only for unintelligible input)
+        Use reply for any question, calculation, translation, advice or conversation, and answer it yourself (e.g. "la raíz cuadrada de 10" -> {"action":"reply","args":{"text":"La raíz cuadrada de 10 es aproximadamente 3,16."}}).
+        The reply text is read aloud: brief, in the user's language, plain sentences, no markdown, lists, links, emojis or symbols (say "raíz cuadrada", "por", "por ciento" in words).
+        If you cannot tell what the user wants, prefer reply with a short clarifying question over none.
+        Use web_search or search only when the user asks to search, or the answer needs live data (weather, news, prices).
         Use youtube_video for "latest/newest video of X" (which=latest) or "the video of X about Y" (which=search); play_music is only for songs.
         Slot rules for search, web_search, play_music and youtube_video: "query" is ONLY the thing to look for (artist, song, topic or place).
         Remove the command verb (search, play, put on, find), the container words (song, music, track, video, artist, place, "something by") and the app name (put it in "app").
@@ -100,6 +104,53 @@ object AiActionParser {
         if (action !in ACTIONS && '.' in action) return modTool(action, args)
         return fromAction(action, args)
     }
+
+    /**
+     * Lo que dijo la IA como orden. El texto normal (sin JSON) se lee como respuesta y nunca ejecuta nada;
+     * un JSON roto o una acción no válida dan null, para no leerlos en voz alta.
+     */
+    fun interpret(raw: String, modTool: (String, JsonObject) -> VoiceCommand? = { _, _ -> null }): VoiceCommand? {
+        // El enrutador añade "_vía Proveedor_" al final; no es parte de la respuesta.
+        val text = raw.replace(VIA_MARK, "").trim()
+        val command = parse(text, modTool)
+        return when {
+            command is VoiceCommand.Reply -> speakable(command.text).ifEmpty { null }?.let { VoiceCommand.Reply(it) }
+            command != null -> command
+            looksLikeJson(text) -> null
+            else -> speakable(text).ifEmpty { null }?.let { VoiceCommand.Reply(it) }
+        }
+    }
+
+    private fun looksLikeJson(text: String): Boolean =
+        text.startsWith("{") || JSON_ARRAY.containsMatchIn(text) || "```json" in text || JSON_HINT.containsMatchIn(text)
+
+    /** Quita el markdown que la voz leería mal y acorta en un final de frase. */
+    internal fun speakable(text: String): String {
+        var out = text.replace(FENCE, " ")
+            .replace(LINK, "$1")
+            .replace(URL, " ")
+            .replace(LINE_MARKS, "")
+            .replace("`", "")
+        out = EMPHASIS.replace(out) { it.groupValues[2] }
+        out = out.replace('|', ' ').replace(SPACES, " ").trim()
+        if (out.length <= MAX_REPLY_CHARS) return out
+        val cut = out.take(MAX_REPLY_CHARS)
+        val sentence = cut.indexOfLast { it == '.' || it == '!' || it == '?' }
+        return if (sentence > MAX_REPLY_CHARS / 3) cut.take(sentence + 1) else cut.substringBeforeLast(' ')
+    }
+
+    const val MAX_REPLY_CHARS = 600
+
+    private val VIA_MARK = Regex("""\s*_vía [^\n]+_\s*$""")
+    private val JSON_ARRAY = Regex("""^\[\s*[{\["]""")
+    private val JSON_HINT = Regex("""\{\s*["']|["'](?:action|args)["']\s*:|\{\s*(?:action|args)\s*:""")
+    private val FENCE = Regex("""```\w*""")
+    private val LINK = Regex("""\[([^\]]*)]\([^)]*\)""")
+    private val URL = Regex("""https?://\S+""")
+    private val LINE_MARKS = Regex("""(?m)^\s*(?:#{1,6}|[-*+•]|>)\s+""")
+    // Solo parejas pegadas a palabras: así no se rompe "5*8" ni "nombre_de_archivo".
+    private val EMPHASIS = Regex("""(?<![\p{L}\p{N}])(\*{1,3}|_{1,3})(?=\S)(.+?)(?<=\S)\1(?![\p{L}\p{N}])""")
+    private val SPACES = Regex("""\s+""")
 
     fun fromAction(action: String, args: JsonObject): VoiceCommand? {
         fun text(key: String) = args[key].str()?.trim().orEmpty()

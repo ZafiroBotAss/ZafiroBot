@@ -38,6 +38,14 @@ object CommandParser {
         """^(?:$SEND_VERB)\s+(?:(?:un|una|uma|um|a|an|the|le)\s+)?(?:$MSG_WORD)(?:\s+de\s+texto)?""" +
             """(?:\s+(?:por|via|by|on|par)\s+(?:whatsapp|sms))?\s+(?:$TO)\s+(.+)$""",
     )
+    private val NOT_A_CONTACT = Regex(
+        """^(?:me|us|nos)\b|\b(?:poema|poem|poeme|cuento|historia|story|histoire|chiste|joke|blague|piada|cancion|song|""" +
+            """chanson|codigo|code|resumen|summary|ensayo|essay|receta|recipe)\b""",
+    )
+    // "escribe una función que…": tras un verbo de redactar, un artículo indefinido pide un texto, no un contacto.
+    private val COMPOSE_REQUEST = Regex(
+        """^(?:(?:escribe|ecris|escreva)\s+(?:un|una|um|uma|une)|write\s+(?:a|an))\s+(?!(?:$MSG_WORD)\b)""",
+    )
     private val SMS_HINT = Regex("""\b(?:sms|texto|textos|text)\b""")
 
     private val CALL = Regex(
@@ -179,10 +187,11 @@ object CommandParser {
             return if (RELATIVE.containsMatchIn(folded) && durationSeconds(folded) > 0) timer(folded) else alarm(folded)
         }
 
-        MESSAGE_BODY.find(folded)?.let { m ->
+        MESSAGE_BODY.find(folded)?.takeUnless { COMPOSE_REQUEST.containsMatchIn(folded) }?.let { m ->
             val contact = m.group(1)
             val body = m.group(2)
-            if (contact.isNotEmpty() && body.isNotEmpty()) {
+            // "escribe un poema que…" o "tell me a fact that…" piden algo a la IA, no envían un mensaje.
+            if (contact.isNotEmpty() && body.isNotEmpty() && !NOT_A_CONTACT.containsMatchIn(contact)) {
                 return VoiceCommand.SendMessage(channelOf(folded, m.groups[1]!!.range.first), contact, body)
             }
         }
