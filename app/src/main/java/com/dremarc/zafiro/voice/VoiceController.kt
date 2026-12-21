@@ -94,6 +94,7 @@ class VoiceController(
     private var usingExplicitRecognizer = false
     private var forceExplicitRecognizer = false
     private var macroJob: Job? = null
+    private val memory = VoiceMemory()
     private var macroAnswer: CompletableDeferred<Boolean>? = null
 
     fun hasAudioPermission(): Boolean =
@@ -132,6 +133,12 @@ class VoiceController(
         work?.cancel()
         macroJob?.cancel()
         _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) }
+    }
+
+    /** El panel se cerró: corta lo que hubiera y olvida el contexto. */
+    fun closeSession() {
+        stopListening()
+        memory.clear()
     }
 
     /** Procesa texto escrito como si se hubiera dicho: deja de escuchar y sigue el mismo camino. */
@@ -306,7 +313,7 @@ class VoiceController(
         macroJob = scope.launch {
             try {
                 val result = actions.runMacro(macro, gate, prepare = ::resolve, confirm = ::askDuringMacro)
-                finish(heard, result.message, result.ok, speak = true)
+                finish(heard, result.message, result.ok, speak = true, command = macro)
             } catch (e: CancellationException) {
                 gate.cancel()
                 throw e
@@ -349,7 +356,7 @@ class VoiceController(
                 _state.update { it.copy(pending = null, status = VoiceStatus.Thinking) }
                 work = scope.launch {
                     val result = actions.execute(outcome)
-                    finish(heard, result.message, result.ok, speak = true)
+                    finish(heard, result.message, result.ok, speak = true, command = outcome.command)
                 }
             }
             is GateOutcome.Cancelled -> {
@@ -360,7 +367,8 @@ class VoiceController(
         }
     }
 
-    private fun finish(heard: String, message: String, ok: Boolean, speak: Boolean) {
+    private fun finish(heard: String, message: String, ok: Boolean, speak: Boolean, command: VoiceCommand? = null) {
+        if (command != null) memory.remember(heard, command, message)
         _state.update {
             it.copy(
                 reply = message,
@@ -385,11 +393,12 @@ class VoiceController(
     private suspend fun askAi(heard: String): VoiceCommand {
         AiActionParser.plannerProblem(settings.settings.value)?.let { return VoiceCommand.Reply(it) }
         val planner = AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools())
+        val context = memory.history()
         val raw = try {
             withTimeoutOrNull(AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
                     val out = StringBuilder()
-                    assistant.streamReply(planner, emptyList(), heard, emptyList()).collect { event ->
+                    assistant.streamReply(planner, context, heard, emptyList()).collect { event ->
                         if (event is StreamEvent.TextDelta) out.append(event.text)
                     }
                     out.toString()

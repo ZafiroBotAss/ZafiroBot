@@ -108,7 +108,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
             begin()
         }
     }
-    DisposableEffect(controller) { onDispose { controller.stopListening() } }
+    DisposableEffect(controller) { onDispose { controller.closeSession() } }
 
     if (showContactsRationale) {
         AlertDialog(

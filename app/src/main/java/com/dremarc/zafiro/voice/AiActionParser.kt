@@ -38,6 +38,8 @@ object AiActionParser {
         none {}  (only for unintelligible input)
         Use reply for any question, calculation, translation, advice or conversation, and answer it yourself (e.g. "la raíz cuadrada de 10" -> {"action":"reply","args":{"text":"La raíz cuadrada de 10 es aproximadamente 3,16."}}).
         The reply text is read aloud: brief, in the user's language, plain sentences, no markdown, lists, links, emojis or symbols (say "raíz cuadrada", "por", "por ciento" in words).
+        Earlier turns, if any, are only context to resolve references like "it" or "there": act only on the latest
+        request and never repeat an earlier action unless the latest request asks for it.
         If you cannot tell what the user wants, prefer reply with a short clarifying question over none.
         Use web_search or search only when the user asks to search, or the answer needs live data (weather, news, prices).
         Use youtube_video for "latest/newest video of X" (which=latest) or "the video of X about Y" (which=search); play_music is only for songs.
