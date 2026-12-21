@@ -1,21 +1,19 @@
 package com.dremarc.zafiro.voice
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
-import android.speech.RecognitionService
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
@@ -101,26 +99,6 @@ class VoiceController(
 
     fun isRecognitionAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(app)
 
-    /**
-     * Si Zafiro es el asistente predeterminado, Android puede usar su stub como reconocedor y fallar
-     * con ERROR_CLIENT; en ese caso hay que pedir un reconocedor real de forma explícita.
-     */
-    private fun defaultRecognizerIsOurs(): Boolean {
-        val value = runCatching { Settings.Secure.getString(app.contentResolver, "voice_recognition_service") }.getOrNull()
-        val component = value?.let(ComponentName::unflattenFromString) ?: return value.isNullOrBlank()
-        return component.packageName == app.packageName
-    }
-
-    /** Primer servicio de reconocimiento de otra app, prefiriendo los de Google si están instalados. */
-    private fun realRecognizer(): ComponentName? {
-        val services = runCatching {
-            app.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
-        }.getOrDefault(emptyList()).mapNotNull { it.serviceInfo }.filter { it.packageName != app.packageName }
-        val pick = PREFERRED_RECOGNIZERS.firstNotNullOfOrNull { pkg -> services.firstOrNull { it.packageName == pkg } }
-            ?: services.firstOrNull()
-        return pick?.let { ComponentName(it.packageName, it.name) }
-    }
-
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
     fun startListening() {
@@ -128,10 +106,8 @@ class VoiceController(
         if (!isRecognitionAvailable()) return fail(tr("Reconocimiento de voz no disponible en este dispositivo"))
         stopSpeaking()
         releaseRecognizer()
-        val component = if (forceExplicitRecognizer || defaultRecognizerIsOurs()) realRecognizer() else null
-        usingExplicitRecognizer = component != null
-        val created = component?.let { runCatching { SpeechRecognizer.createSpeechRecognizer(app, it) }.getOrNull() }
-            ?: SpeechRecognizer.createSpeechRecognizer(app).also { usingExplicitRecognizer = false }
+        val (created, explicit) = SpeechRecognizers.create(app, forceExplicitRecognizer)
+        usingExplicitRecognizer = explicit
         created.setRecognitionListener(listener)
         recognizer = created
         _state.update { it.copy(status = VoiceStatus.Listening, transcript = "", amplitude = 0f, error = null) }
@@ -214,7 +190,7 @@ class VoiceController(
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> fail(tr("Permiso de micrófono denegado"))
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> fail(tr("El reconocedor de voz está ocupado"))
                 SpeechRecognizer.ERROR_CLIENT -> {
-                    if (!usingExplicitRecognizer && !forceExplicitRecognizer && realRecognizer() != null) {
+                    if (!usingExplicitRecognizer && !forceExplicitRecognizer && SpeechRecognizers.real(app) != null) {
                         forceExplicitRecognizer = true
                         main.post { startListening() }
                     } else {
@@ -476,6 +452,5 @@ class VoiceController(
     private companion object {
         const val AI_TIMEOUT_MS = 45_000L
         const val MAX_HISTORY = 30
-        val PREFERRED_RECOGNIZERS = listOf("com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as")
     }
 }

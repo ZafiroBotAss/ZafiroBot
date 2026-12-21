@@ -36,7 +36,7 @@ class SpeechInput(private val context: Context) {
             onFinished()
             return
         }
-        val created = SpeechRecognizer.createSpeechRecognizer(context)
+        val created = SpeechRecognizers.create(context).first
         created.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
