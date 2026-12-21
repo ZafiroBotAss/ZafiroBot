@@ -788,10 +788,6 @@
  "Escuchar muestra": "Écouter un extrait",
  "Elige una voz": "Choisis une voix",
  "en línea": "en ligne",
- "YouTube reproduce el video en vez de dejarte en la búsqueda": "YouTube lit la vidéo au lieu de vous laisser sur la recherche",
- "Zafiro solo dice «Reproduciendo» cuando detecta que suena": "Zafiro ne dit « Lecture » que lorsqu'il détecte du son",
- "Al pedir dos cosas a la vez ya encuentra bien las apps": "Demander deux choses à la fois trouve maintenant bien les applications",
- "Los avisos apuntan al menú «Otras IA»": "Les messages renvoient au menu « Autres IA »",
  "Qué puede ver la IA": "Ce que l'IA peut voir",
  "Pendientes, calendario, notificaciones y más": "Tâches, calendrier, notifications et plus",
  "Lo que actives se envía a la IA que responda, incluidas las gratuitas, cuando tu pregunta lo necesita. Nunca se envían SMS, chats, contactos, teléfonos ni códigos de verificación.": "Ce que vous activez est envoyé à l'IA qui répond, y compris les gratuites, quand votre question en a besoin. Les SMS, discussions, contacts, numéros et codes de vérification ne sont jamais envoyés.",
@@ -848,5 +844,8 @@
  "Usar la voz local claude": "Utiliser la voix locale claude",
  "Solo en Zafiro; la voz del teléfono no cambia.": "Seulement dans Zafiro ; la voix du téléphone ne change pas.",
  "Descargado y verificado. Confirma la instalación en Android.": "Téléchargé et vérifié. Confirmez l'installation dans Android.",
- "Incluye espeak-ng (GPL-3.0) y no forma parte de Zafiro.": "Inclut espeak-ng (GPL-3.0) et ne fait pas partie de Zafiro."
+ "Incluye espeak-ng (GPL-3.0) y no forma parte de Zafiro.": "Inclut espeak-ng (GPL-3.0) et ne fait pas partie de Zafiro.",
+ "La IA ya ve tus pendientes y recordatorios; tú eliges qué más puede ver": "L'IA voit vos tâches et rappels ; vous choisissez ce qu'elle voit d'autre",
+ "Voz «claude» sin conexión, como mod: Mods → Mods recomendados": "Voix « claude » hors ligne en mod : Mods → Mods recommandés",
+ "Voces en la nube opcionales: Gemini y ElevenLabs": "Voix cloud facultatives : Gemini et ElevenLabs"
 }

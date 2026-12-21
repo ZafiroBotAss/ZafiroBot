@@ -788,10 +788,6 @@
  "Escuchar muestra": "Ouvir amostra",
  "Elige una voz": "Escolhe uma voz",
  "en línea": "online",
- "YouTube reproduce el video en vez de dejarte en la búsqueda": "O YouTube reproduz o vídeo em vez de deixar você na busca",
- "Zafiro solo dice «Reproduciendo» cuando detecta que suena": "O Zafiro só diz «Reproduzindo» quando detecta som",
- "Al pedir dos cosas a la vez ya encuentra bien las apps": "Ao pedir duas coisas de uma vez, os apps já são encontrados",
- "Los avisos apuntan al menú «Otras IA»": "Os avisos apontam para o menu «Outras IA»",
  "Qué puede ver la IA": "O que a IA pode ver",
  "Pendientes, calendario, notificaciones y más": "Pendências, calendário, notificações e mais",
  "Lo que actives se envía a la IA que responda, incluidas las gratuitas, cuando tu pregunta lo necesita. Nunca se envían SMS, chats, contactos, teléfonos ni códigos de verificación.": "O que você ativar é enviado à IA que responder, incluindo as gratuitas, quando a sua pergunta precisar. SMS, conversas, contatos, telefones e códigos de verificação nunca são enviados.",
@@ -848,5 +844,8 @@
  "Usar la voz local claude": "Usar a voz local claude",
  "Solo en Zafiro; la voz del teléfono no cambia.": "Só no Zafiro; a voz do telefone não muda.",
  "Descargado y verificado. Confirma la instalación en Android.": "Baixado e verificado. Confirme a instalação no Android.",
- "Incluye espeak-ng (GPL-3.0) y no forma parte de Zafiro.": "Inclui espeak-ng (GPL-3.0) e não faz parte do Zafiro."
+ "Incluye espeak-ng (GPL-3.0) y no forma parte de Zafiro.": "Inclui espeak-ng (GPL-3.0) e não faz parte do Zafiro.",
+ "La IA ya ve tus pendientes y recordatorios; tú eliges qué más puede ver": "A IA agora vê suas tarefas e lembretes; você escolhe o que mais ela vê",
+ "Voz «claude» sin conexión, como mod: Mods → Mods recomendados": "Voz «claude» offline como mod: Mods → Mods recomendados",
+ "Voces en la nube opcionales: Gemini y ElevenLabs": "Vozes na nuvem opcionais: Gemini e ElevenLabs"
 }
