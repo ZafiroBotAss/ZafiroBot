@@ -1,8 +1,12 @@
 # Créditos de imágenes, logos y fuentes
 
-## Iconos de motores y de la interfaz (`res/drawable/ic_z_*.xml`)
+## Logos de proveedores de IA (`res/drawable/logo_*.xml`)
 
-Desde la 1.17 la app ya no incluye los logos PNG de terceros (`engine_*.png`, del paquete `@lobehub/icons-static-png`); se borraron. Los motores y la interfaz usan iconos monolínea vectoriales dibujados para Zafiro (`ic_z_*.xml`), sin copiar logotipos de marca. Los nombres Claude, Gemini, Groq, NVIDIA, OpenRouter y Grok son marcas de sus dueños y se citan solo para identificar el servicio; Z4firo no está afiliada a ninguna de esas empresas.
+Claude, Groq, Gemini, NVIDIA, OpenRouter, Grok, OpenAI, Mistral, DeepSeek y Cerebras muestran su marca, con trazados de [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT, Copyright (c) 2023 LobeHub; texto en `THIRD_PARTY.md`). Las marcas son de sus dueños, se usan solo para identificar el servicio y no están cubiertas por la licencia de Zafiro. Z4firo no está afiliada a ninguna de esas empresas. Los proveedores del catálogo y los personalizados muestran su inicial; no se descargan logos.
+
+## Iconos de la interfaz (`res/drawable/ic_z_*.xml`)
+
+Iconos monolínea vectoriales dibujados para Zafiro, incluidos los de Automático, Local y OpenCode.
 
 ## Fotos (`res/drawable-nodpi/photo_*.webp`), CC0
 
@@ -22,6 +26,8 @@ Las licencias de Wikimedia se comprobaron en la API de Commons; las de Flickr y 
 ## Fuentes (`res/font/`), SIL OFL 1.1
 
 - [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope): `OFL-Manrope.txt`.
+- [Inter](https://github.com/rsms/inter), Copyright 2016 The Inter Project Authors: `OFL-Inter.txt`.
+- [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors: `OFL-Newsreader.txt`.
 
 ## Desenfoque
 

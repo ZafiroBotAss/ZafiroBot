@@ -15,6 +15,22 @@ Librerías `terminal-emulator` y `terminal-view` de termux-app v0.118.3: Apache 
 
 Tipografías incluidas en `app/src/main/res/font/`, bajo SIL Open Font License 1.1: Manrope (`docs/licenses/OFL-Manrope.txt`), Inter, Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter (`docs/licenses/OFL-Inter.txt`) y Newsreader, Copyright 2020 The Newsreader Project Authors, https://github.com/productiontype/Newsreader (`docs/licenses/OFL-Newsreader.txt`).
 
+## Catálogo de proveedores y logos
+
+`app/src/main/assets/ai_catalog.json` es un recorte de [models.dev](https://models.dev) (licencia MIT, Copyright (c) 2025 models.dev), generado con `scripts/generar_catalogo_ia.py`.
+
+Los trazados de `app/src/main/res/drawable/logo_*.xml` (Claude, Groq, Gemini, NVIDIA, OpenRouter, Grok, OpenAI, Mistral, DeepSeek y Cerebras) vienen de [lobe-icons](https://github.com/lobehub/lobe-icons) (licencia MIT, Copyright (c) 2023 LobeHub), convertidos a vectores de Android.
+
+La licencia MIT de ambos:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Los logos son marcas registradas de sus dueños, se usan solo para identificar cada servicio y **no** están cubiertos por la licencia de Zafiro. Z4firo no está afiliada a ninguna de esas empresas.
+
 Ubuntu y Claude Code no se incluyen: la app los descarga en el teléfono desde sus fuentes oficiales.
 
 ## Bibliotecas compiladas en la app
@@ -32,7 +48,7 @@ JUnit (EPL 1.0) se usa solo en las pruebas y no va en el APK.
 ## Programas y servicios compatibles, no incluidos
 
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT): el proveedor «Local» se conecta a un `llama-server` que instalas tú.
-- Claude, Groq, Gemini, NVIDIA, OpenRouter, Grok y Telegram son servicios de sus dueños; se usan con tus propias cuentas.
+- Claude, Groq, Gemini, NVIDIA, OpenRouter, Grok, OpenAI, Mistral, DeepSeek, Cerebras, los demás proveedores del catálogo y Telegram son servicios de sus dueños; se usan con tus propias cuentas.
 
 
 ## Servidor MCP (`mcp/zafiro-mcp`, no va en el APK)
