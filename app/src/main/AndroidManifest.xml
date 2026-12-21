@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Instalar actualizaciones descargadas desde GitHub Releases. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Desinstalar el complemento de voz; Android pide confirmación. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Camera capture (ACTION_IMAGE_CAPTURE) for image attachments. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Speech-to-text input via SpeechRecognizer (requested at runtime). -->
@@ -31,6 +33,7 @@
 
     <!-- Package visibility (Android 11+) for the intents the app resolves. -->
     <queries>
+        <package android:name="com.k2fsa.sherpa.onnx.tts.engine" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>

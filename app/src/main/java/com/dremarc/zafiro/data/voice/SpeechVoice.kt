@@ -20,6 +20,23 @@ class SpeechVoice(context: Context) {
         get() = VoiceSelection.clampRate(prefs.getFloat(KEY_RATE, VoiceSelection.DEFAULT_RATE))
         set(value) = prefs.edit().putFloat(KEY_RATE, VoiceSelection.clampRate(value)).apply()
 
+    var engine: TtsEngine
+        get() = TtsEngine.values().firstOrNull { it.name == prefs.getString(KEY_ENGINE, null) } ?: TtsEngine.SYSTEM
+        set(value) = prefs.edit().putString(KEY_ENGINE, value.name).apply()
+
+    /** Permite enviar a la voz en la nube mensajes, notificaciones y confirmaciones. */
+    var cloudPrivate: Boolean
+        get() = prefs.getBoolean(KEY_CLOUD_PRIVATE, false)
+        set(value) = prefs.edit().putBoolean(KEY_CLOUD_PRIVATE, value).apply()
+
+    fun cloudVoice(engine: TtsEngine): String {
+        val voices = CloudTts.provider(engine)?.voices ?: return ""
+        return prefs.getString(KEY_CLOUD_VOICE + engine.name, null)?.takeIf { it in voices } ?: voices.first()
+    }
+
+    fun setCloudVoice(engine: TtsEngine, voice: String) =
+        prefs.edit().putString(KEY_CLOUD_VOICE + engine.name, voice).apply()
+
     /** Nombre de la voz elegida para el idioma; vacío = automática. */
     fun voiceName(language: String): String = prefs.getString(KEY_VOICE + language, null).orEmpty()
 
@@ -73,7 +90,7 @@ class SpeechVoice(context: Context) {
         installed = voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true,
     )
 
-    private fun networkAvailable(): Boolean = runCatching {
+    internal fun networkAvailable(): Boolean = runCatching {
         val manager = app.getSystemService(ConnectivityManager::class.java)
         manager.getNetworkCapabilities(manager.activeNetwork)
             ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
@@ -83,5 +100,8 @@ class SpeechVoice(context: Context) {
         const val KEY_OFFLINE = "offline_only"
         const val KEY_RATE = "speech_rate"
         const val KEY_VOICE = "voice_"
+        const val KEY_ENGINE = "engine"
+        const val KEY_CLOUD_PRIVATE = "cloud_private"
+        const val KEY_CLOUD_VOICE = "cloud_voice_"
     }
 }

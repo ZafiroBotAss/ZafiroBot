@@ -13,6 +13,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.domain.model.ChatException
@@ -74,6 +75,7 @@ class VoiceController(
     private val mods: VoiceMods = VoiceMods.None,
     reminders: ReminderService? = null,
     private val phoneContext: PhoneContextSource? = null,
+    speaker: ((SpeechVoice) -> VoiceSpeaker)? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -89,6 +91,7 @@ class VoiceController(
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val voice = SpeechVoice(app)
+    private val extraVoice = speaker?.invoke(voice)
     private var spokenText = ""
     private var spokenOnline = false
     private var work: Job? = null
@@ -179,6 +182,7 @@ class VoiceController(
 
     fun shutdown() {
         releaseRecognizer()
+        extraVoice?.shutdown()
         tts?.shutdown()
         tts = null
         ttsReady = false
@@ -245,7 +249,7 @@ class VoiceController(
 
     /** Lee el error en voz alta sin volver a escuchar, para no entrar en bucle. */
     private fun explain(message: String) {
-        say(message, listenAfter = false)
+        say(message, listenAfter = false, private = false)
         _state.update { it.copy(status = VoiceStatus.Error, error = message) }
     }
 
@@ -259,7 +263,7 @@ class VoiceController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                finish(heard, tr("Algo falló. Inténtalo otra vez."), ok = false, speak = true)
+                finish(heard, tr("Algo falló. Inténtalo otra vez."), ok = false, speak = true, private = false)
             }
         }
     }
@@ -286,7 +290,7 @@ class VoiceController(
         awaitingBodyFor?.let { partial ->
             awaitingBodyFor = null
             if (CommandParser.affirmation(heard) == false) {
-                finish(heard, tr("Cancelado."), ok = true, speak = true)
+                finish(heard, tr("Cancelado."), ok = true, speak = true, private = false)
                 return
             }
             propose(heard, partial.copy(text = heard))
@@ -340,7 +344,7 @@ class VoiceController(
                 throw e
             } catch (e: Exception) {
                 gate.cancel()
-                finish(heard, tr("Algo falló. Inténtalo otra vez."), ok = false, speak = true)
+                finish(heard, tr("Algo falló. Inténtalo otra vez."), ok = false, speak = true, private = false)
             }
         }
     }
@@ -386,13 +390,20 @@ class VoiceController(
             }
             is GateOutcome.Cancelled -> {
                 _state.update { it.copy(pending = null) }
-                finish(heard, tr("Cancelado."), ok = true, speak = true)
+                finish(heard, tr("Cancelado."), ok = true, speak = true, private = false)
             }
             is GateOutcome.Unclear, is GateOutcome.AskConfirmation, GateOutcome.Nothing -> Unit
         }
     }
 
-    private fun finish(heard: String, message: String, ok: Boolean, speak: Boolean, command: VoiceCommand? = null) {
+    private fun finish(
+        heard: String,
+        message: String,
+        ok: Boolean,
+        speak: Boolean,
+        command: VoiceCommand? = null,
+        private: Boolean = command?.speaksPrivateText() ?: true,
+    ) {
         if (command != null && !panelClosed) memory.remember(heard, command, message)
         _state.update {
             it.copy(
@@ -402,7 +413,7 @@ class VoiceController(
                 status = if (speak) VoiceStatus.Speaking else VoiceStatus.Idle,
             )
         }
-        if (speak) say(message, listenAfter = false) else _state.update { it.copy(status = VoiceStatus.Idle) }
+        if (speak) say(message, listenAfter = false, private = private) else _state.update { it.copy(status = VoiceStatus.Idle) }
     }
 
     private fun confirmationPrompt(command: VoiceCommand): String = when (command) {
@@ -441,9 +452,22 @@ class VoiceController(
         return AiActionParser.interpret(raw, mods::resolveTool)?.let { data.guard(it, heard) } ?: fallback ?: VoiceCommand.Unknown(heard)
     }
 
-    private fun say(text: String, listenAfter: Boolean) {
+    /** [private]: con mensajes, contactos o notificaciones; por defecto no va a la voz en la nube. */
+    private fun say(text: String, listenAfter: Boolean, private: Boolean = true) {
         listenAfterSpeech = listenAfter
         _state.update { it.copy(status = VoiceStatus.Speaking, reply = text) }
+        tts?.stop()
+        val handled = extraVoice?.speak(
+            text,
+            locale().toLanguageTag(),
+            private,
+            onDone = ::spokenDone,
+            onFallback = { sayWithSystem(text) },
+        ) == true
+        if (!handled) sayWithSystem(text)
+    }
+
+    private fun sayWithSystem(text: String) {
         val engine = tts
         if (engine == null) {
             tts = TextToSpeech(app) { code ->
@@ -478,6 +502,7 @@ class VoiceController(
     }
 
     private fun stopSpeaking() {
+        extraVoice?.stop()
         tts?.stop()
         listenAfterSpeech = false
     }

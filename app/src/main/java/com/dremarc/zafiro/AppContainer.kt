@@ -1,65 +1,71 @@
 package com.dremarc.zafiro
 
-import com.dremarc.zafiro.mods.ModRegistry
-import com.dremarc.zafiro.mods.ModRepository
-import com.dremarc.zafiro.mods.ModStore
-import com.dremarc.zafiro.i18n.LanguageManager
-import com.dremarc.zafiro.data.backup.BackupManager
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
-import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
-import com.dremarc.zafiro.data.imagegen.PollinationsImageGenerator
-import com.dremarc.zafiro.data.linux.LinuxEnvironment
-import com.dremarc.zafiro.data.linux.ProotLinuxEnvironment
-import com.dremarc.zafiro.data.local.AppDatabase
-import com.dremarc.zafiro.data.local.RoomConversationRepository
-import com.dremarc.zafiro.data.media.AndroidMediaRepository
 import com.dremarc.zafiro.agent.ActionGate
 import com.dremarc.zafiro.agent.FileAuditLog
 import com.dremarc.zafiro.agent.FileLedgerStore
 import com.dremarc.zafiro.agent.OnceLedger
-import com.dremarc.zafiro.reminders.ReminderRuntime
-import com.dremarc.zafiro.reminders.ReminderService
-import com.dremarc.zafiro.reminders.ReminderResult
-import com.dremarc.zafiro.reminders.PendingTask
-import com.dremarc.zafiro.reminders.TaskStatus
-import kotlinx.coroutines.launch
+import com.dremarc.zafiro.data.backup.BackupManager
+import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
+import com.dremarc.zafiro.data.claudecode.McpDiscovery
+import com.dremarc.zafiro.data.extensions.ExtensionsRepository
+import com.dremarc.zafiro.data.extensions.ExtensionsStore
+import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
+import com.dremarc.zafiro.data.imagegen.PollinationsImageGenerator
+import com.dremarc.zafiro.data.linux.LinuxEnvironment
+import com.dremarc.zafiro.data.linux.ProotLinuxEnvironment
+import com.dremarc.zafiro.data.linux.terminalKeys
+import com.dremarc.zafiro.data.local.AppDatabase
+import com.dremarc.zafiro.data.local.RoomConversationRepository
+import com.dremarc.zafiro.data.media.AndroidMediaRepository
 import com.dremarc.zafiro.data.messaging.MessageSender
 import com.dremarc.zafiro.data.messaging.TelegramConfig
 import com.dremarc.zafiro.data.messaging.TelegramMessageSender
-import com.dremarc.zafiro.data.remote.AnthropicAssistantRepository
-import com.dremarc.zafiro.data.radar.RadarController
 import com.dremarc.zafiro.data.opencode.OpenCodeAssistantRepository
+import com.dremarc.zafiro.data.radar.RadarController
+import com.dremarc.zafiro.data.remote.AnthropicAssistantRepository
 import com.dremarc.zafiro.data.routing.RoutingAssistantRepository
 import com.dremarc.zafiro.data.settings.EncryptedSettingsStore
+import com.dremarc.zafiro.data.settings.VoiceKeyStore
 import com.dremarc.zafiro.data.update.AppUpdater
+import com.dremarc.zafiro.data.usage.UsageLog
+import com.dremarc.zafiro.data.usage.UsageStore
+import com.dremarc.zafiro.data.usage.tracked
+import com.dremarc.zafiro.data.voice.CloudKeys
+import com.dremarc.zafiro.data.voice.SpeechVoice
+import com.dremarc.zafiro.data.voice.VoiceAddon
+import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.whatsapp.WhatsAppController
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
+import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.repository.ConversationRepository
 import com.dremarc.zafiro.domain.repository.MediaRepository
 import com.dremarc.zafiro.domain.repository.SettingsRepository
+import com.dremarc.zafiro.i18n.LanguageManager
+import com.dremarc.zafiro.mods.ModRegistry
+import com.dremarc.zafiro.mods.ModRepository
+import com.dremarc.zafiro.mods.ModStore
+import com.dremarc.zafiro.reminders.PendingTask
+import com.dremarc.zafiro.reminders.ReminderResult
+import com.dremarc.zafiro.reminders.ReminderRuntime
+import com.dremarc.zafiro.reminders.ReminderService
+import com.dremarc.zafiro.reminders.TaskStatus
 import com.dremarc.zafiro.ui.terminal.TerminalSessionStore
-import java.io.File
-import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
-import com.dremarc.zafiro.data.linux.terminalKeys
-import com.dremarc.zafiro.data.usage.UsageLog
-import com.dremarc.zafiro.data.usage.UsageStore
-import com.dremarc.zafiro.data.usage.tracked
-import com.dremarc.zafiro.data.claudecode.McpDiscovery
-import com.dremarc.zafiro.data.extensions.ExtensionsRepository
-import com.dremarc.zafiro.data.extensions.ExtensionsStore
 import com.dremarc.zafiro.voice.NoOpPhoneControl
 import com.dremarc.zafiro.voice.PhoneControl
 import com.dremarc.zafiro.voice.VoiceController
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 /** Manual composition root: creates the data layer once and hands it to the ViewModels. */
 class AppContainer(context: Context) {
@@ -75,7 +81,16 @@ class AppContainer(context: Context) {
 
     private val database = AppDatabase.create(context)
 
-    val settingsRepository: SettingsRepository = EncryptedSettingsStore(context)
+    private val settingsStore = EncryptedSettingsStore(context)
+    val settingsRepository: SettingsRepository = settingsStore
+    val voiceKeys: VoiceKeyStore = settingsStore
+
+    private val appContext = context.applicationContext
+    val voiceAddon = VoiceAddon(appContext)
+
+    fun voiceSpeaker(voice: SpeechVoice): VoiceSpeaker = VoiceSpeaker(appContext, voice, voiceAddon) {
+        CloudKeys(settingsRepository.settings.value.freeAi[FreeProvider.GEMINI]?.apiKeys.orEmpty(), voiceKeys.elevenLabsKey)
+    }
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val notifyUser: (String) -> Unit = { text ->
         Handler(Looper.getMainLooper()).post { Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show() }
@@ -179,7 +194,7 @@ class AppContainer(context: Context) {
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
     val voice: VoiceController by lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext)
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker)
     }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

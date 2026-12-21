@@ -123,6 +123,8 @@ fun ModsScreen(mods: ModRepository, onBack: () -> Unit) {
             if (installing) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }
+
+        RecommendedSection(mods = mods, onReview = { reviewing = it })
     }
 
     reviewing?.let { mod ->
