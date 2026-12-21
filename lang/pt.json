@@ -725,12 +725,6 @@
  "Telegram no encuentra ese chat: revisa el chat de destino.": "O Telegram não encontra esse chat: revise o chat de destino.",
  "Telegram no pudo leer el texto del mensaje.": "O Telegram não conseguiu ler o texto da mensagem.",
  "Telegram rechazó el mensaje.": "O Telegram rejeitou a mensagem.",
- "Nueva barra inferior con Inicio, Chat, Radar, Terminal y Ajustes, y diseño Arena claro": "Nova barra inferior com Início, Chat, Radar, Terminal e Ajustes, e design Arena claro",
- "Mensajes por voz o texto a Telegram con 3 segundos para deshacer": "Mensagens por voz ou texto para o Telegram com 3 segundos para desfazer",
- "Pendientes y recordatorios con fechas en español y resumen diario": "Pendentes e lembretes com datas em espanhol e resumo diário",
- "Elige el modelo desde una hoja en el chat": "Escolha o modelo em uma folha no chat",
- "Núcleo de seguridad: no repite envíos y pide aprobación en acciones delicadas": "Núcleo de segurança: não repete envios e pede aprovação em ações sensíveis",
- "Mejor comprensión de «busca una canción de X» y menos envíos perdidos": "Melhor compreensão de «busca uma canção de X» e menos envios perdidos",
  "Aprobar": "Aprovar",
  "Buscar en la memoria": "Buscar na memória",
  "Carpeta de Obsidian": "Pasta do Obsidian",
@@ -790,5 +784,11 @@
  "Velocidad: {0}×": "Velocidade: {0}×",
  "Escuchar muestra": "Ouvir amostra",
  "Elige una voz": "Escolhe uma voz",
- "en línea": "online"
+ "en línea": "online",
+ "La voz responde preguntas, recuerda lo que acabas de decir y hace hasta 3 cosas en una frase": "A voz responde perguntas, lembra o que você acabou de dizer e faz até 3 coisas numa frase",
+ "Elige una voz más natural y su velocidad": "Escolha uma voz mais natural e a velocidade",
+ "Más IA con su logo, lista con buscador y proveedores propios": "Mais IA com logotipo, lista com busca e provedores próprios",
+ "Memoria: di «recuerda que…» y sincroniza notas con tu carpeta de Obsidian": "Memória: diga «recuerda que…» e sincronize notas com sua pasta do Obsidian",
+ "IA local opcional en tu teléfono": "IA local opcional no seu telefone",
+ "Se saltan las IA caídas y se arregla el dictado": "IA com falhas são puladas e o ditado foi corrigido"
 }

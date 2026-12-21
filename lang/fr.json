@@ -725,12 +725,6 @@
  "Telegram no encuentra ese chat: revisa el chat de destino.": "Telegram ne trouve pas ce chat : vérifiez le chat de destination.",
  "Telegram no pudo leer el texto del mensaje.": "Telegram n'a pas pu lire le texte du message.",
  "Telegram rechazó el mensaje.": "Telegram a rejeté le message.",
- "Nueva barra inferior con Inicio, Chat, Radar, Terminal y Ajustes, y diseño Arena claro": "Nouvelle barre inférieure avec Accueil, Chat, Radar, Terminal et Réglages, et un design Arena clair",
- "Mensajes por voz o texto a Telegram con 3 segundos para deshacer": "Messages vocaux ou texte vers Telegram avec 3 secondes pour annuler",
- "Pendientes y recordatorios con fechas en español y resumen diario": "Tâches et rappels avec dates en espagnol et résumé quotidien",
- "Elige el modelo desde una hoja en el chat": "Choisis le modèle depuis une feuille dans le chat",
- "Núcleo de seguridad: no repite envíos y pide aprobación en acciones delicadas": "Noyau de sécurité : pas d'envois répétés et approbation pour les actions sensibles",
- "Mejor comprensión de «busca una canción de X» y menos envíos perdidos": "Meilleure compréhension de «cherche une chanson de X» et moins d'envois perdus",
  "Aprobar": "Approuver",
  "Buscar en la memoria": "Rechercher dans la mémoire",
  "Carpeta de Obsidian": "Dossier Obsidian",
@@ -790,5 +784,11 @@
  "Velocidad: {0}×": "Vitesse : {0}×",
  "Escuchar muestra": "Écouter un extrait",
  "Elige una voz": "Choisis une voix",
- "en línea": "en ligne"
+ "en línea": "en ligne",
+ "La voz responde preguntas, recuerda lo que acabas de decir y hace hasta 3 cosas en una frase": "La voix répond aux questions, se souvient de ce que vous venez de dire et fait jusqu'à 3 choses en une phrase",
+ "Elige una voz más natural y su velocidad": "Choisissez une voix plus naturelle et sa vitesse",
+ "Más IA con su logo, lista con buscador y proveedores propios": "Plus d'IA avec leur logo, une liste avec recherche et vos propres fournisseurs",
+ "Memoria: di «recuerda que…» y sincroniza notas con tu carpeta de Obsidian": "Mémoire : dites « recuerda que… » et synchronisez des notes avec votre dossier Obsidian",
+ "IA local opcional en tu teléfono": "IA locale facultative sur votre téléphone",
+ "Se saltan las IA caídas y se arregla el dictado": "Les IA en panne sont ignorées et la dictée est corrigée"
 }
