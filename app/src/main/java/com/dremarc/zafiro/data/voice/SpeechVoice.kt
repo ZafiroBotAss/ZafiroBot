@@ -1,0 +1,87 @@
+package com.dremarc.zafiro.data.voice
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import java.util.Locale
+
+/** Voz y velocidad elegidas, compartidas por todo lo que lee en voz alta. */
+class SpeechVoice(context: Context) {
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("voice_output", Context.MODE_PRIVATE)
+
+    var offlineOnly: Boolean
+        get() = prefs.getBoolean(KEY_OFFLINE, false)
+        set(value) = prefs.edit().putBoolean(KEY_OFFLINE, value).apply()
+
+    var rate: Float
+        get() = VoiceSelection.clampRate(prefs.getFloat(KEY_RATE, VoiceSelection.DEFAULT_RATE))
+        set(value) = prefs.edit().putFloat(KEY_RATE, VoiceSelection.clampRate(value)).apply()
+
+    /** Nombre de la voz elegida para el idioma; vacío = automática. */
+    fun voiceName(language: String): String = prefs.getString(KEY_VOICE + language, null).orEmpty()
+
+    fun setVoiceName(language: String, name: String) = prefs.edit().putString(KEY_VOICE + language, name).apply()
+
+    /** Voces del motor que se pueden ofrecer en Ajustes. */
+    fun choices(tts: TextToSpeech, language: String): List<VoiceOption> = VoiceSelection.rank(
+        installed(tts).map(::option),
+        language,
+        Locale.getDefault().country,
+        offlineOnly,
+        networkAvailable = true,
+    )
+
+    /**
+     * Pone en [tts] el idioma, la voz y la velocidad. Ante cualquier fallo queda la voz del motor.
+     * Devuelve si la voz necesita red, o null si exige red y solo se permite leer sin conexión.
+     */
+    fun apply(tts: TextToSpeech, languageTag: String, forceOffline: Boolean = false): Boolean? {
+        val locale = Locale.forLanguageTag(languageTag.ifBlank { "es" })
+        val offline = offlineOnly || forceOffline
+        runCatching { tts.language = locale }
+        runCatching { tts.setSpeechRate(rate) }
+        runCatching {
+            val voices = installed(tts)
+            val picked = VoiceSelection.pick(
+                voices.map(::option),
+                locale.language,
+                Locale.getDefault().country,
+                voiceName(locale.language),
+                offline,
+                networkAvailable(),
+            )
+            voices.firstOrNull { it.name == picked?.name }?.let {
+                if (tts.setVoice(it) != TextToSpeech.SUCCESS) tts.language = locale
+            }
+        }
+        val online = runCatching { tts.voice?.isNetworkConnectionRequired == true }.getOrDefault(false)
+        return if (offline && online) null else online
+    }
+
+    private fun installed(tts: TextToSpeech): List<Voice> =
+        runCatching { tts.voices?.filterNotNull() }.getOrNull().orEmpty()
+
+    private fun option(voice: Voice) = VoiceOption(
+        name = voice.name,
+        locale = voice.locale,
+        quality = voice.quality,
+        latency = voice.latency,
+        online = voice.isNetworkConnectionRequired,
+        installed = voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true,
+    )
+
+    private fun networkAvailable(): Boolean = runCatching {
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        manager.getNetworkCapabilities(manager.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }.getOrDefault(false)
+
+    private companion object {
+        const val KEY_OFFLINE = "offline_only"
+        const val KEY_RATE = "speech_rate"
+        const val KEY_VOICE = "voice_"
+    }
+}

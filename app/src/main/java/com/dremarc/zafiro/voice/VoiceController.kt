@@ -14,6 +14,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
+import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
@@ -83,6 +84,9 @@ class VoiceController(
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private val voice = SpeechVoice(app)
+    private var spokenText = ""
+    private var spokenOnline = false
     private var work: Job? = null
     private var awaitingBodyFor: VoiceCommand.SendMessage? = null
     private var listenAfterSpeech = false
@@ -409,7 +413,6 @@ class VoiceController(
             tts = TextToSpeech(app) { code ->
                 ttsReady = code == TextToSpeech.SUCCESS
                 if (ttsReady) {
-                    tts?.language = locale()
                     tts?.setOnUtteranceProgressListener(utteranceListener)
                     speakNow(text)
                 } else {
@@ -417,16 +420,25 @@ class VoiceController(
                 }
             }
         } else if (ttsReady) {
-            engine.language = locale()
             speakNow(text)
         } else {
             spokenDone()
         }
     }
 
-    private fun speakNow(text: String) {
-        val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "zafiro-voice")
+    private fun speakNow(text: String, forceOffline: Boolean = false) {
+        val engine = tts ?: return spokenDone()
+        val online = voice.apply(engine, locale().toLanguageTag(), forceOffline) ?: return spokenDone()
+        spokenText = text
+        spokenOnline = online
+        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "zafiro-voice")
         if (result != TextToSpeech.SUCCESS) spokenDone()
+    }
+
+    /** Si falla una voz en línea (sin conexión), se repite una vez con una del teléfono. */
+    private fun spokenFailed() {
+        if (spokenOnline && _state.value.status == VoiceStatus.Speaking) speakNow(spokenText, forceOffline = true)
+        else spokenDone()
     }
 
     private fun stopSpeaking() {
@@ -438,7 +450,7 @@ class VoiceController(
         override fun onStart(utteranceId: String?) {}
         override fun onDone(utteranceId: String?) { main.post { spokenDone() } }
         @Deprecated("Deprecated in Java")
-        override fun onError(utteranceId: String?) { main.post { spokenDone() } }
+        override fun onError(utteranceId: String?) { main.post { spokenFailed() } }
     }
 
     private fun spokenDone() {

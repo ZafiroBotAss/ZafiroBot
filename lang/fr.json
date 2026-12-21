@@ -779,5 +779,16 @@
  "De pago: solo tiene un crédito de prueba temporal.": "Payant : il n’offre qu’un crédit d’essai temporaire.",
  "Este servidor no ofrece la lista de modelos; prueba a enviar un mensaje.": "Ce serveur ne propose pas la liste des modèles ; essayez d’envoyer un message.",
  "Groq, Gemini, OpenAI, Mistral y muchas más": "Groq, Gemini, OpenAI, Mistral et bien d’autres",
- "Escribe una orden de prueba": "Saisissez une commande de test"
+ "Escribe una orden de prueba": "Saisissez une commande de test",
+ "Hola, soy Zafiro. Así sonaré cuando te responda.": "Bonjour, je suis Zafiro. Voici comment je sonnerai quand je te répondrai.",
+ "Voz de las respuestas": "Voix des réponses",
+ "Las voces «en línea» envían el texto que se lee al proveedor del motor de voz (Google).": "Les voix « en ligne » envoient le texte lu au fournisseur du moteur vocal (Google).",
+ "Solo voces sin conexión": "Voix hors ligne uniquement",
+ "El texto leído no sale del teléfono.": "Le texte lu ne quitte pas le téléphone.",
+ "Voz: {0}": "Voix : {0}",
+ "Automática": "Automatique",
+ "Velocidad: {0}×": "Vitesse : {0}×",
+ "Escuchar muestra": "Écouter un extrait",
+ "Elige una voz": "Choisis une voix",
+ "en línea": "en ligne"
 }

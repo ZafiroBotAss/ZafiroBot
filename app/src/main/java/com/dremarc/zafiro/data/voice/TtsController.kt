@@ -1,12 +1,14 @@
 package com.dremarc.zafiro.data.voice
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.dremarc.zafiro.i18n.I18n
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Locale
 
 /**
  * Read-aloud for chat messages with [TextToSpeech]. [speakingId] holds the id of the
@@ -20,19 +22,23 @@ class TtsController(context: Context) {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var pending: Pair<String, String>? = null
+    private val voice = SpeechVoice(context)
+    private val main = Handler(Looper.getMainLooper())
+    private var spokenText = ""
+    private var spokenOnline = false
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
-                tts?.language = Locale.getDefault()
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) {
                         speakingIdState.value = null
                     }
+                    @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        speakingIdState.value = null
+                        main.post { spokenFailed(utteranceId) }
                     }
                 })
                 pending?.let { (id, text) ->
@@ -65,9 +71,23 @@ class TtsController(context: Context) {
         tts = null
     }
 
-    private fun speakNow(id: String, text: String) {
+    private fun speakNow(id: String, text: String, forceOffline: Boolean = false) {
+        val engine = tts ?: return
+        val online = voice.apply(engine, I18n.language, forceOffline)
+        if (online == null) {
+            speakingIdState.value = null
+            return
+        }
         speakingIdState.value = id
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        spokenText = text
+        spokenOnline = online
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+    }
+
+    /** Si falla una voz en línea (sin conexión), se repite una vez con una del teléfono. */
+    private fun spokenFailed(id: String?) {
+        if (id == null || id != speakingIdState.value) return
+        if (spokenOnline) speakNow(id, spokenText, forceOffline = true) else speakingIdState.value = null
     }
 
     /** Removes the most common markdown symbols so the engine does not read them aloud. */

@@ -4,6 +4,8 @@
 
     <!-- Network access for the Anthropic API and Pollinations image generation. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Saber si hay red antes de elegir una voz en línea. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Instalar actualizaciones descargadas desde GitHub Releases. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Camera capture (ACTION_IMAGE_CAPTURE) for image attachments. -->
@@ -27,6 +29,9 @@
 
     <!-- Package visibility (Android 11+) for the intents the app resolves. -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
