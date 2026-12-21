@@ -773,7 +773,6 @@
  "De pago: solo tiene un crédito de prueba temporal.": "Paid: it only has a temporary trial credit.",
  "Este servidor no ofrece la lista de modelos; prueba a enviar un mensaje.": "This server does not offer a model list; try sending a message.",
  "Groq, Gemini, OpenAI, Mistral y muchas más": "Groq, Gemini, OpenAI, Mistral and many more",
- "Escribe una orden de prueba": "Type a test command",
  "Hola, soy Zafiro. Así sonaré cuando te responda.": "Hi, I'm Zafiro. This is how I'll sound when I answer you.",
  "Voz de las respuestas": "Reply voice",
  "Las voces «en línea» envían el texto que se lee al proveedor del motor de voz (Google).": "\"Online\" voices send the text being read to the voice engine's provider (Google).",

@@ -159,15 +159,6 @@ class VoiceController(
         macroAnswer?.complete(false)
     }
 
-    /** Procesa texto escrito como si se hubiera dicho: deja de escuchar y sigue el mismo camino. */
-    fun submitText(text: String) {
-        if (text.isBlank()) return
-        panelClosed = false
-        releaseRecognizer()
-        stopSpeaking()
-        process(text.trim())
-    }
-
     /** Botón Confirmar: ejecuta la orden pendiente. */
     fun confirm() {
         macroAnswer?.let { it.complete(true); return }

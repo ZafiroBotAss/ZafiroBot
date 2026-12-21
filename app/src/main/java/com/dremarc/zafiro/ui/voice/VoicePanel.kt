@@ -14,16 +14,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,7 +52,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -154,8 +148,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
                 .heightIn(min = minHeight)
                 .background(Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.10f), Color.Transparent)))
                 .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.md)
-                .imePadding(),
+                .padding(bottom = Spacing.md),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -182,33 +175,6 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
                     TextButton(onClick = controller::cancel, modifier = Modifier.weight(1f)) { Text(tr("Cancelar")) }
                 }
             }
-            // PRUEBA: quitar antes de publicar.
-            TestInput(onSend = controller::submitText)
-        }
-    }
-}
-
-/** PRUEBA: escribir una orden en vez de decirla. */
-@Composable
-private fun TestInput(onSend: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    fun send() {
-        if (text.isBlank()) return
-        onSend(text)
-        text = ""
-    }
-    Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text(tr("Escribe una orden de prueba")) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { send() }),
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = ::send) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = tr("Enviar"))
         }
     }
 }
