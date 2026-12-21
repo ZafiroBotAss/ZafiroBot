@@ -72,7 +72,7 @@ fun FreeAiSection(
                 onCheckedChange = { value -> onEdit { it.copy(freeAiEnabled = value) } },
             )
             MutedText(
-                tr("Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA y OpenRouter (solo los que tengan clave). Grok es de pago: responde solo si lo eliges como modelo."),
+                tr("Solo para chats sencillos. Con Google, búsqueda web o imágenes/PDF se usa Claude. Si un proveedor falla, se prueba el siguiente y, al final, Claude. Orden: Groq, Gemini, NVIDIA y OpenRouter (solo los que tengan clave); Local, tu llama-server, va el último. Grok es de pago: responde solo si lo eliges como modelo."),
             )
             PrivacyNotice(
                 tr("Aviso: los planes gratis pueden usar lo que envías para mejorar sus modelos. No envíes datos privados ni sensibles."),
@@ -151,6 +151,7 @@ private fun FreeProviderFields(
     val note = when (provider) {
         FreeProvider.GROQ -> tr("Con q: no es Grok. Tiene plan gratis.")
         FreeProvider.GROK -> tr("Con k, de xAI: no es Groq. De pago: cada respuesta consume tu saldo.")
+        FreeProvider.LOCAL -> tr("En este teléfono (llama-server en 127.0.0.1:8080). Escribe su --api-key. Sin clave, esta IA no se usa.")
         else -> null
     }
 
@@ -185,7 +186,7 @@ private fun FreeProviderFields(
                     note?.let { MutedText(it) }
                     fields.forEachIndexed { index, key ->
                         val supporting: (@Composable () -> Unit)? =
-                            if (index == 0) ({ Text(tr("Opcional. Se guarda cifrada en este dispositivo.")) }) else null
+                            if (index == 0 && provider != FreeProvider.LOCAL) ({ Text(tr("Opcional. Se guarda cifrada en este dispositivo.")) }) else null
                         Row(
                             verticalAlignment = Alignment.Top,
                             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -229,10 +230,13 @@ private fun FreeProviderFields(
                         Spacer(Modifier.width(Spacing.sm))
                         Text(tr("Añadir otra clave"))
                     }
-                    TextButton(onClick = { uriHandler.openUri(provider.keyPageUrl) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(Spacing.sm))
-                        Text(tr("Obtener clave en {0}", provider.label))
+                    // Sin página de clave (Local): no hay enlace.
+                    provider.keyPageUrl?.let { url ->
+                        TextButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(Spacing.sm))
+                            Text(tr("Obtener clave en {0}", provider.label))
+                        }
                     }
                     OutlinedTextField(
                         value = model,

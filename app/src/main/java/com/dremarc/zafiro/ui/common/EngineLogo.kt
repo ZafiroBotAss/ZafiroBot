@@ -26,6 +26,7 @@ enum class Engine(@DrawableRes val logo: Int) {
     NVIDIA(R.drawable.ic_z_nvidia),
     OPENROUTER(R.drawable.ic_z_openrouter),
     GROK(R.drawable.ic_z_grok),
+    LOCAL(R.drawable.ic_z_local),
     OPENCODE(R.drawable.ic_z_opencode),
     AUTO(R.drawable.ic_z_auto),
 }

@@ -201,4 +201,6 @@ internal val FreeProvider.baseUrl: String
         FreeProvider.NVIDIA -> "https://integrate.api.nvidia.com/v1"
         FreeProvider.OPENROUTER -> "https://openrouter.ai/api/v1"
         FreeProvider.GROK -> "https://api.x.ai/v1"
+        // llama-server en el propio teléfono (Terminal). Solo loopback: ver network_security_config.xml.
+        FreeProvider.LOCAL -> "http://127.0.0.1:8080/v1"
     }

@@ -48,6 +48,19 @@ class ChatRouterTest {
     }
 
     @Test
+    fun localComesLastInAutoAfterCloudProviders() {
+        val mixed = settings(keys = mapOf(FreeProvider.LOCAL to "k", FreeProvider.GROQ to "k"))
+        assertEquals(
+            ChatRoute.Free(listOf(FreeProvider.GROQ, FreeProvider.LOCAL)),
+            ChatRouter.route(mixed, emptyList(), emptyList()),
+        )
+        assertEquals(
+            ChatRoute.Free(listOf(FreeProvider.LOCAL)),
+            ChatRouter.route(settings(keys = mapOf(FreeProvider.LOCAL to "k")), emptyList(), emptyList()),
+        )
+    }
+
+    @Test
     fun blankKeyDoesNotCount() {
         val route = ChatRouter.route(settings(keys = mapOf(FreeProvider.GROQ to "   ")), emptyList(), emptyList())
         assertEquals(ChatRoute.Claude, route)

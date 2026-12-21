@@ -106,6 +106,7 @@ class RoutingAssistantRepository(
 
     private companion object {
         const val FIRST_TEXT_TIMEOUT_MS = 10_000L
+        const val LOCAL_TIMEOUT_FACTOR = 4
     }
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
@@ -122,7 +123,10 @@ class RoutingAssistantRepository(
         var failed = false
         emit(StreamEvent.Engine(provider.label))
         val replies = free.stream(provider, settings, history, userText, attachments)
-        (if (strict) replies else replies.requireTextWithin(firstTextTimeoutMs))
+        (if (strict) replies else replies.requireTextWithin(
+            // Un modelo en el teléfono tarda más en arrancar.
+            if (provider == FreeProvider.LOCAL) firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR else firstTextTimeoutMs,
+        ))
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->
                 if (e !is ChatException || emittedText || strict) throw e

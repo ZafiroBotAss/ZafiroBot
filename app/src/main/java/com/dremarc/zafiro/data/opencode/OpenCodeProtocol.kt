@@ -19,23 +19,29 @@ private const val HISTORY_CHARS = 12_000
 /** El prompt va como un solo argumento: Linux limita cada uno a 128 KiB. */
 private const val FILES_CHARS = 60_000
 
-/** Identificador del proveedor en OpenCode (models.dev). */
-internal val FreeProvider.openCodeId: String
+/** Identificador del proveedor en OpenCode (models.dev). Null: OpenCode no conoce ese proveedor. */
+internal val FreeProvider.openCodeId: String?
     get() = when (this) {
         FreeProvider.GROQ -> "groq"
         FreeProvider.GEMINI -> "google"
         FreeProvider.NVIDIA -> "nvidia"
         FreeProvider.OPENROUTER -> "openrouter"
         FreeProvider.GROK -> "xai"
+        FreeProvider.LOCAL -> null
     }
 
-/** Primer proveedor, en el orden del enum, con alguna clave activa. */
+/** Primer proveedor, en el orden del enum, que OpenCode conoce y tiene alguna clave activa. */
 internal fun openCodeProvider(settings: AppSettings): FreeProvider? =
-    FreeProvider.values().firstOrNull { settings.freeAi[it]?.activeKeys?.isNotEmpty() == true }
+    FreeProvider.values().firstOrNull {
+        it.openCodeId != null && settings.freeAi[it]?.activeKeys?.isNotEmpty() == true
+    }
 
 /** Valor de `--model`: `proveedor/modelo`. */
-internal fun openCodeModel(settings: AppSettings): String? =
-    openCodeProvider(settings)?.let { "${it.openCodeId}/${settings.freeSettingsFor(it).model}" }
+internal fun openCodeModel(settings: AppSettings): String? {
+    val provider = openCodeProvider(settings) ?: return null
+    val id = provider.openCodeId ?: return null
+    return "$id/${settings.freeSettingsFor(provider).model}"
+}
 
 /** Primera clave activa de cada proveedor, solo para el entorno del proceso: nunca argumentos ni registros. */
 internal fun openCodeEnv(settings: AppSettings): Map<String, String> {
