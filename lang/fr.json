@@ -788,10 +788,8 @@
  "Escuchar muestra": "Écouter un extrait",
  "Elige una voz": "Choisis une voix",
  "en línea": "en ligne",
- "La voz responde preguntas, recuerda lo que acabas de decir y hace hasta 3 cosas en una frase": "La voix répond aux questions, se souvient de ce que vous venez de dire et fait jusqu'à 3 choses en une phrase",
- "Elige una voz más natural y su velocidad": "Choisissez une voix plus naturelle et sa vitesse",
- "Más IA con su logo, lista con buscador y proveedores propios": "Plus d'IA avec leur logo, une liste avec recherche et vos propres fournisseurs",
- "Memoria: di «recuerda que…» y sincroniza notas con tu carpeta de Obsidian": "Mémoire : dites « recuerda que… » et synchronisez des notes avec votre dossier Obsidian",
- "IA local opcional en tu teléfono": "IA locale facultative sur votre téléphone",
- "Se saltan las IA caídas y se arregla el dictado": "Les IA en panne sont ignorées et la dictée est corrigée"
+ "YouTube reproduce el video en vez de dejarte en la búsqueda": "YouTube lit la vidéo au lieu de vous laisser sur la recherche",
+ "Zafiro solo dice «Reproduciendo» cuando detecta que suena": "Zafiro ne dit « Lecture » que lorsqu'il détecte du son",
+ "Al pedir dos cosas a la vez ya encuentra bien las apps": "Demander deux choses à la fois trouve maintenant bien les applications",
+ "Los avisos apuntan al menú «Otras IA»": "Les messages renvoient au menu « Autres IA »"
 }
