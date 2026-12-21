@@ -38,7 +38,7 @@ class ZafiroNotificationListener : NotificationListenerService() {
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
             ?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
-        NotificationStore.buffer.add(sbn.key, NotificationInfo(appLabel(sbn.packageName), title, text, sbn.postTime))
+        NotificationStore.buffer.add(sbn.key, NotificationInfo(appLabel(sbn.packageName), title, text, sbn.postTime, sbn.packageName, n.category))
     }
 
     private fun appLabel(pkg: String): String = try {

@@ -791,5 +791,22 @@
  "YouTube reproduce el video en vez de dejarte en la búsqueda": "O YouTube reproduz o vídeo em vez de deixar você na busca",
  "Zafiro solo dice «Reproduciendo» cuando detecta que suena": "O Zafiro só diz «Reproduzindo» quando detecta som",
  "Al pedir dos cosas a la vez ya encuentra bien las apps": "Ao pedir duas coisas de uma vez, os apps já são encontrados",
- "Los avisos apuntan al menú «Otras IA»": "Os avisos apontam para o menu «Outras IA»"
+ "Los avisos apuntan al menú «Otras IA»": "Os avisos apontam para o menu «Outras IA»",
+ "Qué puede ver la IA": "O que a IA pode ver",
+ "Pendientes, calendario, notificaciones y más": "Pendências, calendário, notificações e mais",
+ "Lo que actives se envía a la IA que responda, incluidas las gratuitas, cuando tu pregunta lo necesita. Nunca se envían SMS, chats, contactos, teléfonos ni códigos de verificación.": "O que você ativar é enviado à IA que responder, incluindo as gratuitas, quando a sua pergunta precisar. SMS, conversas, contatos, telefones e códigos de verificação nunca são enviados.",
+ "Fecha y hora": "Data e hora",
+ "Batería": "Bateria",
+ "Calendario": "Calendário",
+ "Sin permiso de calendario. Actívalo en los ajustes de la app.": "Sem permissão de calendário. Ative nas configurações do app.",
+ "Eventos de hoy y los próximos días": "Eventos de hoje e dos próximos dias",
+ "Notificaciones recientes": "Notificações recentes",
+ "Sin las de mensajería": "Sem as de mensagens",
+ "Necesita el acceso a notificaciones": "Precisa de acesso às notificações",
+ "Notas de la memoria": "Notas da memória",
+ "Lo que Zafiro tiene guardado sobre ti": "O que o Zafiro tem salvo sobre você",
+ "Recordatorios del Radar:": "Lembretes do Radar:",
+ "Además, el Radar detectó pendientes en tu correo o calendario: {0}. Míralos en Radar.": "O Radar também encontrou pendências no seu e-mail ou calendário: {0}. Veja no Radar.",
+ "Próximos:": "Próximos:",
+ "No hago nada en el teléfono si no me lo pides claramente.": "Não faço nada no telefone se você não pedir claramente."
 }

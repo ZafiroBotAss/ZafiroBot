@@ -791,5 +791,22 @@
  "YouTube reproduce el video en vez de dejarte en la búsqueda": "YouTube plays the video instead of leaving you on the search page",
  "Zafiro solo dice «Reproduciendo» cuando detecta que suena": "Zafiro only says «Playing» when it detects sound",
  "Al pedir dos cosas a la vez ya encuentra bien las apps": "Asking for two things at once now finds apps correctly",
- "Los avisos apuntan al menú «Otras IA»": "Messages now point to the «Other AIs» menu"
+ "Los avisos apuntan al menú «Otras IA»": "Messages now point to the «Other AIs» menu",
+ "Qué puede ver la IA": "What the AI can see",
+ "Pendientes, calendario, notificaciones y más": "Tasks, calendar, notifications and more",
+ "Lo que actives se envía a la IA que responda, incluidas las gratuitas, cuando tu pregunta lo necesita. Nunca se envían SMS, chats, contactos, teléfonos ni códigos de verificación.": "What you turn on is sent to whichever AI answers, including free ones, when your question needs it. SMS, chats, contacts, phone numbers and verification codes are never sent.",
+ "Fecha y hora": "Date and time",
+ "Batería": "Battery",
+ "Calendario": "Calendar",
+ "Sin permiso de calendario. Actívalo en los ajustes de la app.": "No calendar permission. Turn it on in the app settings.",
+ "Eventos de hoy y los próximos días": "Events today and in the coming days",
+ "Notificaciones recientes": "Recent notifications",
+ "Sin las de mensajería": "Messaging apps excluded",
+ "Necesita el acceso a notificaciones": "Needs notification access",
+ "Notas de la memoria": "Memory notes",
+ "Lo que Zafiro tiene guardado sobre ti": "What Zafiro has saved about you",
+ "Recordatorios del Radar:": "Radar reminders:",
+ "Además, el Radar detectó pendientes en tu correo o calendario: {0}. Míralos en Radar.": "Radar also found pending items in your email or calendar: {0}. See them in Radar.",
+ "Próximos:": "Upcoming:",
+ "No hago nada en el teléfono si no me lo pides claramente.": "I won't do anything on the phone unless you clearly ask me to."
 }

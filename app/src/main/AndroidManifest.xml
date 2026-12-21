@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Asistente de voz: buscar contactos por nombre (se pide en ejecución) y poner alarmas/temporizadores. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- "Qué puede ver la IA": eventos del calendario, solo si el usuario enciende esa fuente. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Servicio en primer plano que mantiene viva la sesión de terminal en segundo plano. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

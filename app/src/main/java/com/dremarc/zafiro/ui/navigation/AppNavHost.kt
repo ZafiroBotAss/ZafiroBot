@@ -114,6 +114,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 settings = container.settingsRepository,
                 usageLog = container.usage,
                 chatMemory = container.chatMemory,
+                phoneContext = container.phoneContext,
             )
         },
     )
@@ -268,6 +269,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         factory = viewModelFactoryOf { SettingsViewModel(container.settingsRepository) },
                     )
                     SettingsScreen(
+                        aiContextSection = { com.dremarc.zafiro.ui.settings.AiContextSection(container.contextSettings) },
                         viewModel = viewModel,
                         updateSection = { UpdateSection(container.updater) },
                         languageSection = { LanguageSection(container.languages) },

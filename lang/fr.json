@@ -791,5 +791,22 @@
  "YouTube reproduce el video en vez de dejarte en la búsqueda": "YouTube lit la vidéo au lieu de vous laisser sur la recherche",
  "Zafiro solo dice «Reproduciendo» cuando detecta que suena": "Zafiro ne dit « Lecture » que lorsqu'il détecte du son",
  "Al pedir dos cosas a la vez ya encuentra bien las apps": "Demander deux choses à la fois trouve maintenant bien les applications",
- "Los avisos apuntan al menú «Otras IA»": "Les messages renvoient au menu « Autres IA »"
+ "Los avisos apuntan al menú «Otras IA»": "Les messages renvoient au menu « Autres IA »",
+ "Qué puede ver la IA": "Ce que l'IA peut voir",
+ "Pendientes, calendario, notificaciones y más": "Tâches, calendrier, notifications et plus",
+ "Lo que actives se envía a la IA que responda, incluidas las gratuitas, cuando tu pregunta lo necesita. Nunca se envían SMS, chats, contactos, teléfonos ni códigos de verificación.": "Ce que vous activez est envoyé à l'IA qui répond, y compris les gratuites, quand votre question en a besoin. Les SMS, discussions, contacts, numéros et codes de vérification ne sont jamais envoyés.",
+ "Fecha y hora": "Date et heure",
+ "Batería": "Batterie",
+ "Calendario": "Calendrier",
+ "Sin permiso de calendario. Actívalo en los ajustes de la app.": "Pas d'autorisation pour le calendrier. Activez-la dans les réglages de l'application.",
+ "Eventos de hoy y los próximos días": "Événements d'aujourd'hui et des prochains jours",
+ "Notificaciones recientes": "Notifications récentes",
+ "Sin las de mensajería": "Sans les messageries",
+ "Necesita el acceso a notificaciones": "Nécessite l'accès aux notifications",
+ "Notas de la memoria": "Notes de la mémoire",
+ "Lo que Zafiro tiene guardado sobre ti": "Ce que Zafiro a enregistré sur vous",
+ "Recordatorios del Radar:": "Rappels du Radar :",
+ "Además, el Radar detectó pendientes en tu correo o calendario: {0}. Míralos en Radar.": "Le Radar a aussi détecté des tâches dans vos e-mails ou votre calendrier : {0}. Voyez-les dans Radar.",
+ "Próximos:": "À venir :",
+ "No hago nada en el teléfono si no me lo pides claramente.": "Je ne fais rien sur le téléphone si vous ne me le demandez pas clairement."
 }

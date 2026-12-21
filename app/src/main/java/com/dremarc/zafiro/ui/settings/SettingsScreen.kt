@@ -66,6 +66,7 @@ fun SettingsScreen(
     updateSection: @Composable () -> Unit = {},
     backupSection: @Composable () -> Unit = {},
     languageSection: @Composable () -> Unit = {},
+    aiContextSection: @Composable () -> Unit = {},
     onOpenMods: () -> Unit = {},
     onOpenExtensions: () -> Unit = {},
     onOpenMessages: () -> Unit = {},
@@ -198,6 +199,7 @@ fun SettingsScreen(
                 SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
                 SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.PENDING, SettingsPage.MEMORY -> Unit
                 SettingsPage.LANGUAGE -> languageSection()
+                SettingsPage.AI_CONTEXT -> aiContextSection()
                 SettingsPage.BACKUP -> backupSection()
                 SettingsPage.STORAGE -> StorageSection()
                 SettingsPage.ABOUT -> updateSection()

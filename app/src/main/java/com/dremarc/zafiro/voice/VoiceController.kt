@@ -16,6 +16,9 @@ import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.domain.model.ChatException
+import com.dremarc.zafiro.domain.model.Role
+import com.dremarc.zafiro.phonecontext.PhoneContextSource
+import com.dremarc.zafiro.phonecontext.PhoneSnapshot
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.repository.SettingsRepository
@@ -70,11 +73,12 @@ class VoiceController(
     private val languageTag: () -> String = { I18n.language },
     private val mods: VoiceMods = VoiceMods.None,
     reminders: ReminderService? = null,
+    private val phoneContext: PhoneContextSource? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val actions = PhoneActions(app, phone = phone, reminders = reminders)
+    private val actions = PhoneActions(app, phone = phone, reminders = reminders, pendingAnswer = phoneContext?.let { it::pendingAnswer })
     private val contacts = ContactResolver(app)
     private val gate = ConfirmationGate()
 
@@ -413,8 +417,10 @@ class VoiceController(
 
     private suspend fun askAi(heard: String, fallback: VoiceCommand? = null): VoiceCommand {
         AiActionParser.plannerProblem(settings.settings.value)?.let { return VoiceCommand.Reply(it) }
-        val planner = AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools())
         val context = memory.history()
+        val previous = context.lastOrNull { it.role == Role.USER }?.text.orEmpty()
+        val data = phoneContext?.snapshot(heard, previous) ?: PhoneSnapshot.EMPTY
+        val planner = data.attach(AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools()))
         val raw = try {
             withTimeoutOrNull(AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
@@ -432,7 +438,7 @@ class VoiceController(
         } catch (e: Exception) {
             return fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Otras IA."))
         }
-        return AiActionParser.interpret(raw, mods::resolveTool) ?: fallback ?: VoiceCommand.Unknown(heard)
+        return AiActionParser.interpret(raw, mods::resolveTool)?.let { data.guard(it, heard) } ?: fallback ?: VoiceCommand.Unknown(heard)
     }
 
     private fun say(text: String, listenAfter: Boolean) {

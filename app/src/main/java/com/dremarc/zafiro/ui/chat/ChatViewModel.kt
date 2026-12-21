@@ -43,6 +43,9 @@ import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.TokenUsage
 import com.dremarc.zafiro.domain.routing.ResponseMarks
 import com.dremarc.zafiro.domain.whatsapp.WHATSAPP_RULE
+import com.dremarc.zafiro.phonecontext.PhoneContextSource
+import com.dremarc.zafiro.voice.CommandParser
+import com.dremarc.zafiro.voice.VoiceCommand
 
 data class ChatUiState(
     val conversations: List<Conversation> = emptyList(),
@@ -84,6 +87,7 @@ class ChatViewModel(
     private val settings: SettingsRepository,
     private val usageLog: UsageLog,
     private val chatMemory: com.dremarc.zafiro.memory.ChatMemory? = null,
+    private val phoneContext: PhoneContextSource? = null,
 ) : ViewModel() {
 
     private val activeId = MutableStateFlow<String?>(null)
@@ -296,16 +300,25 @@ class ChatViewModel(
             ),
         )
 
-        val memoryBlock = chatMemory?.contextBlock(text).orEmpty()
-        val streamSettings = if (memoryBlock.isBlank()) appSettings else appSettings.copy(
+        // "Qué pendientes tengo" se responde en el teléfono, sin IA.
+        val local = phoneContext?.takeIf { attachments.isEmpty() && CommandParser.parse(text) == VoiceCommand.ListReminders }
+        val memoryBlock = if (local == null) chatMemory?.contextBlock(text).orEmpty() else ""
+        val withMemory = if (memoryBlock.isBlank()) appSettings else appSettings.copy(
             systemPrompt = listOf(appSettings.systemPrompt, memoryBlock).filter(String::isNotBlank).joinToString("\n\n"),
         )
+        val streamSettings = if (local != null) withMemory else phoneContext?.snapshot(
+            request = text,
+            previous = history.lastOrNull { it.role == Role.USER }?.text.orEmpty(),
+            toolsActive = appSettings.webSearchEnabled || appSettings.extensionsEnabled,
+        )?.attach(withMemory) ?: withMemory
         val answer = StringBuilder()
         var sources: List<WebSource> = emptyList()
         // Puede haber más de uno: una IA externa que responde vacío y luego Claude.
         val consumed = mutableListOf<TokenUsage>()
         try {
-            assistant.streamReply(streamSettings, history, text, attachments).collect { event ->
+            val replies = if (local != null) flowOf<StreamEvent>(StreamEvent.TextDelta(local.pendingAnswer()))
+            else assistant.streamReply(streamSettings, history, text, attachments)
+            replies.collect { event ->
                 transient.value.activity?.onEvent(event)
                 when (event) {
                     is StreamEvent.Engine, is StreamEvent.Activity -> Unit

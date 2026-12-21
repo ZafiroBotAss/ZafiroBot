@@ -77,7 +77,10 @@ object CommandParser {
     private val LIST_REMINDERS = Regex(
         """^(?:que|cuales)\s+(?:tengo|hay|me quedan?|son mis)\s+(?:de\s+)?(?:pendientes?|por hacer|tareas)(?:\s+(?:hoy|para hoy))?$|""" +
             """^(?:lee|leeme|dime|muestra(?:me)?|lista(?:me)?|enumera(?:me)?)\s+(?:mis|los|las)?\s*(?:pendientes|tareas|recordatorios)$|""" +
-            """^(?:mis pendientes|tengo (?:algo )?pendiente|que tengo pendiente|tengo pendientes)$""",
+            """^(?:mis pendientes|tengo (?:algo )?pendiente|que tengo pendiente|tengo pendientes)$|""" +
+            """^(?:que|cuales)\s+(?:pendientes|tareas|recordatorios)\s+(?:tengo|hay|me quedan?)(?:\s+(?:hoy|para hoy))?$|""" +
+            """^(?:what (?:pending tasks|tasks|reminders|to-?dos) do i have|(?:que|quais) (?:pendencias|tarefas|lembretes) (?:eu )?tenho|""" +
+            """quelles (?:sont mes )?taches(?: ai-je)?)(?: today| hoje)?$""",
     )
 
     private val TIMER_WORD = Regex("""\b(?:temporizador|timer|minuteur|minuterie|cronometro|cuenta atras|contador)\b""")

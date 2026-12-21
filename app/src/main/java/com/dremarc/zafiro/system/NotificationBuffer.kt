@@ -9,6 +9,8 @@ data class NotificationInfo(
     val title: String,
     val text: String,
     val timeMillis: Long,
+    val packageName: String = "",
+    val category: String? = null,
 )
 
 /** Anillo en memoria de las últimas notificaciones; la misma clave sustituye a la anterior. Nunca se guarda en disco. */

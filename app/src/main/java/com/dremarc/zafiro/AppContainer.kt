@@ -152,6 +152,14 @@ class AppContainer(context: Context) {
         }
     }
 
+    val contextSettings: com.dremarc.zafiro.phonecontext.ContextSettingsStore =
+        com.dremarc.zafiro.phonecontext.FileContextSettingsStore(File(context.filesDir, "context/settings.json"))
+    val phoneContext: com.dremarc.zafiro.phonecontext.PhoneContextSource by lazy {
+        com.dremarc.zafiro.phonecontext.AndroidPhoneContext(
+            context.applicationContext, contextSettings, reminders, { radar.data.value }, memoryService,
+        )
+    }
+
     val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)
     val updater = AppUpdater(context.applicationContext, httpClient)
     val mediaRepository: MediaRepository = AndroidMediaRepository(context.applicationContext)
@@ -171,7 +179,7 @@ class AppContainer(context: Context) {
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
     val voice: VoiceController by lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders)
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext)
     }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

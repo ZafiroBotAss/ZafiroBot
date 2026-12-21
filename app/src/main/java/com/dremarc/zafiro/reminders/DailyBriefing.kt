@@ -33,13 +33,18 @@ object DailyBriefing {
 
     fun summary(tasks: List<PendingTask>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val groups = group(tasks, now, zone)
-        val total = groups.total
+        // El resumen que se pide a mano también cuenta lo de los próximos días.
+        val listed = (groups.overdue + groups.today + groups.undated).mapTo(HashSet()) { it.id }
+        val later = tasks.filter { it.isActive && it.id !in listed }.sortedBy { it.dueAt }
+        val total = groups.total + later.size
         val header = when (total) {
             0 -> return tr("No tienes pendientes.")
             1 -> tr("Tienes 1 pendiente.")
             else -> tr("Tienes {0} pendientes.", total)
         }
-        return header + sections(groups, zone)
+        val upcoming = StringBuilder()
+        section(upcoming, tr("Próximos:"), later) { "- ${it.title} (${ReminderFormat.dateTime(it.dueAt!!, zone)})" }
+        return header + sections(groups, zone) + upcoming
     }
 
     private class Groups(val overdue: List<PendingTask>, val today: List<PendingTask>, val undated: List<PendingTask>) {

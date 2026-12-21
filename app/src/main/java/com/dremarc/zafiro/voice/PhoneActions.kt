@@ -53,6 +53,7 @@ class PhoneActions(
     private val videos: YouTubeResolver = YouTubeResolver(),
     private val phone: () -> PhoneControl = { NoOpPhoneControl },
     private val reminders: ReminderService? = null,
+    private val pendingAnswer: (suspend () -> String)? = null,
 ) {
 
     /** Solo acepta salidas de [ConfirmationGate]; llamadas y mensajes exigen confirmación explícita. */
@@ -330,6 +331,7 @@ class PhoneActions(
     }
 
     private suspend fun listReminders(): ActionResult {
+        pendingAnswer?.let { return ActionResult(true, it()) }
         val service = reminders ?: return ActionResult(false, tr("Los recordatorios no están disponibles."))
         return ActionResult(true, withContext(Dispatchers.IO) { service.summaryText() })
     }
