@@ -81,6 +81,8 @@ Las dependencias se crean a mano en `AppContainer`. Las versiones están en `gra
 
 ## Créditos
 
+Software de terceros incluido y compatible: [THIRD_PARTY.md](THIRD_PARTY.md).
+
 Imágenes, logos, fuentes y bibliotecas: [docs/licenses/CREDITOS-IMAGENES.md](docs/licenses/CREDITOS-IMAGENES.md).
 
 ### Inspiración y créditos del ecosistema
@@ -102,3 +104,7 @@ Zafiro es una compilación y síntesis de ideas de la comunidad de agentes perso
 | google_workspace_mcp | https://github.com/taylorwilsdon/google_workspace_mcp | MIT | 3 679 | Conector previsto de Gmail, Calendar y Drive por MCP en servidor propio |
 
 Las estrellas no prueban calidad ni seguridad; ningún código de estos proyectos se ejecutó ni se instaló para esta investigación.
+
+## Licencia
+
+Apache 2.0, © 2026 dremarc. Ver [LICENSE](LICENSE) y [NOTICE](NOTICE). El software de terceros conserva sus propias licencias.
