@@ -51,7 +51,7 @@ internal enum class SettingsPage(
 ) {
     CLAUDE("Claude Code", "Clave opcional y personalidad", { ZIcons.Claude }, true),
     MODEL("Modelo", "Modelo que usa el chat", { Icons.Filled.Memory }, true),
-    FREE_AI("Otras IA", "Groq, Gemini, NVIDIA, OpenRouter y Grok (de pago)", { ZIcons.OpenRouter }, true),
+    FREE_AI("Otras IA", "Groq, Gemini, NVIDIA, OpenRouter, Grok (de pago) y Local", { ZIcons.OpenRouter }, true),
     VOICE("Asistente predeterminado", "Micrófono, accesibilidad y asistente del sistema", { ZIcons.Mic }, false),
     ABOUT("Actualizaciones", "Versión, novedades y GitHub", { Icons.Filled.SystemUpdate }, false),
     APPEARANCE("Apariencia y chat", "Búsqueda web por defecto", { ZIcons.Settings }, true),

@@ -72,7 +72,9 @@ object AiActionParser {
     private fun plannerProvider(settings: AppSettings): FreeProvider? =
         PLANNER_ORDER.firstOrNull { settings.freeSettingsFor(it).apiKey.isNotBlank() }
 
-    private val PLANNER_ORDER = listOf(FreeProvider.GROQ, FreeProvider.GEMINI, FreeProvider.NVIDIA, FreeProvider.OPENROUTER)
+    private val PLANNER_ORDER = listOf(
+        FreeProvider.GROQ, FreeProvider.GEMINI, FreeProvider.NVIDIA, FreeProvider.OPENROUTER, FreeProvider.LOCAL,
+    )
 
     /** Texto que explica qué configurar cuando no hay ninguna IA utilizable; null si hay alguna. */
     fun plannerProblem(settings: AppSettings): String? {

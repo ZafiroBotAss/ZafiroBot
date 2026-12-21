@@ -25,6 +25,12 @@ class OpenCodeProtocolTest {
     }
 
     @Test
+    fun localIsNotOfferedToOpenCode() {
+        val localOnly = AppSettings(freeAi = mapOf(FreeProvider.LOCAL to FreeProviderSettings(apiKeys = listOf("k"))))
+        assertNull(openCodeModel(localOnly))
+    }
+
+    @Test
     fun envHasFirstActiveKeyPerProviderAndDeniesTools() {
         val env = openCodeEnv(settings)
         assertEquals("gk1", env["GEMINI_API_KEY"])

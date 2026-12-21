@@ -1,9 +1,12 @@
 package com.dremarc.zafiro.domain.model
 
-/** Proveedores externos para chat simple. El orden del enum es el orden de prueba: los de pago, al final. */
+/**
+ * Proveedores para chat simple. El orden del enum es el orden de prueba: LOCAL (llama-server en el teléfono)
+ * va el último, así Automático lo prueba después de la nube. [keyPageUrl] null: no hay página de clave.
+ */
 enum class FreeProvider(
     val label: String,
-    val keyPageUrl: String,
+    val keyPageUrl: String?,
     val defaultModel: String,
     /** true: cada respuesta consume saldo del usuario. */
     val paid: Boolean = false,
@@ -13,6 +16,7 @@ enum class FreeProvider(
     NVIDIA("NVIDIA", "https://build.nvidia.com/settings/api-keys", "nvidia/nemotron-3.5-bolt-e4b"),
     OPENROUTER("OpenRouter", "https://openrouter.ai/settings/keys", "google/gemma-4-31b-it:free"),
     GROK("Grok", "https://console.x.ai/team/default/api-keys", "grok-4.3", paid = true),
+    LOCAL("Local", null, "gemma-3-1b-it"),
 }
 
 /** Claves y modelo de un proveedor gratis. Las claves nunca aparecen en toString. */

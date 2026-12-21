@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.data.opencode.openCodeProvider
 import com.dremarc.zafiro.domain.routing.ChatRouter
 import com.dremarc.zafiro.domain.routing.ChatRoute
 import com.dremarc.zafiro.domain.model.ChatMessage
@@ -130,7 +131,7 @@ internal fun ModelList(
     val openCodeChosen = settings.engine == AppSettings.ENGINE_OPENCODE
     val pinned = FreeProvider.values().firstOrNull { it.name == settings.engine }
     val claudeFixed = !auto && !openCodeChosen && pinned == null
-    val openCodeModel = FreeProvider.values().firstOrNull { settings.freeAi[it]?.apiKey?.isNotBlank() == true }
+    val openCodeModel = openCodeProvider(settings)
         ?.let { "${it.label} · ${settings.freeAi[it]?.model.orEmpty().ifBlank { it.defaultModel }}" }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text(

@@ -35,6 +35,8 @@ internal val FreeProvider.envName: String
         FreeProvider.NVIDIA -> "NVIDIA_API_KEY"
         FreeProvider.OPENROUTER -> "OPENROUTER_API_KEY"
         FreeProvider.GROK -> "XAI_API_KEY"
+        // llama-server lee esta variable como --api-key (según la documentación de llama.cpp; sin probar).
+        FreeProvider.LOCAL -> "LLAMA_API_KEY"
     }
 
 /** Instala Node (si falta o es antiguo) verificando su SHA-256 publicado, y luego la herramienta. */
