@@ -54,7 +54,7 @@ object AudioTuning {
         const val LEAD_MIN = 30
         const val MIN_PIECE = 30
         const val DEFAULT_RATE = 1.0f
-        const val DEFAULT_PITCH = 1.0f
+        const val DEFAULT_PITCH = 1.1f
         const val FAST_CLOUD_MS = 1_500L
         const val PROSE_HOLD_CHARS = 200
         const val PROSE_LOOKAHEAD_CHARS = 40
