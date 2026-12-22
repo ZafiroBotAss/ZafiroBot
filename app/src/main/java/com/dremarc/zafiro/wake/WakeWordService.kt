@@ -161,7 +161,9 @@ class WakeWordService : Service() {
         var listenFrames = 0
         val muted = MutedMicDetector()
         try {
-            recognizer = synchronized(VoskRuntime) { org.vosk.Recognizer(model, WakeSpec.SAMPLE_RATE.toFloat(), WakeSpec.GRAMMAR) }
+            recognizer = synchronized(VoskRuntime) {
+                org.vosk.Recognizer(model, WakeSpec.SAMPLE_RATE.toFloat(), WakeSpec.GRAMMAR).also { it.setWords(true) }
+            }
             while (running) {
                 val paused = WakeWord.pauses.value.isNotEmpty() || voiceBusy()
                 if (paused) {
@@ -242,9 +244,18 @@ class WakeWordService : Service() {
                     val toFeed = if (preroll.isNotEmpty()) preroll.toList().also { preroll.clear() } else listOf(chunk)
                     for (data in toFeed) {
                         val isFinal = rec.acceptWaveForm(data, data.size)
-                        val text = if (isFinal) VoskText.final(rec.result) else VoskText.partial(rec.partialResult)
+                        val raw = if (isFinal) rec.result else rec.partialResult
+                        val text = if (isFinal) VoskText.final(raw) else VoskText.partial(raw)
                         val candidate = if (isFinal) confirm.final(text) else confirm.partial(text)
-                        woke = candidate && guard.accept(media, GrammarMatch.exact(text), onset, isFinal, now)
+                        if (candidate) {
+                            if (guard.accept(media, GrammarMatch.exact(text), onset, isFinal, now)) {
+                                val verdict = WakeConfidence.verdict(if (isFinal) WakeConfidence.parse(raw) else WakeConf.Missing, media)
+                                Log.d(TAG, WakeConfidence.logLine(verdict.conf, media, verdict.accepted, verdict.reason))
+                                woke = verdict.accepted
+                            } else if (isFinal) {
+                                Log.d(TAG, WakeConfidence.logLine(null, media, false, "guarda_medios"))
+                            }
+                        }
                         if (woke) break
                     }
                     woke
