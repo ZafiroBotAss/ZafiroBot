@@ -1,0 +1,15 @@
+[Unit]
+Description=Servidor de voz de Zafiro
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Proyectos/zafiro/server
+ExecStart=/usr/bin/uv run --frozen zafiro-server serve --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target
