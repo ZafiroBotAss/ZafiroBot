@@ -19,6 +19,9 @@ class MicEffects private constructor(
     private val noise: NoiseSuppressor?,
     private val echo: AcousticEchoCanceler?,
 ) {
+    val noiseOn: Boolean get() = noise != null
+    val echoOn: Boolean get() = echo != null
+
     fun release() {
         runCatching { noise?.release() }
         runCatching { echo?.release() }

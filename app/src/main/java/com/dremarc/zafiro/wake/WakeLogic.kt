@@ -128,15 +128,15 @@ class MutedMicDetector(private val neededSamples: Int = WakeSpec.SAMPLE_RATE * W
     val onlyZeros: Boolean get() = zeros > 0
 
     /** Añade un bloque y dice si el micrófono parece silenciado. */
-    fun feed(samples: ShortArray, count: Int = samples.size): Boolean {
+    fun feed(samples: ShortArray, count: Int = samples.size, needed: Int = neededSamples): Boolean {
         for (i in 0 until count) {
             if (samples[i].toInt() != 0) {
                 zeros = 0
                 return false
             }
         }
-        zeros = (zeros + count).coerceAtMost(neededSamples)
-        return zeros >= neededSamples
+        zeros = (zeros + count).coerceAtMost(maxOf(needed, neededSamples))
+        return zeros >= needed
     }
 
     fun reset() {

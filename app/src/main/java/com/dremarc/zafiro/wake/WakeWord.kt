@@ -17,6 +17,8 @@ sealed interface WakeState {
     data object Loading : WakeState
     data object Listening : WakeState
     data object Paused : WakeState
+    data object Retrying : WakeState
+    data object Suspended : WakeState
 
     /** El servicio corre, pero Android solo entrega silencio: no puede oírte. */
     data object Muted : WakeState
@@ -37,6 +39,10 @@ object WakeWord {
     /** Quién usa ahora la voz o el micrófono. Mientras haya alguien, la escucha los deja libres. */
     private val _pauses = MutableStateFlow<Set<Any>>(emptySet())
     val pauses: StateFlow<Set<Any>> = _pauses.asStateFlow()
+
+    val guard = MediaGuard()
+
+    fun sessionEnded(heardCommand: Boolean) = guard.onSessionEnd(heardCommand, android.os.SystemClock.elapsedRealtime())
 
     fun isEnabled(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)

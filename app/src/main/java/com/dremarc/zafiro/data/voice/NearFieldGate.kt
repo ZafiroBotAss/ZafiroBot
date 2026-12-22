@@ -35,13 +35,22 @@ class NearFieldGate(
         private set
     private var loudMs = 0
     private var quietMs = 0
+    private var extraMarginDb = 0f
+    private var extraStartMs = 0
+    private var steadyRise = false
 
     constructor(distance: ListenDistance, calibratedDb: Float? = null) :
         this(distance.minDb(calibratedDb), distance.marginDb)
 
+    fun adjust(extraMarginDb: Float, extraStartMs: Int, steadyRise: Boolean) {
+        this.extraMarginDb = extraMarginDb
+        this.extraStartMs = extraStartMs
+        this.steadyRise = steadyRise
+    }
+
     fun offer(levelDb: Float, frameMs: Int): Event {
         if (floorDb.isNaN()) floorDb = levelDb.coerceIn(FLOOR_MIN, FLOOR_MAX)
-        val loud = levelDb >= minDb && levelDb >= floorDb + marginDb
+        val loud = levelDb >= minDb && levelDb >= floorDb + marginDb + extraMarginDb
         learn(levelDb, loud, frameMs)
         if (speaking) {
             quietMs = if (loud) 0 else quietMs + frameMs
@@ -58,7 +67,7 @@ class NearFieldGate(
             quietMs += frameMs
             if (quietMs > gapMs) loudMs = 0
         }
-        if (loudMs < startMs) return Event.NONE
+        if (loudMs < startMs + extraStartMs) return Event.NONE
         speaking = true
         quietMs = 0
         return Event.START
@@ -75,7 +84,7 @@ class NearFieldGate(
     private fun learn(levelDb: Float, loud: Boolean, frameMs: Int) {
         val tau = when {
             levelDb < floorDb -> FALL_TAU_MS
-            loud -> LOUD_RISE_TAU_MS
+            loud -> if (steadyRise) STEADY_RISE_TAU_MS else LOUD_RISE_TAU_MS
             else -> RISE_TAU_MS
         }
         val step = frameMs / (tau + frameMs)
@@ -89,6 +98,7 @@ class NearFieldGate(
         private const val FALL_TAU_MS = 200f
         private const val RISE_TAU_MS = 2_000f
         private const val LOUD_RISE_TAU_MS = 8_000f
+        private const val STEADY_RISE_TAU_MS = 1_500f
         private const val FLOOR_MIN = -90f
         private const val FLOOR_MAX = -20f
 
