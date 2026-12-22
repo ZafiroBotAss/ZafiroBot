@@ -113,3 +113,11 @@ def test_aclose_stops_synthesis():
 
     asyncio.run(run())
     assert engine.calls == ["Uno."]
+
+
+def test_empty_server_token_never_authorizes(auth):
+    from fastapi.testclient import TestClient
+    app = app_module.create_app(FakeStore(FakeEngine()), "")
+    c = TestClient(app)
+    for header in ({}, {"Authorization": "Bearer"}, {"Authorization": "Bearer "}):
+        assert c.post("/v1/tts", json={"text": "hola"}, headers=header).status_code == 401

@@ -44,11 +44,14 @@ def create_app(store, token: str, max_concurrent: int = 2, rate_per_minute: int 
     token_bytes = token.encode()
 
     def authorized(request: Request) -> bool:
+        if not token_bytes:
+            return False
         header = request.headers.get("authorization", "")
         scheme, _, value = header.partition(" ")
         if scheme.lower() != "bearer":
             return False
-        return hmac.compare_digest(value.strip().encode(), token_bytes)
+        candidate = value.strip().encode()
+        return bool(candidate) and hmac.compare_digest(candidate, token_bytes)
 
     @app.get("/health")
     async def health():

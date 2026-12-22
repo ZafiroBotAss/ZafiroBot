@@ -18,17 +18,31 @@ def token_path() -> Path:
     return config_dir() / "token"
 
 
+MIN_TOKEN_CHARS = 32
+
+
 def load_or_create_token() -> str:
     directory = config_dir()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     directory.chmod(0o700)
     path = token_path()
     if not path.exists():
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(secrets.token_urlsafe(32) + "\n")
+        pending = directory / f".token.{os.getpid()}.tmp"
+        fd = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w") as f:
+                f.write(secrets.token_urlsafe(32) + "\n")
+            try:
+                os.link(pending, path)
+            except FileExistsError:
+                pass
+        finally:
+            os.unlink(pending)
     path.chmod(0o600)
-    return path.read_text().strip()
+    token = path.read_text().strip()
+    if len(token) < MIN_TOKEN_CHARS:
+        raise RuntimeError(f"El archivo del token está vacío o es demasiado corto: bórralo y vuelve a ejecutar ({path})")
+    return token
 
 
 def models_dir() -> Path:
