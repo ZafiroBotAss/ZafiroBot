@@ -106,7 +106,7 @@ object ReminderAlerts {
         val config = service.config()
         if (config.nudgeEvents || config.nudgeOverdue) {
             val now = System.currentTimeMillis()
-            val events = if (config.nudgeEvents) DeviceReader.todayEvents(context) else emptyList()
+            val events = if (config.nudgeEvents) DeviceReader.upcomingEvents(context, now) else emptyList()
             val last = ProactiveState.load(context, now)
             val nudge = ProactivePolicy.decide(now, ZoneId.systemDefault(), config, events, service.all(), last)
             if (nudge != null && service.deliveryAvailable()) {
@@ -141,18 +141,27 @@ object DeviceReader {
         )
     }
 
-    /** Eventos de hoy del calendario, solo si la persona dejó ver el calendario y dio el permiso. */
-    fun todayEvents(context: Context): List<CalendarEntry> = runCatching {
+    /** Eventos de hoy del calendario, para el resumen de la mañana. */
+    fun todayEvents(context: Context): List<CalendarEntry> {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        return events(context, today.atStartOfDay(zone).toInstant().toEpochMilli(), today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+    }
+
+    /** Eventos de las próximas 24 h, para avisar también de uno pasada la medianoche. */
+    fun upcomingEvents(context: Context, now: Long): List<CalendarEntry> =
+        ProactivePolicy.eventWindow(now).let { (from, to) -> events(context, from, to) }
+
+    /** Solo si la persona dejó ver el calendario y dio el permiso. Lee el disco: fuera del hilo principal. */
+    private fun events(context: Context, from: Long, to: Long): List<CalendarEntry> = runCatching {
         val app = context.applicationContext as? ZafiroApplication ?: return emptyList()
         if (!app.container.contextSettings.load().calendar) return emptyList()
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
             return emptyList()
         }
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
-            ContentUris.appendId(it, today.atStartOfDay(zone).toInstant().toEpochMilli())
-            ContentUris.appendId(it, today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+            ContentUris.appendId(it, from)
+            ContentUris.appendId(it, to)
         }.build()
         val columns = arrayOf(
             CalendarContract.Instances.TITLE,

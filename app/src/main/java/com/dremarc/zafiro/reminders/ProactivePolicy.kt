@@ -86,6 +86,9 @@ object ProactivePolicy {
         return maxOf(next, now + MIN_DELAY_MS)
     }
 
+    /** Desde cuándo y hasta cuándo se leen eventos: las próximas 24 h, no solo lo que queda de hoy. */
+    fun eventWindow(now: Long): Pair<Long, Long> = now to now + KEEP_MS
+
     /** Solo se guardan las claves del último día: la lista no crece. */
     fun prune(last: Map<String, Long>, now: Long): Map<String, Long> =
         last.filterValues { now - it < KEEP_MS }

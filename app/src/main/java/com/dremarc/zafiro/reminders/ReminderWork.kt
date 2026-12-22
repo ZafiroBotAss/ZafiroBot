@@ -3,6 +3,7 @@ package com.dremarc.zafiro.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import androidx.work.CoroutineWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -25,10 +26,16 @@ object ReminderPlanner {
 
     /** Próxima revisión de avisos propios; sin alarma si están apagados. */
     fun scheduleProactive(context: Context) {
+        // Lee el calendario: nunca en el hilo principal (arranque de la app, cambios desde la pantalla).
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            val app = context.applicationContext
+            CoroutineScope(Dispatchers.IO).launch { scheduleProactive(app) }
+            return
+        }
         val service = ReminderRuntime.get(context)
         val config = service.config()
         val now = System.currentTimeMillis()
-        val events = if (config.nudgeEvents) DeviceReader.todayEvents(context) else emptyList()
+        val events = if (config.nudgeEvents) DeviceReader.upcomingEvents(context, now) else emptyList()
         val next = ProactivePolicy.nextCheck(now, config, events, service.all(), ProactiveState.load(context, now))
         ReminderAlarms.set(context, ReminderAlarms.ACTION_PROACTIVE, next?.let(service::deferForQuiet))
     }

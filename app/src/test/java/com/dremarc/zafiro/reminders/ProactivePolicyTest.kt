@@ -87,6 +87,18 @@ class ProactivePolicyTest {
     }
 
     @Test
+    fun eventJustAfterMidnightIsInsideTheWindow() {
+        val now = at(23, 55)
+        val late = CalendarEntry("Vuelo", now + 15 * 60_000L, now + 3 * 3_600_000L, false)
+        val (from, to) = ProactivePolicy.eventWindow(now)
+        assertEquals(now, from)
+        assertTrue(late.begin in from..to)
+        assertTrue(to >= now + 24 * 3_600_000L)
+        val nudge = ProactivePolicy.decide(now, zone, on.copy(nudgeOverdue = false), listOf(late), emptyList(), emptyMap())
+        assertEquals("«Vuelo» empieza en 15 minutos.", nudge?.text)
+    }
+
+    @Test
     fun pruneKeepsOnlyTheLastDay() {
         val now = at(12)
         val kept = ProactivePolicy.prune(mapOf("old" to now - 25 * 3_600_000L, "new" to now - 1_000), now)
