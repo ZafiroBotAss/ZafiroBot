@@ -114,6 +114,15 @@
             android:name=".reminders.ReminderActionReceiver"
             android:exported="false" />
 
+        <!-- Avisos hablados: alarma exacta y servicio corto que lee el aviso en voz alta. -->
+        <receiver
+            android:name=".reminders.ReminderAlarmReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".reminders.SpokenAlertService"
+            android:exported="false" />
+
         <service
             android:name=".ui.terminal.TerminalKeepAliveService"
             android:exported="false" />
