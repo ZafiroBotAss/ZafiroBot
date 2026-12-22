@@ -40,6 +40,8 @@ Cada acción saliente se registra como `PENDING` antes de ejecutarse, `DONE` si 
 
 El envío por Telegram (`VoiceMessageViewModel`) pasa por `ActionGate` con nivel `SAFE` y modo `GATED`. Los 3 s de deshacer cuentan como aprobación del mensaje escrito o dictado por el dueño; un estado `UNKNOWN` previo no se aprueba solo y se informa en pantalla.
 
+El control de apps deja una línea en `audit.jsonl` por plan: paquete, nivel de confirmación elegido (`EVERY_STEP`, `RISKY_ONLY`, `ONE_PER_PLAN`), pasos hechos y cuántos se hicieron sin preguntar. Nada de lo que había en pantalla.
+
 Las escrituras en la carpeta de Obsidian (`vault/VaultWriter`) también pasan por `ActionGate`, con nivel `SAFE` y modo `AUTO`. Solo pueden tocar la subcarpeta `Zafiro/` (`GuardedVault`).
 
 ## Hoja de ruta
