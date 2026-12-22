@@ -6,11 +6,11 @@ package com.dremarc.zafiro.data.voice
  * Todas las expresiones se compilan una sola vez.
  */
 object SpeechText {
-    const val MAX_CHUNK = 220
-    const val PAUSE_MS = 120L
+    const val MAX_CHUNK = AudioTuning.Speech.MAX_CHUNK
+    const val PAUSE_MS = AudioTuning.Speech.PAUSE_MS
     /** Primera parte corta, para que la voz arranque antes. */
-    const val LEAD_MAX = 80
-    const val LEAD_MIN = 30
+    const val LEAD_MAX = AudioTuning.Speech.LEAD_MAX
+    const val LEAD_MIN = AudioTuning.Speech.LEAD_MIN
 
     private val FENCE = Regex("```\\w*")
     private val LINK = Regex("\\[([^\\]]*)]\\([^)]*\\)")

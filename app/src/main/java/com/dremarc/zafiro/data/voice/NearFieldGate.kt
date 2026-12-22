@@ -5,13 +5,13 @@ package com.dremarc.zafiro.data.voice
  * con Cerca solo pasa la voz de quien tiene el teléfono delante.
  */
 enum class ListenDistance(val minDb: Float, val marginDb: Float, val belowCalibrationDb: Float) {
-    NEAR(-38f, 15f, 9f),
-    NORMAL(-46f, 12f, 15f),
-    FAR(-54f, 10f, 0f);
+    NEAR(AudioTuning.Gate.NEAR_MIN_DB, AudioTuning.Gate.NEAR_MARGIN_DB, AudioTuning.Gate.NEAR_BELOW_CALIBRATION_DB),
+    NORMAL(AudioTuning.Gate.NORMAL_MIN_DB, AudioTuning.Gate.NORMAL_MARGIN_DB, AudioTuning.Gate.NORMAL_BELOW_CALIBRATION_DB),
+    FAR(AudioTuning.Gate.FAR_MIN_DB, AudioTuning.Gate.FAR_MARGIN_DB, 0f);
 
     /** Nivel mínimo; con calibración se fija respecto a tu voz medida (Lejos no la usa). */
     fun minDb(calibratedDb: Float?): Float =
-        if (calibratedDb == null || this == FAR) minDb else (calibratedDb - belowCalibrationDb).coerceIn(-60f, -15f)
+        if (calibratedDb == null || this == FAR) minDb else (calibratedDb - belowCalibrationDb).coerceIn(AudioTuning.Gate.CALIBRATED_MIN_DB, AudioTuning.Gate.CALIBRATED_MAX_DB)
 }
 
 /**
@@ -92,15 +92,15 @@ class NearFieldGate(
     }
 
     companion object {
-        const val START_MS = 280
-        const val HANGOVER_MS = 800
-        const val GAP_MS = 120
-        private const val FALL_TAU_MS = 200f
-        private const val RISE_TAU_MS = 2_000f
-        private const val LOUD_RISE_TAU_MS = 8_000f
-        private const val STEADY_RISE_TAU_MS = 1_500f
-        private const val FLOOR_MIN = -90f
-        private const val FLOOR_MAX = -20f
+        const val START_MS = AudioTuning.Gate.START_MS
+        const val HANGOVER_MS = AudioTuning.Gate.HANGOVER_MS
+        const val GAP_MS = AudioTuning.Gate.GAP_MS
+        private const val FALL_TAU_MS = AudioTuning.Gate.FALL_TAU_MS
+        private const val RISE_TAU_MS = AudioTuning.Gate.RISE_TAU_MS
+        private const val LOUD_RISE_TAU_MS = AudioTuning.Gate.LOUD_RISE_TAU_MS
+        private const val STEADY_RISE_TAU_MS = AudioTuning.Gate.STEADY_RISE_TAU_MS
+        private const val FLOOR_MIN = AudioTuning.Gate.FLOOR_MIN_DB
+        private const val FLOOR_MAX = AudioTuning.Gate.FLOOR_MAX_DB
 
         /**
          * Nivel de tu voz a partir de los niveles medidos al decir una frase: el percentil 75 de los

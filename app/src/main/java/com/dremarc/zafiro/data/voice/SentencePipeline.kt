@@ -7,7 +7,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.withTimeoutOrNull
 
 object CloudSentences {
-    const val MIN_PIECE = 30
+    const val MIN_PIECE = AudioTuning.Speech.MIN_PIECE
 
     fun split(text: String): List<String> {
         val out = ArrayList<String>()

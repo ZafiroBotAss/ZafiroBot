@@ -16,7 +16,7 @@ data class VoiceOption(
 object VoiceSelection {
     const val MIN_RATE = 0.5f
     const val MAX_RATE = 2.0f
-    const val DEFAULT_RATE = 1.0f
+    const val DEFAULT_RATE = AudioTuning.Speech.DEFAULT_RATE
 
     /** Calidad «normal» de Android; por debajo solo se usa si no hay otra. */
     private const val DECENT_QUALITY = 300
@@ -30,7 +30,7 @@ object VoiceSelection {
 
     const val MIN_PITCH = 0.7f
     const val MAX_PITCH = 1.4f
-    const val DEFAULT_PITCH = 1.0f
+    const val DEFAULT_PITCH = AudioTuning.Speech.DEFAULT_PITCH
 
     fun clampPitch(pitch: Float): Float = if (pitch.isNaN()) DEFAULT_PITCH else pitch.coerceIn(MIN_PITCH, MAX_PITCH)
 
