@@ -59,10 +59,40 @@ class ReplyStreamTest {
     @Test
     fun proseThatTurnsIntoJsonStopsSpeaking() {
         val s = ReplyStream()
-        assertEquals(listOf("Vale."), s.feed("Vale. "))
+        assertEquals(emptyList<String>(), s.feed("Vale. "))
         assertEquals(emptyList<String>(), s.feed("{\"action\":\"open_app\"}. Más."))
         assertEquals(ReplyStream.Mode.WAIT, s.mode)
         assertEquals(emptyList<String>(), s.finish())
+        assertFalse(s.spoke)
+        assertEquals("", s.shown)
+    }
+
+    @Test
+    fun proseFollowedByAnActionIsNeverSpokenNorShown() {
+        val s = ReplyStream()
+        val out = feedAll(s, "Listo. Te lo abro ", "ahora mismo. ", "{\"action\":\"open_app\",\"args\":{\"app\":\"Spotify\"}}")
+        assertEquals(emptyList<String>(), out + s.finish())
+        assertEquals(ReplyStream.Mode.WAIT, s.mode)
+        assertFalse(s.spoke)
+        assertEquals("", s.shown)
+    }
+
+    @Test
+    fun longProseStartsSpeakingBeforeTheEnd() {
+        val s = ReplyStream()
+        val sentence = "Lima es la capital del Perú y está junto al mar. "
+        val out = feedAll(s, *Array(6) { sentence })
+        assertTrue(out.isNotEmpty())
+        assertTrue(s.spoke)
+        assertTrue(s.shown.startsWith("Lima"))
+    }
+
+    @Test
+    fun shortProseWaitsAndComesWholeOnFinish() {
+        val s = ReplyStream()
+        assertEquals(emptyList<String>(), s.feed("Claro. Son las tres."))
+        assertEquals("", s.shown)
+        assertEquals(listOf("Claro.", "Son las tres."), s.finish())
     }
 
     @Test

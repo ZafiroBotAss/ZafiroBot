@@ -108,8 +108,11 @@ class VoiceController(
     private var ttsReady = false
     private val voice = SpeechVoice(app)
     private val extraVoice = speaker?.invoke(voice)
-    private var spokenText = ""
+    /** Frases puestas en la voz del teléfono y aún no terminadas, por id: lo único que se repite si falla. */
+    private val queuedParts = LinkedHashMap<String, String>()
     private var spokenOnline = false
+    /** Esta respuesta ya empezó a sonar por partes: nunca se vuelve a decir entera. */
+    private var streamSpoke = false
     /** Cola de la voz del teléfono: id de la última frase puesta y de la última terminada. */
     private var utterance = 0
     private var lastQueued = ""
@@ -491,6 +494,8 @@ class VoiceController(
         when {
             !speak -> _state.update { it.copy(status = VoiceStatus.Idle) }
             tail != null && moreComing -> streamEnd(tail)
+            // La voz falló a mitad: no se repite lo ya dicho; el texto queda en pantalla.
+            tail != null -> spokenDone()
             else -> say(message, listenAfter = false, private = private)
         }
     }
@@ -513,6 +518,7 @@ class VoiceController(
         val data = phoneContext?.snapshot(heard, previous) ?: PhoneSnapshot.EMPTY
         val planner = data.attach(AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools()))
         val stream = if (voice.engine == TtsEngine.SYSTEM) ReplyStream() else null
+        streamSpoke = false
         val raw = try {
             withTimeoutOrNull(AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
@@ -536,20 +542,25 @@ class VoiceController(
             return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → Otras IA."))
         }
         val command = AiActionParser.interpret(raw, mods::resolveTool)?.let { data.guard(it, heard) }
-        if (stream?.spoke == true && moreComing) {
+        if (stream != null && streamSpoke) {
             // Ya se dijo parte de una respuesta: nunca se cambia por una acción a mitad de frase.
             if (command is VoiceCommand.Reply) {
-                streamTail = stream.finish()
+                streamTail = if (moreComing) stream.finish() else emptyList()
                 return command
             }
-            return streamed(stream)!!
+            val reply = streamed(stream)!!
+            if (command == null) return reply
+            // La IA añadió una acción tras lo ya dicho: se avisa de que no se hizo.
+            val note = tr("No hice la acción que proponía la IA; pídemela otra vez.")
+            if (moreComing) streamTail = listOf(note)
+            return VoiceCommand.Reply(reply.text + " " + note)
         }
         return command ?: fallback ?: VoiceCommand.Unknown(heard)
     }
 
     /** Respuesta ya dicha en parte y cortada: se termina con lo dicho, sin hacer nada más. */
     private fun streamed(stream: ReplyStream?): VoiceCommand.Reply? {
-        if (stream?.spoke != true || !moreComing) return null
+        if (stream == null || !streamSpoke) return null
         streamTail = emptyList()
         return VoiceCommand.Reply(stream.spokenText.toString())
     }
@@ -562,7 +573,7 @@ class VoiceController(
             extraVoice?.stop()
             listenAfterSpeech = false
             moreComing = true
-            spokenText = ""
+            streamSpoke = true
             _state.update { it.copy(status = VoiceStatus.Speaking) }
             armBargeIn(false)
         }
@@ -587,6 +598,7 @@ class VoiceController(
         listenAfterSpeech = listenAfter
         _state.update { it.copy(status = VoiceStatus.Speaking, reply = text) }
         tts?.stop()
+        queuedParts.clear()
         val spoken = SpeechText.forSpeech(text, locale().toLanguageTag())
         val handled = extraVoice?.speak(
             spoken,
@@ -613,7 +625,6 @@ class VoiceController(
     }
 
     private fun sayWithSystem(text: String) {
-        spokenText = ""
         enqueue(SpeechText.chunks(text), flush = true)
     }
 
@@ -632,6 +643,7 @@ class VoiceController(
         }
         if (flush) {
             engine.stop()
+            queuedParts.clear()
             spokenOnline = voice.apply(engine, locale().toLanguageTag(), forceOffline) ?: run {
                 moreComing = false
                 return spokenDone()
@@ -642,11 +654,16 @@ class VoiceController(
             if (!flush || index > 0) engine.playSilentUtterance(SpeechText.PAUSE_MS, TextToSpeech.QUEUE_ADD, "zafiro-gap")
             val id = "zafiro-voice-${++utterance}"
             val mode = if (flush && index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            if (engine.speak(part, mode, null, id) == TextToSpeech.SUCCESS) lastQueued = id else ok = false
-            spokenText = if (spokenText.isEmpty()) part else "$spokenText $part"
+            if (engine.speak(part, mode, null, id) == TextToSpeech.SUCCESS) {
+                lastQueued = id
+                queuedParts[id] = part
+            } else {
+                ok = false
+            }
         }
         if (!ok) {
             engine.stop()
+            queuedParts.clear()
             moreComing = false
             spokenDone()
         }
@@ -654,11 +671,14 @@ class VoiceController(
 
     /** Si falla una voz en línea (sin conexión), se repite una vez con una del teléfono. */
     private fun spokenFailed() {
-        if (spokenOnline && _state.value.status == VoiceStatus.Speaking) {
-            val text = spokenText
-            spokenText = ""
-            enqueue(SpeechText.chunks(text), flush = true, forceOffline = true)
+        // Solo lo que aún no sonó: las frases ya dichas no se repiten.
+        val rest = queuedParts.values.toList()
+        if (spokenOnline && rest.isNotEmpty() && _state.value.status == VoiceStatus.Speaking) {
+            enqueue(rest, flush = true, forceOffline = true)
         } else {
+            // Corta la cola: si no, seguiría sonando con el estado en reposo y «Callar» no la pararía.
+            tts?.stop()
+            queuedParts.clear()
             moreComing = false
             spokenDone()
         }
@@ -668,6 +688,7 @@ class VoiceController(
         bargeIn.stop()
         extraVoice?.stop()
         tts?.stop()
+        queuedParts.clear()
         waitingParts.clear()
         moreComing = false
         streamTail = null
@@ -678,14 +699,21 @@ class VoiceController(
         override fun onStart(utteranceId: String?) {}
         override fun onDone(utteranceId: String?) {
             main.post {
-                if (utteranceId == null || utteranceId != lastQueued) return@post
+                if (utteranceId == null) return@post
+                // Quita de la cola esta frase y las anteriores, que ya sonaron.
+                if (utteranceId in queuedParts) {
+                    val ids = queuedParts.keys.iterator()
+                    while (ids.hasNext()) if (ids.next().also { ids.remove() } == utteranceId) break
+                }
+                if (utteranceId != lastQueued) return@post
                 lastDone = utteranceId
                 if (!moreComing) spokenDone()
             }
         }
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String?) {
-            main.post { if (utteranceId != null && utteranceId.startsWith("zafiro-voice")) spokenFailed() }
+            // Solo cuenta un fallo de la cola actual; los de frases ya cortadas se ignoran.
+            main.post { if (utteranceId != null && utteranceId in queuedParts) spokenFailed() }
         }
     }
 

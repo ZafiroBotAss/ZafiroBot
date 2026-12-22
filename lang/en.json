@@ -1196,5 +1196,6 @@
  "Tienes {0} pendientes vencidos.": "You have {0} overdue tasks.",
  "Avisar antes de mis eventos": "Alert me before my events",
  "Avisar de pendientes vencidos": "Alert me about overdue tasks",
- "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro alerts you about 20 minutes before a calendar event and, at most every 4 hours, about overdue tasks. Never during quiet hours; it only alerts, it doesn't do anything for you."
+ "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro alerts you about 20 minutes before a calendar event and, at most every 4 hours, about overdue tasks. Never during quiet hours; it only alerts, it doesn't do anything for you.",
+ "No hice la acción que proponía la IA; pídemela otra vez.": "I didn't do the action the AI suggested; ask me again."
 }

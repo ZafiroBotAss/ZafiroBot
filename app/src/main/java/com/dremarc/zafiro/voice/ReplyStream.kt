@@ -5,7 +5,8 @@ import com.dremarc.zafiro.data.voice.SpeechText
 /**
  * Lee la respuesta de la IA mientras llega y entrega frases completas para decirlas ya.
  * Solo dos casos se leen por partes: una única acción `reply` (la guardia siempre la deja pasar) o
- * texto llano. Cualquier otra cosa (acciones, planes, vallas de código) espera al final, porque
+ * texto llano. El texto llano se retiene hasta ver sus primeros [PROSE_HOLD] caracteres: si trae una
+ * acción ("Listo. {…}") no se dice nada y se espera al final. Cualquier otra cosa (acciones, planes, vallas de código) espera al final, porque
  * hay que leerla entera y confirmarla.
  */
 class ReplyStream {
@@ -21,9 +22,10 @@ class ReplyStream {
     private var cut = 0
     private var spokenChars = 0
     private var capped = false
+    private var released = false
 
     /** Texto de la respuesta recibido hasta ahora, para mostrarlo en pantalla. */
-    val shown: String get() = if (mode == Mode.PROSE || mode == Mode.REPLY) text.toString() else ""
+    val shown: String get() = if ((mode == Mode.PROSE && released) || mode == Mode.REPLY) text.toString() else ""
 
     /** Ya se entregó al menos una frase. */
     var spoke = false
@@ -117,6 +119,15 @@ class ReplyStream {
 
     private fun take(final: Boolean): List<String> {
         if (capped) return emptyList()
+        if (mode == Mode.PROSE && !released) {
+            val head = text.substring(0, minOf(text.length, PROSE_HOLD))
+            if (head.contains('{') || head.contains('`')) {
+                mode = Mode.WAIT
+                return emptyList()
+            }
+            if (!final && text.length < PROSE_HOLD) return emptyList()
+            released = true
+        }
         val out = ArrayList<String>(2)
         while (cut < text.length) {
             var end = SpeechText.sentenceEnd(text, cut, final)
@@ -147,6 +158,8 @@ class ReplyStream {
     }
 
     private companion object {
+        /** Caracteres de texto llano que se miran antes de empezar a hablar. */
+        const val PROSE_HOLD = 200
         const val REPLY_PREFIX = "{\"action\":\"reply\",\"args\":{\"text\":\""
     }
 }

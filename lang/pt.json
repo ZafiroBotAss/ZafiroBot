@@ -1196,5 +1196,6 @@
  "Tienes {0} pendientes vencidos.": "Você tem {0} tarefas atrasadas.",
  "Avisar antes de mis eventos": "Avisar antes dos meus eventos",
  "Avisar de pendientes vencidos": "Avisar de tarefas atrasadas",
- "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "O Zafiro avisa uns 20 minutos antes de um evento da agenda e, no máximo a cada 4 horas, das tarefas atrasadas. Nunca nas horas de silêncio; só avisa, não faz nada por você."
+ "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "O Zafiro avisa uns 20 minutos antes de um evento da agenda e, no máximo a cada 4 horas, das tarefas atrasadas. Nunca nas horas de silêncio; só avisa, não faz nada por você.",
+ "No hice la acción que proponía la IA; pídemela otra vez.": "Não fiz a ação que a IA sugeriu; peça de novo."
 }

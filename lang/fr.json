@@ -1196,5 +1196,6 @@
  "Tienes {0} pendientes vencidos.": "Tu as {0} tâches en retard.",
  "Avisar antes de mis eventos": "M'avertir avant mes événements",
  "Avisar de pendientes vencidos": "M'avertir des tâches en retard",
- "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro t'avertit environ 20 minutes avant un événement de l'agenda et, au plus toutes les 4 heures, des tâches en retard. Jamais pendant les heures de silence ; il avertit seulement, il ne fait rien à ta place."
+ "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro t'avertit environ 20 minutes avant un événement de l'agenda et, au plus toutes les 4 heures, des tâches en retard. Jamais pendant les heures de silence ; il avertit seulement, il ne fait rien à ta place.",
+ "No hice la acción que proponía la IA; pídemela otra vez.": "Je n'ai pas fait l'action proposée par l'IA ; redemande-la-moi."
 }
