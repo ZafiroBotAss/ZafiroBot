@@ -120,8 +120,12 @@ class PhoneActions(
     internal fun findApp(name: String, apps: List<Pair<String, String>>): Pair<String, String>? = bestApp(name, apps)
 
     private fun openApp(name: String): ActionResult {
-        val app = findApp(name, launcherApps())
-            ?: return ActionResult(false, tr("No encuentro ninguna app llamada {0}.", name))
+        val app = when (val match = AppMatcher.resolve(name, launcherApps())) {
+            is AppMatch.Found -> match.app
+            is AppMatch.Ambiguous ->
+                return ActionResult(false, tr("¿Cuál abro: {0}? Dímelo otra vez con el nombre completo.", match.options.joinToString(" o ") { it.first }))
+            AppMatch.None -> return ActionResult(false, tr("No encuentro ninguna app llamada {0}.", name))
+        }
         val intent = context.packageManager.getLaunchIntentForPackage(app.second)
             ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
         return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first))
@@ -403,14 +407,6 @@ class PhoneActions(
     }
 }
 
-/** Elige la app instalada cuyo nombre mejor casa con lo dicho: exacto, prefijo, palabra o contenido. */
-internal fun bestApp(name: String, apps: List<Pair<String, String>>): Pair<String, String>? {
-    val wanted = fold(name).trim()
-    if (wanted.isEmpty()) return null
-    val folded = apps.map { it to fold(it.first) }
-    return folded.firstOrNull { it.second == wanted }?.first
-        ?: folded.firstOrNull { it.second.startsWith(wanted) }?.first
-        ?: folded.firstOrNull { wanted in it.second.split(' ', '-', '.') }?.first
-        ?: folded.firstOrNull { wanted in it.second }?.first
-        ?: folded.firstOrNull { it.second.length >= 3 && it.second in wanted }?.first
-}
+/** Elige la app instalada cuyo nombre mejor casa con lo dicho; si dos se parecen igual, no elige ninguna. */
+internal fun bestApp(name: String, apps: List<Pair<String, String>>): Pair<String, String>? =
+    (AppMatcher.resolve(name, apps) as? AppMatch.Found)?.app

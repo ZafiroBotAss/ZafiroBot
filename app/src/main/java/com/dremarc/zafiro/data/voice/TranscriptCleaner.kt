@@ -69,6 +69,11 @@ object SpanishNumbers {
         return null
     }
 
+    fun mentionsNumber(text: String): Boolean = text.split(' ').any {
+        val w = strip(it)
+        w !in SINGULAR && (w in UNITS || w in TENS)
+    }
+
     fun normalize(text: String): String {
         if (text.isBlank()) return text
         return replaceNumbers(replaceTimes(text))

@@ -1269,5 +1269,6 @@
  "Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.": "Zafiro is using the microphone; I'll listen again as soon as it finishes.",
  "No puedo abrir el micrófono; reintento con calma.": "I can't open the microphone; retrying calmly.",
  "Otra app está usando el micrófono; sigo cuando lo suelte.": "Another app is using the microphone; I'll resume when it lets go.",
- "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "If the phone plays loud sound (a video or music), use headphones or lower the volume: the speaker mixes with your voice and can't be fully separated."
+ "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "If the phone plays loud sound (a video or music), use headphones or lower the volume: the speaker mixes with your voice and can't be fully separated.",
+ "¿Cuál abro: {0}? Dímelo otra vez con el nombre completo.": "Which one should I open: {0}? Say it again with the full name."
 }
