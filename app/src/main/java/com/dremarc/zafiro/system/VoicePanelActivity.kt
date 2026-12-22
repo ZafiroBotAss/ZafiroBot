@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.system
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,10 +19,15 @@ class VoicePanelActivity : ComponentActivity() {
     /** Abierto al decir «Zafiro»: conversación manos libres. */
     private val handsFree = mutableStateOf(false)
 
+    /** Con el teléfono bloqueado no se compone el panel: ni escucha, ni ejecuta, ni habla. */
+    private val unlocked = mutableStateOf(false)
+    private var asking = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Botón de encendido o mosaico con el teléfono bloqueado: el panel aparece y pide desbloquear.
+        // Botón de encendido o mosaico con el teléfono bloqueado: aparece y pide desbloquear.
         QuickAccess.showOverLockScreen(this)
+        unlocked.value = !isLocked()
         // Mientras el panel está abierto, la escucha de «Zafiro» suelta el micrófono.
         WakeWordService.panelAlive = true
         WakeWord.pause(WakePause.PANEL)
@@ -31,7 +37,9 @@ class VoicePanelActivity : ComponentActivity() {
         setContent {
             val settings by container.settingsRepository.settings.collectAsStateWithLifecycle()
             ZafiroTheme(darkTheme = settings.darkTheme, tintSystemBars = false) {
-                VoicePanel(controller = container.voice, onDismiss = ::finish, handsFree = handsFree.value)
+                if (unlocked.value) {
+                    VoicePanel(controller = container.voice, onDismiss = ::finish, handsFree = handsFree.value)
+                }
             }
         }
     }
@@ -39,6 +47,37 @@ class VoicePanelActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(AssistantEntry.EXTRA_HANDS_FREE, false)) handsFree.value = true
+        // Llamado otra vez con el teléfono vuelto a bloquear.
+        if (isLocked()) lockPanel()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!isLocked()) {
+            unlocked.value = true
+            return
+        }
+        lockPanel()
+        if (asking) return
+        asking = true
+        QuickAccess.requestUnlock(this) {
+            asking = false
+            unlocked.value = true
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Pantalla apagada con el panel abierto.
+        if (isLocked()) lockPanel()
+    }
+
+    private fun isLocked(): Boolean = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+
+    private fun lockPanel() {
+        if (!unlocked.value) return
+        unlocked.value = false
+        (application as ZafiroApplication).container.voiceIfCreated()?.stopListening()
     }
 
     override fun onUserLeaveHint() {

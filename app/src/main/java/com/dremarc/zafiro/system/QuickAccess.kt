@@ -106,9 +106,7 @@ object QuickAccess {
     }
 
     /**
-     * Deja ver el panel sobre la pantalla bloqueada y enciende la pantalla. Si el teléfono
-     * está bloqueado pide desbloquear: si la persona cancela, el panel se cierra para que
-     * nadie use el asistente sin desbloquear.
+     * Deja ver el panel sobre la pantalla bloqueada y enciende la pantalla.
      */
     fun showOverLockScreen(activity: Activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -118,9 +116,17 @@ object QuickAccess {
             @Suppress("DEPRECATION")
             activity.window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
+    }
+
+    /**
+     * Pide desbloquear. Solo [onUnlocked] deja usar el asistente; si la persona cancela o falla,
+     * la pantalla se cierra.
+     */
+    fun requestUnlock(activity: Activity, onUnlocked: () -> Unit) {
         val keyguard = activity.getSystemService(KeyguardManager::class.java) ?: return
-        if (!keyguard.isKeyguardLocked) return
+        if (!keyguard.isKeyguardLocked) return onUnlocked()
         keyguard.requestDismissKeyguard(activity, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() = onUnlocked()
             override fun onDismissCancelled() = activity.finish()
             override fun onDismissError() = activity.finish()
         })
