@@ -37,9 +37,9 @@ object VoskSpec {
     const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip"
     const val MODEL_NAME = "vosk-model-small-es-0.42"
 
-    /** El zip pesa unos 39 MB; se aceptan márgenes por si el servidor lo vuelve a comprimir. */
-    const val MODEL_MIN_ZIP = 20L * 1024 * 1024
-    const val MODEL_MAX_ZIP = 80L * 1024 * 1024
+    /** Huella fijada: si el servidor publica otro zip hay que actualizar tamaño y huella. */
+    const val MODEL_SIZE = 39_817_833L
+    const val MODEL_SHA256 = "09b239888f633ef2f0b4e09736e3d9936acfd810bc65d53fad45261762c6511f"
 
     /** Tope al descomprimir, para que un zip roto o tramposo no llene el teléfono. */
     const val MODEL_MAX_UNPACKED = 250L * 1024 * 1024
@@ -140,8 +140,8 @@ class VoskDownloader private constructor(context: Context) {
     private suspend fun installModel(temp: File) {
         if (VoskFiles.modelReady(app)) return
         val zipFile = File(temp, "model.zip")
-        val (size, _) = fetch(VoskSpec.MODEL_URL, zipFile, VoskSpec.MODEL_MAX_ZIP, tr("Modelo de español"))
-        if (size < VoskSpec.MODEL_MIN_ZIP) throw IOException(tr("el archivo descargado no coincide con el publicado"))
+        val (size, hash) = fetch(VoskSpec.MODEL_URL, zipFile, VoskSpec.MODEL_SIZE, tr("Modelo de español"))
+        if (size != VoskSpec.MODEL_SIZE || hash != VoskSpec.MODEL_SHA256) throw IOException(tr("el archivo descargado no coincide con el publicado"))
         val unpacked = File(temp, "model")
         val files = mutableSetOf<String>()
         var total = 0L
