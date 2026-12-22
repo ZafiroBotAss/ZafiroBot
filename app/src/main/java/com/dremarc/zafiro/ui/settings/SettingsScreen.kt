@@ -7,6 +7,10 @@ import dev.chrisbanes.haze.haze
 import androidx.compose.foundation.layout.fillMaxSize
 import com.dremarc.zafiro.i18n.tr
 import androidx.activity.compose.BackHandler
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +82,91 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showKey by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
-    BackHandler(enabled = page != null) { page = null }
+    var category by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showDisclosure by remember { mutableStateOf(false) }
+    BackHandler(enabled = page != null || category != null) { if (page != null) page = null else category = null }
+    val context = LocalContext.current
+    val tick = rememberResumeTick()
+    val setup = rememberSetupList(tick)
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    fun openCategory(target: SettingsCategory, showAdvanced: Boolean) {
+        category = target
+        expanded = showAdvanced
+        page = null
+    }
+
+    fun openItem(item: SettingsItem) {
+        when (item) {
+            SettingsItem.MODS -> onOpenMods()
+            SettingsItem.EXTENSIONS -> onOpenExtensions()
+            SettingsItem.CONNECTIONS -> onOpenConnections()
+            SettingsItem.PENDING -> onOpenPending()
+            SettingsItem.MEMORY -> onOpenMemory()
+            SettingsItem.CLOUD_PRIVACY -> openCategory(placeOf(SettingsItem.VOICE_OUTPUT).category, placeOf(SettingsItem.VOICE_OUTPUT).advanced)
+            else -> {
+                val target = pageOf(item)
+                if (target != null) page = target else placeOf(item).let { openCategory(it.category, it.advanced) }
+            }
+        }
+    }
+
+    fun onSetupAction(step: SetupStep) {
+        when (step) {
+            SetupStep.MICROPHONE -> micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            SetupStep.ASSISTANT -> openAssistantSettings(context)
+            SetupStep.OVERLAY -> openOverlaySettings(context)
+            SetupStep.OFFLINE_VOICE -> placeOf(SettingsItem.SPEECH_ENGINE).let { openCategory(it.category, it.advanced) }
+            SetupStep.ACCESSIBILITY -> showDisclosure = true
+        }
+    }
+
+    if (showDisclosure) AccessibilityDisclosureDialog(onDismiss = { showDisclosure = false })
+
+    @Composable
+    fun itemRow(item: SettingsItem, inSearch: Boolean) {
+        val summary = if (inSearch) tr(placeOf(item).category.title) + " · " + tr(item.summary) else tr(item.summary)
+        when (item) {
+            SettingsItem.DARK_THEME -> ThemeRow(darkTheme = draft.darkTheme, onChange = { value ->
+                viewModel.edit { it.copy(darkTheme = value) }
+                viewModel.save()
+            })
+            else -> MenuRow(
+                icon = item.icon(),
+                title = tr(item.title),
+                summary = summary,
+                onClick = { openItem(item) },
+                value = when (item) {
+                    SettingsItem.MODEL -> tr("Ahora: {0}", draft.model.ifBlank { AppSettings.DEFAULT_MODEL })
+                    SettingsItem.APPEARANCE -> if (draft.webSearchEnabled) tr("Búsqueda web: activada") else tr("Búsqueda web: apagada")
+                    else -> null
+                },
+            )
+        }
+    }
+
+    @Composable
+    fun itemCard(item: SettingsItem) {
+        when (item) {
+            SettingsItem.MIC_PERMISSION -> MicPermissionCard(tick)
+            SettingsItem.VOICE_OUTPUT -> VoiceOutputCard()
+            SettingsItem.VOICE_STYLE -> VoiceStyleCard()
+            SettingsItem.SPEECH_ENGINE -> SpeechEngineCard()
+            SettingsItem.LISTEN_DISTANCE -> ListenDistanceCard()
+            SettingsItem.BARGE_IN -> BargeInCard()
+            SettingsItem.TRANSCRIPT -> TranscriptCard()
+            SettingsItem.DEFAULT_ASSISTANT -> DefaultAssistantCard(tick)
+            SettingsItem.WAKE_WORD -> WakeWordCard(tick)
+            SettingsItem.OVERLAY_ORB -> OverlayOrbCard(tick)
+            SettingsItem.QUICK_ACCESS -> QuickAccessSection(tick)
+            SettingsItem.ACCESSIBILITY_PERMISSION -> AccessibilityPermissionCard(tick)
+            SettingsItem.NOTIFICATION_ACCESS -> NotificationAccessCard(tick)
+            SettingsItem.BRIDGE -> BridgeSection()
+            else -> itemRow(item, inSearch = false)
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.uiEvents.collect { event ->
@@ -88,11 +176,18 @@ fun SettingsScreen(
 
     val haze = remember { HazeState() }
     Scaffold(
-        topBar = { AcrylicTopBar(haze, tr(page?.title ?: "Ajustes")) { if (page == null) onBack() else page = null } },
+        topBar = {
+            AcrylicTopBar(haze, tr(page?.title ?: category?.title ?: "Ajustes")) {
+                when {
+                    page != null -> page = null
+                    category != null -> category = null
+                    else -> onBack()
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        // Cada página recuerda su propio desplazamiento y empieza arriba.
-        val scroll = remember(page) { ScrollState(0) }
+        val scroll = remember(page, category) { ScrollState(0) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -103,23 +198,24 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             when (page) {
-                null -> SettingsMenu(
-                    darkTheme = draft.darkTheme,
-                    onDarkThemeChange = { value ->
-                        viewModel.edit { it.copy(darkTheme = value) }
-                        viewModel.save()
-                    },
-                    onOpen = {
-                        when (it) {
-                            SettingsPage.MODS -> onOpenMods()
-                            SettingsPage.EXTENSIONS -> onOpenExtensions()
-                            SettingsPage.CONNECTIONS -> onOpenConnections()
-                            SettingsPage.PENDING -> onOpenPending()
-                            SettingsPage.MEMORY -> onOpenMemory()
-                            else -> page = it
-                        }
-                    },
-                )
+                null -> if (category == null) {
+                    SettingsLanding(
+                        query = query,
+                        onQueryChange = { query = it },
+                        setup = setup,
+                        onSetupAction = ::onSetupAction,
+                        onOpenCategory = { openCategory(it, false) },
+                        searchRow = { itemRow(it, inSearch = true) },
+                    )
+                } else {
+                    CategoryPage(
+                        category = category!!,
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it },
+                        row = { itemRow(it, inSearch = false) },
+                        card = { itemCard(it) },
+                    )
+                }
                 SettingsPage.CLAUDE -> SectionCard(title = "Anthropic", icon = ZIcons.Auto) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         OutlinedTextField(
@@ -197,7 +293,6 @@ fun SettingsScreen(
                         onCheckedChange = { value -> viewModel.edit { it.copy(darkTheme = value) } },
                     )
                 }
-                SettingsPage.VOICE -> VoiceAssistantSection()
                 SettingsPage.BACKGROUND -> BackgroundSection()
                 SettingsPage.APP_CONTROL -> AppControlSection()
                 SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)

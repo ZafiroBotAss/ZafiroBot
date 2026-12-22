@@ -55,7 +55,6 @@ internal enum class SettingsPage(
     CLAUDE("Claude Code", "Clave opcional y personalidad", { ZIcons.Claude }, true),
     MODEL("Modelo", "Modelo que usa el chat", { Icons.Filled.Memory }, true),
     FREE_AI("Otras IA", "Groq, Gemini, OpenAI, Mistral y muchas más", { ZIcons.OpenRouter }, true),
-    VOICE("Asistente predeterminado", "Micrófono, accesibilidad y asistente del sistema", { ZIcons.Mic }, false),
     BACKGROUND("Segundo plano", "Batería, inicio automático y última vez que funcionó", { Icons.Filled.Notifications }, false),
     APP_CONTROL("Control de apps", "Apps que Zafiro puede tocar, con tu sí en cada paso", { ZIcons.Apps }, false),
     ABOUT("Actualizaciones", "Versión, novedades y GitHub", { Icons.Filled.SystemUpdate }, false),
@@ -71,55 +70,10 @@ internal enum class SettingsPage(
     STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),
 }
 
-private val MAIN_PAGES = listOf(SettingsPage.CONNECTIONS, SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE, SettingsPage.BACKGROUND, SettingsPage.APP_CONTROL, SettingsPage.MESSAGES, SettingsPage.PENDING, SettingsPage.MEMORY, SettingsPage.AI_CONTEXT)
-private val UPDATE_PAGES = listOf(SettingsPage.ABOUT)
-private val ADVANCED_PAGES = listOf(
-    SettingsPage.APPEARANCE,
-    SettingsPage.EXTENSIONS,
-    SettingsPage.MODS,
-    SettingsPage.LANGUAGE,
-    SettingsPage.BACKUP,
-    SettingsPage.STORAGE,
-)
+internal fun pageOf(item: SettingsItem): SettingsPage? = SettingsPage.entries.firstOrNull { it.name == item.name }
 
 @Composable
-internal fun SettingsMenu(
-    darkTheme: Boolean,
-    onDarkThemeChange: (Boolean) -> Unit,
-    onOpen: (SettingsPage) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.screenMargin)) {
-        RowsCard {
-            MAIN_PAGES.forEachIndexed { index, page ->
-                if (index > 0) RowDivider()
-                MenuRow(page = page, onClick = { onOpen(page) })
-            }
-            RowDivider()
-            ThemeRow(darkTheme = darkTheme, onChange = onDarkThemeChange)
-            UPDATE_PAGES.forEach { page ->
-                RowDivider()
-                MenuRow(page = page, onClick = { onOpen(page) })
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text(
-                tr("Avanzado"),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.xs).semantics { heading() },
-            )
-            RowsCard {
-                ADVANCED_PAGES.forEachIndexed { index, page ->
-                    if (index > 0) RowDivider()
-                    MenuRow(page = page, onClick = { onOpen(page) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowsCard(content: @Composable () -> Unit) {
+internal fun RowsCard(content: @Composable () -> Unit) {
     Surface(
         shape = Arena.cardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -131,7 +85,7 @@ private fun RowsCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun RowDivider() {
+internal fun RowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = 72.dp),
         color = MaterialTheme.colorScheme.outlineVariant,
@@ -139,7 +93,7 @@ private fun RowDivider() {
 }
 
 @Composable
-private fun RowIcon(icon: ImageVector) {
+internal fun RowIcon(icon: ImageVector) {
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Box(
         modifier = Modifier
@@ -157,9 +111,7 @@ private fun RowIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun MenuRow(page: SettingsPage, onClick: () -> Unit) {
-    val title = tr(page.title)
-    val summary = tr(page.summary)
+internal fun MenuRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit, value: String? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -169,16 +121,19 @@ private fun MenuRow(page: SettingsPage, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        RowIcon(page.icon())
+        RowIcon(icon)
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
+            if (value != null) {
+                Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
         }
         Icon(
             imageVector = Icons.Filled.ChevronRight,
@@ -189,7 +144,7 @@ private fun MenuRow(page: SettingsPage, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ThemeRow(darkTheme: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ThemeRow(darkTheme: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

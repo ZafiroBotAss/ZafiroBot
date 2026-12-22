@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,23 +51,7 @@ import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.theme.Spacing
 
-private data class VoiceStatus(
-    val microphone: Boolean,
-    val accessibility: Boolean,
-    val notifications: Boolean,
-    val assistant: Boolean,
-)
-
-private fun readStatus(context: Context): VoiceStatus {
-    return VoiceStatus(
-        microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-        accessibility = BackgroundSystem.accessibilityOn(context),
-        notifications = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName),
-        assistant = QuickAccess.isAssistant(context),
-    )
-}
-
-private fun openFirst(context: Context, vararg actions: String) {
+internal fun openFirst(context: Context, vararg actions: String) {
     for (action in actions) {
         try {
             context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -76,111 +61,128 @@ private fun openFirst(context: Context, vararg actions: String) {
     }
 }
 
-/** Ajustes del asistente de voz: estado de cada permiso y acceso directo a las pantallas del sistema. */
+internal fun hasMicrophone(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+internal fun openAssistantSettings(context: Context) =
+    openFirst(context, Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
+
+internal fun openOverlaySettings(context: Context) {
+    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
 @Composable
-internal fun VoiceAssistantSection() {
-    val context = LocalContext.current
-    var refresh by remember { mutableIntStateOf(0) }
+internal fun rememberResumeTick(): Int {
+    var tick by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) tick++ }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val status = remember(refresh) { readStatus(context) }
-    var showDisclosure by remember { mutableStateOf(false) }
-    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    return tick
+}
 
-    SectionCard(title = tr("Asistente de voz"), icon = ZIcons.Wave) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            MutedText(
-                tr("Todo es opcional y lo activas tú. Nada sale del teléfono salvo lo que tú le pides a la IA; Zafiro no guarda ni registra lo que lee.")
-            )
-        }
-    }
+@Composable
+internal fun VoiceIntroNote() {
+    MutedText(
+        tr("Todo es opcional y lo activas tú. Nada sale del teléfono salvo lo que tú le pides a la IA; Zafiro no guarda ni registra lo que lee.")
+    )
+}
 
-    VoiceOutputCard()
-
-    VoiceStyleCard()
-
-    SpeechEngineCard()
-
-    TranscriptCard()
-
-    BargeInCard()
-
-    ListenDistanceCard()
-
-    WakeWordCard(refresh)
-
+@Composable
+internal fun MicPermissionCard(refresh: Int) {
+    val context = LocalContext.current
+    var granted by remember(refresh) { mutableStateOf(hasMicrophone(context)) }
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = hasMicrophone(context) }
     PermissionCard(
         title = tr("Micrófono"),
         icon = ZIcons.Mic,
-        enabled = status.microphone,
+        enabled = granted,
         description = tr("Para escucharte cuando hablas con el asistente. El reconocimiento de voz lo hace el sistema."),
         action = tr("Conceder permiso"),
         onClick = { micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
     )
+}
+
+@Composable
+internal fun AccessibilityPermissionCard(refresh: Int) {
+    val context = LocalContext.current
+    val enabled = remember(refresh) { BackgroundSystem.accessibilityOn(context) }
+    var showDisclosure by remember { mutableStateOf(false) }
     PermissionCard(
         title = tr("Accesibilidad"),
         icon = ZIcons.Accessibility,
-        enabled = status.accessibility,
+        enabled = enabled,
         description = tr("Permite leer lo que hay en pantalla y pulsar o escribir por ti cuando lo pides."),
         action = tr("Abrir ajustes de accesibilidad"),
         onClick = { showDisclosure = true },
     )
+    if (showDisclosure) AccessibilityDisclosureDialog(onDismiss = { showDisclosure = false })
+}
+
+@Composable
+internal fun NotificationAccessCard(refresh: Int) {
+    val context = LocalContext.current
+    val enabled = remember(refresh) { NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName) }
     PermissionCard(
         title = tr("Acceso a notificaciones"),
         icon = ZIcons.Notifications,
-        enabled = status.notifications,
+        enabled = enabled,
         description = tr("Permite leerte tus notificaciones recientes. Solo se guardan en memoria, nunca en disco."),
         action = tr("Abrir acceso a notificaciones"),
         onClick = { openFirst(context, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) },
     )
+}
+
+@Composable
+internal fun DefaultAssistantCard(refresh: Int) {
+    val context = LocalContext.current
+    val enabled = remember(refresh) { QuickAccess.isAssistant(context) }
     PermissionCard(
         title = tr("Asistente predeterminado"),
         icon = ZIcons.Gem,
-        enabled = status.assistant,
+        enabled = enabled,
         description = tr("Para llamar a Zafiro con el gesto de asistente o manteniendo pulsado el botón de encendido."),
         action = tr("Abrir ajustes del asistente"),
-        onClick = {
-            openFirst(context, Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
+        onClick = { openAssistantSettings(context) },
+    )
+}
+
+@Composable
+internal fun AccessibilityDisclosureDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Uso del servicio de accesibilidad")) },
+        text = {
+            Text(
+                tr(
+                    "Zafiro usa el servicio de accesibilidad de Android solo para que el asistente de voz pueda leer el texto de la pantalla que tienes abierta, pulsar botones y escribir en campos cuando tú se lo pides. " +
+                        "No lee campos de contraseña, no guarda ni registra lo que ve y no lo envía a ningún sitio salvo el texto que tú decidas mandar a la IA. " +
+                        "Puedes desactivarlo cuando quieras en los ajustes de accesibilidad."
+                )
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    openFirst(context, Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Entiendo y continúo")) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Cancelar")) }
         },
     )
-
-    OverlayOrbCard(refresh)
-
-    QuickAccessSection(refresh)
-
-    BridgeSection()
-
-    if (showDisclosure) {
-        AlertDialog(
-            onDismissRequest = { showDisclosure = false },
-            title = { Text(tr("Uso del servicio de accesibilidad")) },
-            text = {
-                Text(
-                    tr(
-                        "Zafiro usa el servicio de accesibilidad de Android solo para que el asistente de voz pueda leer el texto de la pantalla que tienes abierta, pulsar botones y escribir en campos cuando tú se lo pides. " +
-                            "No lee campos de contraseña, no guarda ni registra lo que ve y no lo envía a ningún sitio salvo el texto que tú decidas mandar a la IA. " +
-                            "Puedes desactivarlo cuando quieras en los ajustes de accesibilidad."
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDisclosure = false
-                        openFirst(context, Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(tr("Entiendo y continúo")) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDisclosure = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Cancelar")) }
-            },
-        )
-    }
 }
 
 @Composable
