@@ -180,7 +180,7 @@ fun ArenaModelSheet(
                         logo = { ProviderLogo(provider, size = ROW_LOGO) },
                         title = provider.label,
                         detail = when {
-                            !configured -> tr("Añade tu clave en Ajustes → Otras IA")
+                            !configured -> tr("Añade tu clave en Ajustes → IA y claves → Otras IA")
                             provider is CustomProvider -> "${config.model} · ${hostOf(provider.url)}"
                             provider.paid -> "${config.model} · ${tr("De pago")}"
                             else -> config.model

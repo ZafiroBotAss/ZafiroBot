@@ -161,7 +161,7 @@ internal fun VoiceOutputCard() {
                 MutedText(tr("El texto que se lee se envía a {0} y puede gastar cuota o costar dinero. Si falla, tarda o el texto es largo, se usa la voz del teléfono.", provider))
                 if (source == TtsEngine.GEMINI) {
                     MutedText(tr("Usa tu clave de Gemini. En el plan gratuito, Google puede usar ese texto para mejorar sus productos."))
-                    if (!hasKey) MutedText(tr("Falta la clave de Gemini: añádela en Ajustes → Otras IA."))
+                    if (!hasKey) MutedText(tr("Falta la clave de Gemini: añádela en Ajustes → IA y claves → Otras IA."))
                 } else {
                     OutlinedTextField(
                         value = elevenKey,

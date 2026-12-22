@@ -172,7 +172,7 @@ internal fun ModelList(
         }
         val openCodeHint = when {
             !openCodeInstalled -> tr("No instalado. Instálalo en Terminal → Herramientas de IA")
-            openCodeModel == null -> tr("Añade tu clave en Ajustes → Otras IA")
+            openCodeModel == null -> tr("Añade tu clave en Ajustes → IA y claves → Otras IA")
             else -> openCodeModel
         }
         Option(
@@ -192,7 +192,7 @@ internal fun ModelList(
                 detail = if (configured) {
                     "$name · ${if (provider.paid) tr("De pago") else tr("Gratis")}"
                 } else {
-                    tr("Añade tu clave en Ajustes → Otras IA")
+                    tr("Añade tu clave en Ajustes → IA y claves → Otras IA")
                 },
                 selected = pinned == provider,
                 enabled = configured,

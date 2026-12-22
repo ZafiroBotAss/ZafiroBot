@@ -44,13 +44,13 @@ object MemoryFeedback {
         ForgetParser.parse(userText)?.let { what ->
             return when (val outcome = memory.forget(what)) {
                 is ForgetOutcome.Forgot -> tr("Olvidé: {0}", outcome.item.text)
-                is ForgetOutcome.Pinned -> tr("Ese recuerdo está fijado. Dime su texto completo o bórralo en Ajustes → Memoria.")
-                is ForgetOutcome.Ambiguous -> tr("Hay varios recuerdos parecidos. Bórralo a mano en Ajustes → Memoria.")
-                ForgetOutcome.NotFound -> tr("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Memoria.")
+                is ForgetOutcome.Pinned -> tr("Ese recuerdo está fijado. Dime su texto completo o bórralo en Ajustes → Asistente y «Zafiro» → Memoria.")
+                is ForgetOutcome.Ambiguous -> tr("Hay varios recuerdos parecidos. Bórralo a mano en Ajustes → Asistente y «Zafiro» → Memoria.")
+                ForgetOutcome.NotFound -> tr("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Asistente y «Zafiro» → Memoria.")
             }
         }
         if (RememberParser.parse(userText) == null) return null
-        if (!memory.enabled()) return tr("La memoria está apagada. Actívala en Ajustes → Memoria.")
+        if (!memory.enabled()) return tr("La memoria está apagada. Actívala en Ajustes → Asistente y «Zafiro» → Memoria.")
         return when (val outcome = memory.captureExplicit(userText)) {
             is RememberOutcome.Added -> tr("Lo recordaré: {0}", outcome.item.text)
             is RememberOutcome.Updated -> tr("Lo recordaré: {0}", outcome.item.text)

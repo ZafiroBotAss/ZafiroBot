@@ -42,7 +42,7 @@ class OpenCodeAssistantRepository(
             )
         }
         val model = openCodeModel(settings) ?: throw ChatException(
-            AppError.Unavailable(tr("OpenCode necesita una clave. Añade tu clave en Ajustes → Otras IA.")),
+            AppError.Unavailable(tr("OpenCode necesita una clave. Añade tu clave en Ajustes → IA y claves → Otras IA.")),
         )
         val args = openCodeArgs(model, openCodePrompt(settings, history, userText, attachments))
         val process = try {

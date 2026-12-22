@@ -111,7 +111,7 @@ internal fun AiToolsDialog(store: TerminalSessionStore, onDismiss: () -> Unit) {
                 }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 MutedText(
-                    tr("Para pasar tus claves a la Terminal: Ajustes → Otras IA. Después reinicia la terminal."),
+                    tr("Para pasar tus claves a la Terminal: Ajustes → IA y claves → Otras IA. Después reinicia la terminal."),
                 )
             }
         },
