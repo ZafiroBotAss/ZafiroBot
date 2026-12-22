@@ -22,7 +22,7 @@ import com.dremarc.zafiro.domain.model.TokenUsage
  * - content_block_delta / citations_delta -> Sources (cited pages)
  * - error                                 -> throws ChatException
  */
-internal class StreamDecoder {
+internal class StreamDecoder(private val withConnections: Boolean = false) {
 
     private val sources = LinkedHashMap<String, WebSource>()
 
@@ -67,7 +67,7 @@ internal class StreamDecoder {
                     when (error?.str("type")) {
                         "authentication_error", "permission_error" -> AppError.InvalidApiKey
                         "rate_limit_error" -> AppError.RateLimited
-                        else -> AppError.Server(message)
+                        else -> connectionError(message).takeIf { withConnections } ?: AppError.Server(message)
                     },
                 )
             }

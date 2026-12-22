@@ -2,6 +2,7 @@ package com.dremarc.zafiro.data.connections
 
 import com.dremarc.zafiro.data.extensions.McpOAuth
 import com.dremarc.zafiro.data.extensions.McpServer
+import com.dremarc.zafiro.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -26,8 +27,8 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 
-/** Error que se puede mostrar tal cual al usuario. */
-class OAuthException(message: String) : IOException(message)
+/** Error que se puede mostrar tal cual al usuario. [rejected]: el servidor ya no acepta la sesión guardada. */
+class OAuthException(message: String, val rejected: Boolean = false) : IOException(message)
 
 /** Lo que hace falta para abrir el navegador y luego canjear el código. */
 data class PendingSignIn(val authorizationUrl: String, val state: String, val verifier: String, val oauth: McpOAuth)
@@ -41,7 +42,11 @@ data class PendingSignIn(val authorizationUrl: String, val state: String, val ve
  *
  * Los tokens nunca salen de aquí salvo hacia el servidor de tokens y, después, hacia la API de Claude.
  */
-class McpOAuthFlow(private val http: OkHttpClient, private val clock: () -> Long = System::currentTimeMillis) {
+class McpOAuthFlow(client: OkHttpClient, private val clock: () -> Long = System::currentTimeMillis) {
+
+    private val http = client.bounded(seconds = 20)
+    /** Códigos, secretos y tokens van solo a la dirección anunciada: aquí no se siguen redirecciones. */
+    private val direct = http.newBuilder().followRedirects(false).build()
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -53,7 +58,7 @@ class McpOAuthFlow(private val http: OkHttpClient, private val clock: () -> Long
                 val resource = protectedResource(server.url, resourceMetadataHint)
                 val issuer = resource?.issuer ?: base.issuer.ifBlank { origin(server.url) }
                 val metadata = authorizationServer(issuer)
-                    ?: throw OAuthException("El servidor no publica cómo iniciar sesión.")
+                    ?: throw OAuthException(tr("El servidor no publica cómo iniciar sesión."))
                 oauth = oauth.copy(
                     authorizationEndpoint = metadata.str("authorization_endpoint").orEmpty(),
                     tokenEndpoint = metadata.str("token_endpoint").orEmpty(),
@@ -64,11 +69,13 @@ class McpOAuthFlow(private val http: OkHttpClient, private val clock: () -> Long
                 )
             }
             if (!isHttps(oauth.authorizationEndpoint) || !isHttps(oauth.tokenEndpoint)) {
-                throw OAuthException("El servidor de inicio de sesión no usa HTTPS.")
+                throw OAuthException(tr("El servidor de inicio de sesión no usa HTTPS."))
             }
             if (oauth.clientId.isBlank() || oauth.registered && base.redirectUri != redirectUri) {
                 if (!isHttps(oauth.registrationEndpoint)) {
-                    throw OAuthException("Este servidor necesita un Client ID: pégalo en la conexión.")
+                    throw OAuthException(
+                        tr("Este servidor necesita un Client ID. Quita la conexión y agrégala otra vez con tu Client ID."),
+                    )
                 }
                 oauth = oauth.copy(clientId = register(oauth.registrationEndpoint, redirectUri), clientSecret = "", registered = true)
             }
@@ -112,6 +119,9 @@ class McpOAuthFlow(private val http: OkHttpClient, private val clock: () -> Long
         tokenRequest(pending.oauth, form)
     }
 
+    /** El token ya caducó, según la hora que dio el servidor. */
+    fun expired(server: McpServer): Boolean = server.oauth?.expiresAt?.let { it != 0L && it <= clock() } ?: false
+
     /** Devuelve el servidor con un token vigente; refresca si caduca en menos de un minuto. */
     suspend fun fresh(server: McpServer): McpServer {
         val oauth = server.oauth ?: return server
@@ -133,14 +143,17 @@ class McpOAuthFlow(private val http: OkHttpClient, private val clock: () -> Long
 
     private fun tokenRequest(oauth: McpOAuth, form: FormBody): Pair<String, McpOAuth> {
         val request = Request.Builder().url(oauth.tokenEndpoint).header("Accept", "application/json").post(form).build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
+        direct.newCall(request).execute().use { response ->
+            val body = response.limitedText()
             val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
             if (!response.isSuccessful || obj == null) {
                 val reason = obj?.str("error_description") ?: obj?.str("error") ?: "HTTP ${response.code}"
-                throw OAuthException("No se pudo iniciar sesión: ${reason.take(160)}")
+                throw OAuthException(
+                    tr("No se pudo iniciar sesión: {0}", oneLine(reason, 160)),
+                    rejected = response.code in REJECTED && obj?.str("error") !in TEMPORARY,
+                )
             }
-            val token = obj.str("access_token") ?: throw OAuthException("El servidor no devolvió un token.")
+            val token = obj.str("access_token") ?: throw OAuthException(tr("El servidor no devolvió un token."))
             val expiresIn = obj.str("expires_in")?.toLongOrNull()
             return token to oauth.copy(
                 refreshToken = obj.str("refresh_token") ?: oauth.refreshToken,
@@ -182,22 +195,24 @@ class McpOAuthFlow(private val http: OkHttpClient, private val clock: () -> Long
         val request = Request.Builder().url(endpoint)
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
-        http.newCall(request).execute().use { response ->
-            val obj = runCatching { json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject }.getOrNull()
+        direct.newCall(request).execute().use { response ->
+            val obj = runCatching { json.parseToJsonElement(response.limitedText()).jsonObject }.getOrNull()
             return obj?.str("client_id")?.takeIf { response.isSuccessful }
-                ?: throw OAuthException("El servidor no aceptó registrar a Zafiro (HTTP ${response.code}).")
+                ?: throw OAuthException(tr("El servidor no aceptó registrar a Zafiro (HTTP {0}).", response.code))
         }
     }
 
     private fun getJson(url: String): JsonObject? = runCatching {
         http.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { response ->
             if (!response.isSuccessful) return null
-            json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
+            json.parseToJsonElement(response.limitedText()).jsonObject
         }
     }.getOrNull()
 
     companion object {
         private const val REFRESH_MARGIN_MS = 60_000L
+        private val REJECTED = setOf(400, 401)
+        private val TEMPORARY = setOf("temporarily_unavailable", "server_error", "slow_down")
         private val random = SecureRandom()
 
         internal fun origin(url: String): String {

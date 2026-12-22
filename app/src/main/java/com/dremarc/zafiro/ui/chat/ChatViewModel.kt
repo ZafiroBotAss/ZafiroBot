@@ -41,6 +41,8 @@ import java.io.IOException
 import com.dremarc.zafiro.data.usage.UsageLog
 import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.TokenUsage
+import com.dremarc.zafiro.domain.routing.ActiveConnections
+import com.dremarc.zafiro.domain.routing.ConnectionsUse
 import com.dremarc.zafiro.domain.routing.ResponseMarks
 import com.dremarc.zafiro.domain.tasks.TASK_RULE
 import com.dremarc.zafiro.domain.whatsapp.WHATSAPP_RULE
@@ -89,7 +91,11 @@ class ChatViewModel(
     private val usageLog: UsageLog,
     private val chatMemory: com.dremarc.zafiro.memory.ChatMemory? = null,
     private val phoneContext: PhoneContextSource? = null,
+    private val activeConnections: () -> ActiveConnections = { ActiveConnections() },
 ) : ViewModel() {
+
+    /** Avisos ya dados de que las conexiones no se usan: uno por motivo, no en cada mensaje. */
+    private val warnedConnections = mutableSetOf<ConnectionsUse>()
 
     private val activeId = MutableStateFlow<String?>(null)
     private val transient = MutableStateFlow(Transient())
@@ -304,13 +310,22 @@ class ChatViewModel(
         // "Qué pendientes tengo" se responde en el teléfono, sin IA.
         val local = phoneContext?.takeIf { attachments.isEmpty() && CommandParser.parse(text) == VoiceCommand.ListReminders }
         val memoryBlock = if (local == null) chatMemory?.contextBlock(text).orEmpty() else ""
-        val withMemory = if (memoryBlock.isBlank()) appSettings else appSettings.copy(
+        val connections = activeConnections()
+        val connectionsUse = ConnectionsUse.of(appSettings, history, attachments)
+        if (local == null) {
+            connectionsUse.warning(connections)?.let { if (warnedConnections.add(connectionsUse)) notify(it) }
+        }
+        // Si otra IA falla y acaba respondiendo Claude, tampoco se usan: es lo que se avisó.
+        val useConnections = connectionsUse == ConnectionsUse.API
+        val withMemory = appSettings.copy(
             systemPrompt = listOf(appSettings.systemPrompt, memoryBlock).filter(String::isNotBlank).joinToString("\n\n"),
+            connectionsEnabled = useConnections,
         )
         val streamSettings = if (local != null) withMemory else phoneContext?.snapshot(
             request = text,
             previous = history.lastOrNull { it.role == Role.USER }?.text.orEmpty(),
-            toolsActive = appSettings.webSearchEnabled || appSettings.extensionsEnabled,
+            toolsActive = appSettings.webSearchEnabled || appSettings.extensionsEnabled ||
+                (useConnections && connections.servers),
         )?.attach(withMemory) ?: withMemory
         val answer = StringBuilder()
         var sources: List<WebSource> = emptyList()

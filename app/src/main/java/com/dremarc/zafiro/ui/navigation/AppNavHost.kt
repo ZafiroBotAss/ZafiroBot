@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.navigation
 
+import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.settings.LanguageSection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -119,6 +120,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 usageLog = container.usage,
                 chatMemory = container.chatMemory,
                 phoneContext = container.phoneContext,
+                activeConnections = { container.connections.active() },
             )
         },
     )
@@ -182,10 +184,13 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
                         whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
                         tasks = remember {
-                            com.dremarc.zafiro.ui.chat.components.TaskActions(add = { proposal ->
-                                val result = withContext(Dispatchers.IO) { container.reminders.addFromText(proposal.asPendingText) }
-                                com.dremarc.zafiro.reminders.ReminderMessages.of(result)
-                            })
+                            com.dremarc.zafiro.ui.chat.components.TaskActions(
+                                add = { key, proposal ->
+                                    val result = withContext(Dispatchers.IO) { container.reminders.addProposal(key, proposal.asPendingText) }
+                                    com.dremarc.zafiro.reminders.ReminderMessages.of(result)
+                                },
+                                isAdded = { key -> withContext(Dispatchers.IO) { container.reminders.hasProposal(key) } },
+                            )
                         },
                     )
                 }
@@ -252,7 +257,8 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     val appSettings by container.settingsRepository.settings.collectAsStateWithLifecycle()
                     com.dremarc.zafiro.ui.connections.ConnectionsScreen(
                         controller = container.connections,
-                        currentModel = appSettings.model,
+                        currentModel = com.dremarc.zafiro.ui.chat.components.engineLabel(appSettings, tr("Automático")),
+                        use = com.dremarc.zafiro.domain.routing.ConnectionsUse.of(appSettings),
                         onBack = { navController.popBackStack() },
                         onOpenModel = { navController.selectTab(ArenaTab.Settings) },
                         onOpenUsage = { navController.navigate(Routes.USAGE) },

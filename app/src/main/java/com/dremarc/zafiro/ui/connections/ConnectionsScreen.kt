@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
@@ -60,6 +62,8 @@ import com.dremarc.zafiro.data.connections.ConnectionPreset
 import com.dremarc.zafiro.data.connections.ConnectionsController
 import com.dremarc.zafiro.data.connections.ToolSafety
 import com.dremarc.zafiro.data.extensions.McpServer
+import com.dremarc.zafiro.domain.routing.ActiveConnections
+import com.dremarc.zafiro.domain.routing.ConnectionsUse
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.theme.Spacing
 
@@ -81,6 +85,7 @@ private sealed interface AddDialog {
 fun ConnectionsScreen(
     controller: ConnectionsController,
     currentModel: String,
+    use: ConnectionsUse,
     onBack: () -> Unit,
     onOpenModel: () -> Unit,
     onOpenUsage: () -> Unit,
@@ -95,7 +100,7 @@ fun ConnectionsScreen(
 
     LaunchedEffect(ui.message) {
         ui.message?.let {
-            snackbar.showSnackbar(tr(it))
+            snackbar.showSnackbar(it)
             controller.consumeMessage()
         }
     }
@@ -105,7 +110,7 @@ fun ConnectionsScreen(
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } catch (e: ActivityNotFoundException) {
-                controller.cancelSignIn()
+                controller.noBrowser()
             }
         }
     }
@@ -127,6 +132,11 @@ fun ConnectionsScreen(
                     NavRow(tr("Uso"), tr("Tokens, gasto y límites"), onOpenUsage)
                     Divider()
                     InfoRow(tr("Conexiones activas"), activeSummary(data.servers, canvas))
+                    val active = ActiveConnections(data.servers.any { it.signedInForApi }, canvas.ready)
+                    if (active.servers || active.canvas) {
+                        Divider()
+                        InfoRow(tr("En el chat"), use.warning(active) ?: tr("Claude las usa cuando hacen falta."))
+                    }
                 }
             }
 
@@ -138,6 +148,7 @@ fun ConnectionsScreen(
                 ServerCard(
                     server = server,
                     busy = server.name in ui.busy,
+                    signingIn = ui.signingIn == server.name,
                     descriptions = ui.descriptions[server.name].orEmpty(),
                     hints = ui.readOnlyHints[server.name].orEmpty(),
                     onEnabled = { controller.setEnabled(server.name, it) },
@@ -145,6 +156,7 @@ fun ConnectionsScreen(
                     onReadOnly = { controller.allowReadOnly(server.name) },
                     onRefresh = { controller.refreshTools(server.name) },
                     onSignIn = { controller.signIn(server.name, openBrowser) },
+                    onCancelSignIn = controller::cancelSignIn,
                     onSignOut = { controller.signOut(server.name) },
                     onRemove = { removing = server.name },
                 )
@@ -204,7 +216,7 @@ fun ConnectionsScreen(
         )
         AddDialog.Custom -> CustomDialog(
             onDismiss = { adding = null },
-            onAdd = { name, url, token -> controller.addServer(name, url, token).also { if (it == null) adding = null } },
+            onAdd = { name, url, token, id, secret -> controller.addCustom(name, url, token, id, secret).also { if (it == null) adding = null } },
         )
         null -> Unit
     }
@@ -223,7 +235,7 @@ fun ConnectionsScreen(
 }
 
 private fun activeSummary(servers: List<McpServer>, canvas: CanvasConfig): String {
-    val names = servers.filter { it.usableByApi && (it.oauth == null || it.token.isNotBlank()) }.map { it.name } +
+    val names = servers.filter { it.signedInForApi }.map { it.name } +
         listOfNotNull("canvas".takeIf { canvas.ready })
     return if (names.isEmpty()) tr("Ninguna") else names.joinToString(", ")
 }
@@ -358,6 +370,7 @@ private fun WideButton(text: String, enabled: Boolean = true, primary: Boolean =
 private fun ServerCard(
     server: McpServer,
     busy: Boolean,
+    signingIn: Boolean,
     descriptions: Map<String, String>,
     hints: Map<String, Boolean>,
     onEnabled: (Boolean) -> Unit,
@@ -365,11 +378,16 @@ private fun ServerCard(
     onReadOnly: () -> Unit,
     onRefresh: () -> Unit,
     onSignIn: () -> Unit,
+    onCancelSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onRemove: () -> Unit,
 ) {
     var open by rememberSaveable(server.name) { mutableStateOf(false) }
-    val state = if (busy) tr("Trabajando…") else status(server)
+    val state = when {
+        signingIn -> tr("Esperando a que inicies sesión en el navegador")
+        busy -> tr("Trabajando…")
+        else -> status(server)
+    }
     Card {
         SwitchRow(server.name, state, server.enabled, onEnabled)
         Divider()
@@ -394,7 +412,9 @@ private fun ServerCard(
             )
             Actions {
                 val signedIn = server.token.isNotBlank()
-                if (server.oauth != null) {
+                if (signingIn) {
+                    WideButton(tr("Cancelar inicio de sesión"), onClick = onCancelSignIn)
+                } else if (server.oauth != null) {
                     if (signedIn) {
                         WideButton(tr("Cerrar sesión"), enabled = !busy, onClick = onSignOut)
                     } else {
@@ -501,7 +521,7 @@ private fun FormDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 content()
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
@@ -516,7 +536,7 @@ private fun PresetDialog(preset: ConnectionPreset, onDismiss: () -> Unit, onAdd:
     var id by remember { mutableStateOf("") }
     var secret by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    FormDialog(preset.title, tr("Agregar"), error, onDismiss, onConfirm = { error = onAdd(id, secret)?.let { tr(it) } }) {
+    FormDialog(preset.title, tr("Agregar"), error, onDismiss, onConfirm = { error = onAdd(id, secret) }) {
         Text(
             tr(
                 "Google pide un cliente propio: en Google Cloud crea un cliente OAuth de tipo \"App de escritorio\" " +
@@ -562,14 +582,24 @@ private fun CanvasDialog(config: CanvasConfig, onDismiss: () -> Unit, onSave: (S
 }
 
 @Composable
-private fun CustomDialog(onDismiss: () -> Unit, onAdd: (String, String, String) -> String?) {
+private fun CustomDialog(onDismiss: () -> Unit, onAdd: (String, String, String, String, String) -> String?) {
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
+    var clientId by remember { mutableStateOf("") }
+    var clientSecret by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    FormDialog(tr("Otro servidor MCP"), tr("Agregar"), error, onDismiss, onConfirm = { error = onAdd(name, url, token)?.let { tr(it) } }) {
+    FormDialog(
+        tr("Otro servidor MCP"),
+        tr("Agregar"),
+        error,
+        onDismiss,
+        onConfirm = { error = onAdd(name, url, token, clientId, clientSecret) },
+    ) {
         PlainField(name, tr("Nombre (corto)")) { name = it }
         PlainField(url, tr("Dirección"), "https://…/mcp") { url = it }
         SecretField(token, tr("Token (opcional; si pide sesión, usa Iniciar sesión)")) { token = it }
+        PlainField(clientId, tr("Client ID (solo si el servidor lo pide)")) { clientId = it }
+        SecretField(clientSecret, tr("Client secret (opcional)")) { clientSecret = it }
     }
 }

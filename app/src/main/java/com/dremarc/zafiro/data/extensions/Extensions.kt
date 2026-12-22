@@ -36,6 +36,8 @@ data class McpServer(
      */
     val usableByApi: Boolean
         get() = enabled && allowed.isNotEmpty() && !sse && isServerUrl(url) && url.trim().startsWith("https://")
+
+    val signedInForApi: Boolean get() = usableByApi && (oauth == null || token.isNotBlank())
 }
 
 /**

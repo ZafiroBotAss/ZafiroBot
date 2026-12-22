@@ -73,6 +73,8 @@ data class AppSettings(
     val engine: String = ENGINE_AUTO,
     /** Skills y servidores MCP en el chat. Excluye Mi Google. */
     val extensionsEnabled: Boolean = false,
+    /** No se guarda: false en peticiones que no deben usar la pantalla Conexiones (por ejemplo, la voz). */
+    val connectionsEnabled: Boolean = true,
     val telegramToken: String = "",
     val telegramChatId: String = "",
     val telegramContacts: String = "",

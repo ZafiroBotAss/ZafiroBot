@@ -107,7 +107,7 @@ class AppContainer(context: Context) {
     val assistantRepository: AssistantRepository by lazy {
         RoutingAssistantRepository(
             anthropicApi = AnthropicAssistantRepository(httpClient, connections::forApi, connections::canvasContext),
-            claudeCode = ClaudeCodeAssistantRepository(proot) { extensions.data.value },
+            claudeCode = ClaudeCodeAssistantRepository(proot, connections::forClaudeCode),
             free = OpenAiCompatibleClient(httpClient),
             openCode = OpenCodeAssistantRepository(proot),
             clock = SystemClock::elapsedRealtime,
@@ -201,6 +201,7 @@ class AppContainer(context: Context) {
             oauth = com.dremarc.zafiro.data.connections.McpOAuthFlow(httpClient),
             canvas = com.dremarc.zafiro.data.connections.CanvasClient(httpClient),
             scope = appScope,
+            notify = notifyUser,
         )
     }
     val linuxEnvironment: LinuxEnvironment = proot

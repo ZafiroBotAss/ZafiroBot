@@ -184,7 +184,7 @@ object PhoneSnapshotBuilder {
         if (Topic.CALENDAR in topics) {
             when {
                 !settings.calendar -> lines += "Calendario: $OFF"
-                toolsActive -> lines += "Calendario: no se adjunta con búsqueda web o extensiones activas"
+                toolsActive -> lines += "Calendario: no se adjunta con búsqueda web, extensiones o conexiones activas"
                 data.events == null -> lines += "Calendario: sin permiso para leerlo"
                 else -> section(
                     "Eventos de hoy y los próximos días",
@@ -203,7 +203,7 @@ object PhoneSnapshotBuilder {
         if (Topic.NOTIFICATIONS in topics) {
             when {
                 !settings.notifications -> lines += "Notificaciones: $OFF"
-                toolsActive -> lines += "Notificaciones: no se adjuntan con búsqueda web o extensiones activas"
+                toolsActive -> lines += "Notificaciones: no se adjuntan con búsqueda web, extensiones o conexiones activas"
                 data.notifications == null -> lines += "Notificaciones: sin acceso concedido"
                 else -> section(
                     "Notificaciones recientes (sin mensajería ni códigos)",

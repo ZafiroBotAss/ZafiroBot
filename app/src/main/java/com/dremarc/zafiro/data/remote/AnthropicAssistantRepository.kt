@@ -8,7 +8,10 @@ import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
+import com.dremarc.zafiro.domain.routing.ConnectionsUse
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import com.dremarc.zafiro.i18n.tr
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -48,8 +51,13 @@ class AnthropicAssistantRepository(
         if (settings.apiKey.isBlank()) throw ChatException(AppError.MissingApiKey)
 
         // Si una conexión falla al prepararse, el chat sigue sin ella.
-        val servers = runCatching { connectors() }.getOrDefault(emptyList())
-        val context = runCatching { extraContext(userText) }.getOrNull()
+        // Los datos de Google de este chat no se ponen al alcance de servidores de terceros.
+        val servers = if (settings.connectionsEnabled && !ConnectionsUse.hasGoogleData(history)) {
+            optional { connectors() }.orEmpty()
+        } else {
+            emptyList()
+        }
+        val context = if (settings.connectionsEnabled) optional { extraContext(userText) } else null
         val body = MessagesRequestBuilder.build(settings, history, userText, attachments, servers, context)
         val request = Request.Builder()
             .url(ENDPOINT)
@@ -76,11 +84,11 @@ class AnthropicAssistantRepository(
 
             response.use { resp ->
                 if (!resp.isSuccessful) {
-                    throw ChatException(parseHttpError(resp))
+                    throw ChatException(parseHttpError(resp, servers.isNotEmpty()))
                 }
                 val source = resp.body?.source()
                     ?: throw ChatException(AppError.Unknown("respuesta vacía"))
-                val decoder = StreamDecoder()
+                val decoder = StreamDecoder(withConnections = servers.isNotEmpty())
                 val usage = AnthropicUsage()
                 var eventName: String? = null
                 val data = StringBuilder()
@@ -121,13 +129,22 @@ class AnthropicAssistantRepository(
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun parseHttpError(response: Response): AppError {
+    private suspend fun <T> optional(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun parseHttpError(response: Response, withConnections: Boolean): AppError {
         val detail = runCatching {
             val text = response.body?.string().orEmpty()
             Json.parseToJsonElement(text).jsonObject["error"]?.jsonObject
                 ?.get("message")?.jsonPrimitive?.content
         }.getOrNull()
 
+        if (withConnections) connectionError(detail)?.let { return it }
         return when (response.code) {
             401, 403 -> AppError.InvalidApiKey
             429 -> AppError.RateLimited
@@ -141,3 +158,10 @@ class AnthropicAssistantRepository(
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }
+
+/** La API rechaza el mensaje entero si un servidor MCP falla: se dice qué hacer para seguir. */
+internal fun connectionError(detail: String?): AppError? =
+    if (detail == null || !detail.contains("mcp", ignoreCase = true)) null
+    else AppError.Unavailable(
+        tr("Una conexión falló y Claude no pudo responder. Apágala o inicia sesión otra vez en Conexiones. Detalle: {0}", detail.take(200)),
+    )

@@ -33,7 +33,7 @@ import com.dremarc.zafiro.domain.routing.ResponseMarks
 class ClaudeCodeAssistantRepository(
     private val linux: ProotLinuxEnvironment,
     /** Solo el chat las recibe; Radar y WhatsApp nunca. */
-    private val extensions: (() -> ExtensionsData)? = null,
+    private val extensions: (suspend () -> ExtensionsData)? = null,
 ) : AssistantRepository {
 
     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
@@ -47,10 +47,9 @@ class ClaudeCodeAssistantRepository(
 
         val input = claudeInput(settings, history, userText, attachments)
         // Los datos de Google no van a servidores de terceros, ni en los turnos siguientes.
-        val data = extensions?.invoke()?.takeIf {
-            settings.extensionsEnabled && !settings.googleEnabled &&
-                history.none { it.role == Role.ASSISTANT && ResponseMarks.isGoogle(it.text) }
-        }
+        val allowed = settings.extensionsEnabled && !settings.googleEnabled &&
+            history.none { it.role == Role.ASSISTANT && ResponseMarks.isGoogle(it.text) }
+        val data = if (allowed) extensions?.invoke() else null
         val active = data?.let(::chatExtensions)
         val args = claudeArgs(settings, now(), active)
         val builder = if (data == null || active == null) {

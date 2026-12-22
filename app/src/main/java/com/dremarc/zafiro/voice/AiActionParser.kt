@@ -61,6 +61,8 @@ object AiActionParser {
             webSearchEnabled = false,
             googleEnabled = false,
             extensionsEnabled = false,
+            // Lleva datos del teléfono: no deben poder salir hacia un servidor MCP.
+            connectionsEnabled = false,
         )
         val chosen = settings.chosenProvider()
         // Un proveedor de pago elegido se respeta. Con los gratis, el enrutador prueba todos.

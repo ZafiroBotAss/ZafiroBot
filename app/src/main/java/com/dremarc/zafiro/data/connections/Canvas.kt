@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.dremarc.zafiro.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,9 @@ data class CanvasConfig(val baseUrl: String = "", val token: String = "", val en
 
     override fun toString(): String = "CanvasConfig($baseUrl, token=${if (token.isBlank()) "vacío" else "***"}, enabled=$enabled)"
 }
+
+/** Error de Canvas que se puede mostrar tal cual. */
+class CanvasException(message: String) : IOException(message)
 
 /** Una entrega o evento del planificador de Canvas. */
 data class CanvasItem(val title: String, val course: String, val due: OffsetDateTime?, val submitted: Boolean, val type: String)
@@ -89,30 +93,37 @@ class CanvasStore(context: Context) : CanvasSettings {
     }
 }
 
-class CanvasClient(private val http: OkHttpClient, private val clock: () -> Long = System::currentTimeMillis) {
+class CanvasClient(client: OkHttpClient, private val clock: () -> Long = System::currentTimeMillis) {
 
     private val json = Json { ignoreUnknownKeys = true }
-    private var cache: Pair<Long, List<CanvasItem>>? = null
+    // Con plazo corto: el chat espera a Canvas antes de responder.
+    private val http = client.bounded(seconds = 15)
+
+    private class Cached(val at: Long, val baseUrl: String, val token: String, val items: List<CanvasItem>)
+
+    @Volatile private var cache: Cached? = null
 
     /** Nombre del usuario dueño del token; sirve para el botón "Probar". */
     suspend fun whoAmI(config: CanvasConfig): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val obj = get(config, "users/self", emptyMap()) as? JsonObject ?: throw IOException("Respuesta rara de Canvas.")
-            (obj["name"] as? JsonPrimitive)?.contentOrNull ?: "Canvas"
+            val obj = get(config, "users/self", emptyMap()) as? JsonObject ?: throw CanvasException(tr("Canvas respondió algo que no entiendo."))
+            (obj["name"] as? JsonPrimitive)?.contentOrNull?.let { oneLine(it, 80) }?.ifBlank { null } ?: "Canvas"
         }
     }
 
     /** Entregas de hoy a [days] días. Se guarda 10 minutos para no preguntar en cada mensaje. */
     suspend fun upcoming(config: CanvasConfig, days: Long = 14): Result<List<CanvasItem>> = withContext(Dispatchers.IO) {
-        cache?.let { (at, items) -> if (clock() - at < CACHE_MS) return@withContext Result.success(items) }
+        // La caché es de esa cuenta: al cambiar de token no se muestran entregas de otra.
+        cache?.takeIf { it.baseUrl == config.baseUrl && it.token == config.token && clock() - it.at < CACHE_MS }
+            ?.let { return@withContext Result.success(it.items) }
         runCatching {
             val today = LocalDate.now()
             val array = get(
                 config,
                 "planner/items",
                 mapOf("start_date" to today.toString(), "end_date" to today.plusDays(days).toString(), "per_page" to "50"),
-            ) as? JsonArray ?: throw IOException("Respuesta rara de Canvas.")
-            Canvas.parsePlanner(array).also { cache = clock() to it }
+            ) as? JsonArray ?: throw CanvasException(tr("Canvas respondió algo que no entiendo."))
+            Canvas.parsePlanner(array).also { cache = Cached(clock(), config.baseUrl, config.token, it) }
         }
     }
 
@@ -121,21 +132,21 @@ class CanvasClient(private val http: OkHttpClient, private val clock: () -> Long
     }
 
     private fun get(config: CanvasConfig, path: String, query: Map<String, String>): Any? {
-        val base = Canvas.normalizeUrl(config.baseUrl) ?: throw IOException("Escribe la dirección de Canvas con https://")
+        val base = Canvas.normalizeUrl(config.baseUrl) ?: throw CanvasException(tr("Escribe la dirección de Canvas con https://"))
         val url = "$base/api/v1/$path".toHttpUrlOrNull()?.newBuilder()?.apply {
             query.forEach { (k, v) -> addQueryParameter(k, v) }
-        }?.build() ?: throw IOException("Dirección no válida.")
+        }?.build() ?: throw CanvasException(tr("Dirección no válida."))
         val request = Request.Builder().url(url)
             .header("Authorization", "Bearer ${config.token.trim()}")
             .header("Accept", "application/json")
             .build()
         http.newCall(request).execute().use { response ->
             when (response.code) {
-                401 -> throw IOException("Canvas no aceptó el token. Genera uno nuevo en tu perfil.")
-                403 -> throw IOException("Canvas no deja ver esto con ese token.")
+                401 -> throw CanvasException(tr("Canvas no aceptó el token. Genera uno nuevo en tu perfil."))
+                403 -> throw CanvasException(tr("Canvas no deja ver esto con ese token."))
             }
-            if (!response.isSuccessful) throw IOException("Canvas respondió HTTP ${response.code}.")
-            return json.parseToJsonElement(response.body?.string().orEmpty())
+            if (!response.isSuccessful) throw CanvasException(tr("Canvas respondió HTTP {0}.", response.code))
+            return json.parseToJsonElement(response.limitedText())
         }
     }
 
@@ -165,7 +176,7 @@ object Canvas {
         return "https://${url.host}" + (if (url.port != 443) ":${url.port}" else "")
     }
 
-    internal fun parsePlanner(array: JsonArray): List<CanvasItem> = array.mapNotNull { element ->
+    internal fun parsePlanner(array: JsonArray): List<CanvasItem> = array.take(MAX_ITEMS).mapNotNull { element ->
         val item = element as? JsonObject ?: return@mapNotNull null
         val plannable = item["plannable"] as? JsonObject
         val title = plannable?.str("title") ?: plannable?.str("name") ?: return@mapNotNull null
@@ -173,14 +184,16 @@ object Canvas {
         val submissions = item["submissions"] as? JsonObject
         val submitted = submissions?.let { (it["submitted"] as? JsonPrimitive)?.contentOrNull == "true" } ?: false
         CanvasItem(
-            title = title.take(140),
-            course = item.str("context_name").orEmpty().take(80),
+            title = oneLine(title, 140),
+            course = oneLine(item.str("context_name").orEmpty(), 80),
             due = date?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() },
             submitted = submitted,
             type = item.str("plannable_type").orEmpty(),
         )
     }.sortedBy { it.due }
 
+    /** Lo mismo que se pide por página. */
+    private const val MAX_ITEMS = 50
     private val DAY = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale("es"))
 
     /**
@@ -195,7 +208,7 @@ object Canvas {
                 val day = item.due?.atZoneSameInstant(zone)?.format(DAY) ?: "sin fecha"
                 val status = if (item.submitted) "entregado" else "pendiente"
                 val course = item.course.ifBlank { "Canvas" }
-                "- $day · $course: ${item.title.replace('\n', ' ')} ($status)"
+                "- $day · $course: ${item.title} ($status)"
             }
         }
         return buildString {

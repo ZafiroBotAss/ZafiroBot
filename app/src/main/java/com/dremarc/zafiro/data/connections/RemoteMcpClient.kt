@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.connections
 
+import com.dremarc.zafiro.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -36,15 +37,17 @@ sealed interface McpListResult {
  * en la pantalla Conexiones qué herramientas tiene un servidor. Las llamadas a herramientas no pasan
  * por aquí: las hace la API de Claude con el conector MCP.
  */
-class RemoteMcpClient(private val http: OkHttpClient) {
+class RemoteMcpClient(client: OkHttpClient) {
+
+    private val http = client.bounded(seconds = 30)
 
     suspend fun listTools(url: String, token: String?): McpListResult = withContext(Dispatchers.IO) {
         try {
-            val init = post(url, token, null, rpc(1, "initialize", initializeParams()))
+            val init = post(url, token, null, rpc(1, "initialize", initializeParams()), waitFor = 1)
             if (init.code == 401) return@withContext McpListResult.NeedsSignIn(init.resourceMetadata)
             if (init.code !in 200..299) return@withContext McpListResult.Failed("HTTP ${init.code}")
             val session = init.sessionId
-            init.message(1) ?: return@withContext McpListResult.Failed("El servidor no respondió como MCP.")
+            init.message(1) ?: return@withContext McpListResult.Failed(tr("El servidor no respondió como MCP."))
 
             post(url, token, session, notification("notifications/initialized"))
 
@@ -53,24 +56,26 @@ class RemoteMcpClient(private val http: OkHttpClient) {
             var id = 2
             do {
                 val params = buildJsonObject { cursor?.let { put("cursor", it) } }
-                val page = post(url, token, session, rpc(id, "tools/list", params))
+                val page = post(url, token, session, rpc(id, "tools/list", params), waitFor = id)
                 if (page.code == 401) return@withContext McpListResult.NeedsSignIn(page.resourceMetadata)
                 if (page.code !in 200..299) return@withContext McpListResult.Failed("HTTP ${page.code}")
-                val message = page.message(id) ?: return@withContext McpListResult.Failed("Respuesta vacía.")
+                val message = page.message(id) ?: return@withContext McpListResult.Failed(tr("Respuesta vacía."))
                 (message["error"] as? JsonObject)?.let { error ->
-                    return@withContext McpListResult.Failed(error.str("message") ?: "Error del servidor.")
+                    return@withContext McpListResult.Failed(error.str("message")?.let { oneLine(it, 160) } ?: tr("Error del servidor."))
                 }
                 val result = message["result"] as? JsonObject
                 tools += parseTools(result)
                 cursor = result?.str("nextCursor")
                 id++
-            } while (cursor != null && id < MAX_PAGES + 2)
-            McpListResult.Tools(tools)
+            } while (cursor != null && id < MAX_PAGES + 2 && tools.size < MAX_TOOLS)
+            McpListResult.Tools(tools.distinctBy { it.name }.take(MAX_TOOLS))
+        } catch (e: TooLargeException) {
+            McpListResult.Failed(e.message.orEmpty())
         } catch (e: IOException) {
-            McpListResult.Failed("Sin conexión con el servidor.")
+            McpListResult.Failed(tr("Sin conexión con el servidor."))
         } catch (e: IllegalArgumentException) {
             // OkHttp rechaza así una dirección mal escrita o una clave con caracteres no válidos.
-            McpListResult.Failed("La dirección o la clave tienen caracteres no válidos.")
+            McpListResult.Failed(tr("La dirección o la clave tienen caracteres no válidos."))
         }
     }
 
@@ -78,7 +83,7 @@ class RemoteMcpClient(private val http: OkHttpClient) {
         fun message(id: Int): JsonObject? = messages.firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == id.toString() }
     }
 
-    private fun post(url: String, token: String?, session: String?, body: JsonObject): Reply {
+    private fun post(url: String, token: String?, session: String?, body: JsonObject, waitFor: Int? = null): Reply {
         val request = Request.Builder()
             .url(url.trim())
             .header("Accept", "application/json, text/event-stream")
@@ -89,22 +94,45 @@ class RemoteMcpClient(private val http: OkHttpClient) {
             }
             .post(body.toString().toRequestBody(JSON))
             .build()
-        http.newCall(request).execute().use { response -> return response.toReply() }
+        http.newCall(request).execute().use { response -> return response.toReply(waitFor) }
     }
 
-    private fun Response.toReply(): Reply {
+    private fun Response.toReply(waitFor: Int?): Reply {
         val metadata = header("WWW-Authenticate")?.let(::resourceMetadataFrom)
         val session = header("Mcp-Session-Id")
         if (!isSuccessful) return Reply(code, session, metadata, emptyList())
-        val text = body?.string().orEmpty()
         val type = header("Content-Type").orEmpty()
-        val messages = if (type.startsWith("text/event-stream")) parseSse(text) else parseJson(text)
+        val messages = when {
+            waitFor == null -> emptyList()
+            type.startsWith("text/event-stream") -> readEvents(waitFor)
+            else -> parseJson(limitedText())
+        }
         return Reply(code, session, metadata, messages)
+    }
+
+    /** Lee eventos hasta la respuesta esperada: el servidor puede dejar el canal abierto después. */
+    private fun Response.readEvents(waitFor: Int): List<JsonObject> {
+        val source = limitedSource()
+        val out = mutableListOf<JsonObject>()
+        val event = StringBuilder()
+        while (true) {
+            val line = source.readUtf8Line()
+            if (!line.isNullOrBlank()) {
+                event.appendLine(line)
+                continue
+            }
+            val messages = parseSse(event.toString())
+            event.setLength(0)
+            out += messages
+            if (line == null || messages.any { it.str("id") == waitFor.toString() }) return out
+        }
     }
 
     companion object {
         const val PROTOCOL_VERSION = "2025-06-18"
         private const val MAX_PAGES = 5
+        /** Más herramientas no caben en una petición razonable ni en la pantalla. */
+        const val MAX_TOOLS = 128
         private val JSON = "application/json".toMediaType()
 
         internal fun rpc(id: Int, method: String, params: JsonObject): JsonObject = buildJsonObject {
@@ -170,7 +198,7 @@ class RemoteMcpClient(private val http: OkHttpClient) {
                 val hints = tool["annotations"] as? JsonObject
                 fun hint(key: String) = (hints?.get(key) as? JsonPrimitive)?.booleanOrNull
                 val readOnly = if (hint("destructiveHint") == true && hint("readOnlyHint") != true) false else hint("readOnlyHint")
-                RemoteTool(name, tool.str("description").orEmpty().take(300), readOnly)
+                RemoteTool(name, oneLine(tool.str("description").orEmpty(), 300), readOnly)
             }
 
         private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
