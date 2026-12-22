@@ -119,6 +119,7 @@ fun AssistantMessage(
     usage: UsageRecord? = null,
     whatsApp: WhatsAppActions = WhatsAppActions(),
     tasks: TaskActions = TaskActions(),
+    messageId: Long = 0,
     activity: StreamActivity? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -147,7 +148,7 @@ fun AssistantMessage(
                                 is ReplyPart.Prose -> splitTasks(part.text).forEach { piece ->
                                     when (piece) {
                                         is TaskPart.Prose -> ReadingText(piece.text)
-                                        is TaskPart.Task -> TaskCard(piece.proposal, tasks)
+                                        is TaskPart.Task -> TaskCard(messageId, piece.proposal, tasks)
                                     }
                                 }
                                 is ReplyPart.Send -> WhatsAppCard(part.proposal, whatsApp)

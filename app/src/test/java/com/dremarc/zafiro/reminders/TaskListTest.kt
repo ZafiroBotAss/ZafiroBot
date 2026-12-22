@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class TaskListTest {
@@ -94,5 +95,23 @@ class TaskListTest {
         )
         reminders.add("estudiar")
         assertTrue(reminders.briefingText()!!.contains("estudiar"))
+    }
+
+    @Test fun suggestedTaskIsAddedOnlyOnce() = runBlocking {
+        val key = "7|comprar pan"
+        assertFalse(service().hasProposal(key))
+        assertTrue(service().addProposal(key, "comprar pan") is ReminderResult.Created)
+        // Otra instancia: como al volver a abrir la app.
+        assertTrue(service().hasProposal(key))
+        assertTrue(service().addProposal(key, "comprar pan") is ReminderResult.Existing)
+        assertTrue(service().addProposal("8|comprar pan", "Comprar pan") is ReminderResult.Existing)
+        assertEquals(1, service().open().size)
+        assertTrue(service().addProposal("8|comprar leche", "comprar leche") is ReminderResult.Created)
+    }
+
+    @Test fun finishedTaskCanBeSuggestedAgain() = runBlocking {
+        val first = service().addProposal("7|comprar pan", "comprar pan") as ReminderResult.Created
+        service().done(first.task.id)
+        assertTrue(service().addProposal("9|comprar pan", "comprar pan") is ReminderResult.Created)
     }
 }

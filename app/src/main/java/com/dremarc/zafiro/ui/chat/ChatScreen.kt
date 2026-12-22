@@ -308,6 +308,7 @@ fun ChatScreen(
                                 usage = state.usage[message.id],
                                 whatsApp = whatsApp,
                                 tasks = tasks,
+                                messageId = message.id,
                                 text = message.text,
                                 sources = message.sources,
                                 imagePath = message.imagePath,

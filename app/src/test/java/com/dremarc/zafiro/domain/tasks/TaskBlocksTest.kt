@@ -37,4 +37,10 @@ class TaskBlocksTest {
         assertTrue(TASK_RULE.contains("```tarea"))
         assertTrue(TASK_RULE.contains("nunca digas que ya quedó guardada"))
     }
+
+    @Test fun keyTellsCardsApart() {
+        val bread = TaskProposal("comprar pan")
+        assertEquals(bread.key(1), TaskProposal("comprar pan").key(1))
+        assertEquals(3, setOf(bread.key(1), bread.key(2), TaskProposal("comprar leche").key(1)).size)
+    }
 }

@@ -16,8 +16,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,18 +37,32 @@ import kotlinx.coroutines.launch
 
 /** Lo que la tarjeta necesita para guardar la tarea. Devuelve si se guardó y el mensaje para mostrar. */
 class TaskActions(
-    val add: (suspend (TaskProposal) -> Pair<Boolean, String>)? = null,
+    /** El primer dato identifica la tarjeta (ver [TaskProposal.key]). */
+    val add: (suspend (String, TaskProposal) -> Pair<Boolean, String>)? = null,
+    /** Si la tarea de esa tarjeta ya está guardada, aunque se haya cerrado la app. */
+    val isAdded: suspend (String) -> Boolean = { false },
 )
 
 private enum class TaskCardState { PENDING, ADDED, DISMISSED }
 
 /** Tarjeta de tarea sugerida por la IA: Añadir a pendientes / No, gracias. Nada se guarda sin pulsar. */
 @Composable
-fun TaskCard(proposal: TaskProposal, actions: TaskActions) {
+fun TaskCard(messageId: Long, proposal: TaskProposal, actions: TaskActions) {
+    val key = proposal.key(messageId)
     val scope = rememberCoroutineScope()
-    var state by rememberSaveable(proposal) { mutableStateOf(TaskCardState.PENDING) }
-    var message by rememberSaveable(proposal) { mutableStateOf<String?>(null) }
-    var busy by rememberSaveable(proposal) { mutableStateOf(false) }
+    var state by rememberSaveable(key) { mutableStateOf(TaskCardState.PENDING) }
+    var message by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    var busy by remember(key) { mutableStateOf(false) }
+    // Hasta saber si ya se añadió no se puede pulsar: evita duplicados al reabrir la app.
+    var checked by remember(key) { mutableStateOf(false) }
+
+    LaunchedEffect(key) {
+        if (state == TaskCardState.PENDING && runCatching { actions.isAdded(key) }.getOrDefault(false)) {
+            state = TaskCardState.ADDED
+            message = tr("Ya está en tus pendientes.")
+        }
+        checked = true
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -90,13 +106,13 @@ fun TaskCard(proposal: TaskProposal, actions: TaskActions) {
                             val add = actions.add ?: return@Button
                             busy = true
                             scope.launch {
-                                val (ok, text) = runCatching { add(proposal) }.getOrElse { false to tr("No se pudo añadir la tarea.") }
+                                val (ok, text) = runCatching { add(key, proposal) }.getOrElse { false to tr("No se pudo añadir la tarea.") }
                                 busy = false
                                 message = text
                                 if (ok) state = TaskCardState.ADDED
                             }
                         },
-                        enabled = actions.add != null && !busy,
+                        enabled = actions.add != null && !busy && checked,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)

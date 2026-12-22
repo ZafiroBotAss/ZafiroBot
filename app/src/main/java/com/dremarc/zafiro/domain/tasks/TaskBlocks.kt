@@ -4,6 +4,9 @@ package com.dremarc.zafiro.domain.tasks
 data class TaskProposal(val title: String, val whenText: String = "") {
     /** Texto que entiende el lector de fechas de Pendientes, por ejemplo "comprar pan mañana a las 9". */
     val asPendingText: String get() = listOf(title, whenText).filter { it.isNotBlank() }.joinToString(" ")
+
+    /** Identifica la tarjeta de un mensaje guardado. Lleva el texto: al restaurar una copia los números cambian. */
+    fun key(messageId: Long): String = "$messageId|$asPendingText"
 }
 
 /** Texto de una respuesta, partido en prosa y tareas propuestas. */

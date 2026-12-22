@@ -8,10 +8,15 @@ import com.dremarc.zafiro.agent.GateResult
 import com.dremarc.zafiro.agent.RunMode
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.phonecontext.CalendarEntry
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 sealed interface ReminderResult {
     data class Created(val task: PendingTask) : ReminderResult
+
+    /** Ya estaba: no se crea otra igual. */
+    data class Existing(val task: PendingTask) : ReminderResult
     data object NoDeliveryChannel : ReminderResult
     data object PastDate : ReminderResult
     data object EmptyTitle : ReminderResult
@@ -33,16 +38,38 @@ class ReminderService(
     private val weather: () -> String? = { null },
     private val sync: TaskSyncTarget = TaskSyncHub,
 ) {
+    private val proposalLock = Mutex()
+
     suspend fun addFromText(raw: String): ReminderResult {
         val parsed = parser.parse(raw)
         return add(parsed.text, dueAt = parsed.dueAt, repeat = parsed.repeat)
     }
+
+    /**
+     * Añade una tarea sugerida en el chat. [key] identifica la tarjeta (mensaje y texto): con ella se
+     * sabe que ya se añadió aunque se cierre la app. Tampoco repite una igual que siga pendiente.
+     */
+    suspend fun addProposal(key: String, raw: String): ReminderResult = proposalLock.withLock {
+        val id = proposalId(key)
+        store.get(id)?.let { return@withLock ReminderResult.Existing(it) }
+        val parsed = parser.parse(raw)
+        val same = store.all().firstOrNull {
+            it.isActive && it.dueAt == parsed.dueAt && it.title.equals(parsed.text.trim(), ignoreCase = true)
+        }
+        if (same != null) return@withLock ReminderResult.Existing(same)
+        add(parsed.text, dueAt = parsed.dueAt, repeat = parsed.repeat, id = id)
+    }
+
+    fun hasProposal(key: String): Boolean = store.get(proposalId(key)) != null
+
+    private fun proposalId(key: String): String = UUID.nameUUIDFromBytes("chat:$key".toByteArray()).toString()
 
     suspend fun add(
         title: String,
         notes: String = "",
         dueAt: Long? = null,
         repeat: Repeat = Repeat.NONE,
+        id: String = newId(),
     ): ReminderResult {
         val clean = title.trim()
         if (clean.isEmpty()) return ReminderResult.EmptyTitle
@@ -52,7 +79,7 @@ class ReminderService(
             if (dueAt <= now && repeat == Repeat.NONE) return ReminderResult.PastDate
         }
         val task = PendingTask(
-            id = newId(),
+            id = id,
             title = clean,
             notes = notes.trim(),
             dueAt = dueAt,
