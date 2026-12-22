@@ -106,6 +106,8 @@ internal fun VoiceAssistantSection() {
 
     VoiceOutputCard()
 
+    BargeInCard()
+
     PermissionCard(
         title = tr("Micrófono"),
         icon = ZIcons.Mic,

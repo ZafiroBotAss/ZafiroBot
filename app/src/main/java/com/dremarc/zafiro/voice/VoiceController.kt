@@ -13,6 +13,8 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.dremarc.zafiro.data.voice.BargeInDetector
+import com.dremarc.zafiro.data.voice.BargeInPrefs
 import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.data.voice.SpeechVoice
@@ -106,6 +108,9 @@ class VoiceController(
     private var finishing = false
     private var panelClosed = false
     private var macroAnswer: CompletableDeferred<Boolean>? = null
+    /** Escucha si hablas mientras Zafiro habla, para callarse (se activa en Ajustes). */
+    private val bargeIn = BargeInDetector(app)
+    private val bargeInPrefs = BargeInPrefs(app)
 
     fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -166,6 +171,15 @@ class VoiceController(
         macroAnswer?.complete(false)
     }
 
+    /**
+     * Botón Callar, tocar el orbe o tu voz mientras Zafiro habla: deja de hablar y te escucha.
+     * Si no está hablando, no hace nada.
+     */
+    fun interrupt() {
+        if (_state.value.status != VoiceStatus.Speaking) return
+        startListening()
+    }
+
     /** Botón Confirmar: ejecuta la orden pendiente. */
     fun confirm() {
         macroAnswer?.let { it.complete(true); return }
@@ -181,6 +195,7 @@ class VoiceController(
     }
 
     fun shutdown() {
+        bargeIn.stop()
         releaseRecognizer()
         extraVoice?.shutdown()
         tts?.shutdown()
@@ -465,6 +480,19 @@ class VoiceController(
             onFallback = { sayWithSystem(text) },
         ) == true
         if (!handled) sayWithSystem(text)
+        armBargeIn(listenAfter)
+    }
+
+    /**
+     * Abre el micrófono mientras habla para notar si le hablas encima. No se usa cuando después de
+     * hablar ya va a escuchar (preguntas como "¿Confirmas?"), para no comerse tu "sí".
+     */
+    private fun armBargeIn(listenAfter: Boolean) {
+        if (listenAfter || !bargeInPrefs.enabled || !hasAudioPermission()) {
+            bargeIn.stop()
+            return
+        }
+        bargeIn.start(onVoice = ::interrupt)
     }
 
     private fun sayWithSystem(text: String) {
@@ -502,6 +530,7 @@ class VoiceController(
     }
 
     private fun stopSpeaking() {
+        bargeIn.stop()
         extraVoice?.stop()
         tts?.stop()
         listenAfterSpeech = false
@@ -515,6 +544,7 @@ class VoiceController(
     }
 
     private fun spokenDone() {
+        bargeIn.stop()
         if (_state.value.status != VoiceStatus.Speaking) return
         if (listenAfterSpeech) {
             listenAfterSpeech = false
