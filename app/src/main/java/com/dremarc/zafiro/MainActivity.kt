@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dremarc.zafiro.data.update.UpdateNotice
 import com.dremarc.zafiro.system.AssistantEntry
 import com.dremarc.zafiro.ui.navigation.AppNavHost
 import com.dremarc.zafiro.ui.theme.ZafiroTheme
@@ -52,6 +53,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleVoiceIntent(intent)
+        if (intent.getBooleanExtra(UpdateNotice.EXTRA_OPEN_UPDATE, false)) {
+            (application as ZafiroApplication).container.updater.check(silent = true)
+        }
     }
 
     private fun handleVoiceIntent(intent: Intent?) {

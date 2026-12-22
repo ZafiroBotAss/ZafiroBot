@@ -25,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,7 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.update.AppUpdater
+import com.dremarc.zafiro.data.update.UpdateNoticePrefs
+import com.dremarc.zafiro.data.update.UpdateNoticeScheduler
 import com.dremarc.zafiro.data.update.UpdateState
+import com.dremarc.zafiro.ui.settings.SwitchRow
 import com.dremarc.zafiro.ui.common.IconBadge
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
@@ -123,6 +129,18 @@ fun UpdateSection(updater: AppUpdater) {
         ) {
             Text(if (state == UpdateState.Checking) tr("Buscando…") else tr("Buscar actualización"))
         }
+        val context = LocalContext.current
+        val notices = remember { UpdateNoticePrefs(context) }
+        var noticeOn by remember { mutableStateOf(notices.enabled) }
+        SwitchRow(
+            title = tr("Avisarme cuando haya una actualización"),
+            checked = noticeOn,
+            onCheckedChange = {
+                noticeOn = it
+                notices.enabled = it
+                UpdateNoticeScheduler.apply(context, it)
+            },
+        )
         if (state == UpdateState.UpToDate) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

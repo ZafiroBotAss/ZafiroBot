@@ -23,6 +23,9 @@ class ZafiroApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         ReminderPlanner.schedule(this)
+        runCatching {
+            com.dremarc.zafiro.data.update.UpdateNoticeScheduler.apply(this, com.dremarc.zafiro.data.update.UpdateNoticePrefs(this).enabled)
+        }
         QuickAccess.publishShortcut(this, tr("Hablar con Zafiro"))
         // Si activaste «Despertar con Zafiro», vuelve a escuchar al abrirse la app.
         runCatching { com.dremarc.zafiro.wake.WakeWord.startIfEnabled(this) }
