@@ -45,7 +45,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.system.ZafiroAccessibilityService
-import com.dremarc.zafiro.system.ZafiroVoiceInteractionService
+import com.dremarc.zafiro.system.QuickAccess
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -61,13 +61,11 @@ private fun readStatus(context: Context): VoiceStatus {
     val resolver = context.contentResolver
     val accessibilityList = runCatching { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull().orEmpty()
     val accessibilityId = "${context.packageName}/${ZafiroAccessibilityService::class.java.name}"
-    val assistantValue = runCatching { Settings.Secure.getString(resolver, "voice_interaction_service") }.getOrNull().orEmpty()
-    val assistantId = "${context.packageName}/${ZafiroVoiceInteractionService::class.java.name}"
     return VoiceStatus(
         microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
         accessibility = accessibilityList.split(':').any { it.equals(accessibilityId, ignoreCase = true) },
         notifications = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName),
-        assistant = assistantValue.equals(assistantId, ignoreCase = true),
+        assistant = QuickAccess.isAssistant(context),
     )
 }
 
@@ -143,6 +141,8 @@ internal fun VoiceAssistantSection() {
         },
     )
 
+    QuickAccessSection(refresh)
+
     BridgeSection()
 
     if (showDisclosure) {
@@ -175,7 +175,7 @@ internal fun VoiceAssistantSection() {
 }
 
 @Composable
-private fun PermissionCard(title: String, icon: ImageVector, enabled: Boolean, description: String, action: String, onClick: () -> Unit) {
+internal fun PermissionCard(title: String, icon: ImageVector, enabled: Boolean, description: String, action: String, onClick: () -> Unit) {
     SectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Row(

@@ -13,6 +13,7 @@ import com.dremarc.zafiro.i18n.tr
 object ReminderNotifications {
     const val CHANNEL_REMINDERS = "pending_reminders"
     const val CHANNEL_BRIEFING = "pending_briefing"
+    const val CHANNEL_SPEAKING = "pending_speaking"
     const val ACTION_DONE = "com.dremarc.zafiro.reminders.DONE"
     const val ACTION_SNOOZE = "com.dremarc.zafiro.reminders.SNOOZE"
     const val EXTRA_ID = "task_id"
@@ -26,6 +27,9 @@ object ReminderNotifications {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_BRIEFING, tr("Resumen diario"), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SPEAKING, tr("Avisos hablados"), NotificationManager.IMPORTANCE_LOW),
+        )
     }
 
     fun delivery(context: Context): DeliveryChannel {
@@ -35,7 +39,7 @@ object ReminderNotifications {
         return DeliveryChannel(NotificationManagerCompat.from(context).areNotificationsEnabled(), channelOn)
     }
 
-    fun showReminder(context: Context, task: PendingTask) {
+    fun showReminder(context: Context, task: PendingTask, offerListen: Boolean = false) {
         if (!delivery(context).available) return
         val builder = base(context, CHANNEL_REMINDERS)
             .setContentTitle(tr("Recordatorio"))
@@ -43,15 +47,20 @@ object ReminderNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(task.title))
             .addAction(0, tr("Hecho"), action(context, ACTION_DONE, task.id))
             .addAction(0, tr("Posponer 10 min"), action(context, ACTION_SNOOZE, task.id))
+        if (offerListen) {
+            val text = SpokenBriefing.reminders(listOf(task))
+            builder.addAction(0, tr("Escuchar"), SpokenAlertService.listenIntent(context, text, task.id.hashCode()))
+        }
         context.getSystemService(NotificationManager::class.java).notify(task.id.hashCode(), builder.build())
     }
 
-    fun showBriefing(context: Context, text: String) {
+    fun showBriefing(context: Context, text: String, offerListen: Boolean = false) {
         if (!delivery(context).available) return
         val builder = base(context, CHANNEL_BRIEFING)
             .setContentTitle(tr("Tus pendientes de hoy"))
             .setContentText(text.lineSequence().first())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        if (offerListen) builder.addAction(0, tr("Escuchar"), SpokenAlertService.listenIntent(context, text, BRIEFING_ID))
         context.getSystemService(NotificationManager::class.java).notify(BRIEFING_ID, builder.build())
     }
 
