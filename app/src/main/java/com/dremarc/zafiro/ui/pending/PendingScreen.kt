@@ -1,7 +1,10 @@
 package com.dremarc.zafiro.ui.pending
 
 import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,12 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.reminders.DeviceReader
 import com.dremarc.zafiro.reminders.PendingTask
 import com.dremarc.zafiro.reminders.ReminderConfig
 import com.dremarc.zafiro.reminders.ReminderFormat
 import com.dremarc.zafiro.reminders.ReminderMessages
 import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.reminders.Repeat
+import com.dremarc.zafiro.reminders.SpokenAlertService
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.ScreenColumn
 import com.dremarc.zafiro.ui.settings.SwitchRow
@@ -139,7 +144,43 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
             checked = config.briefingEnabled,
             onCheckedChange = { value -> change { reminders.updateConfig { it.copy(briefingEnabled = value) } } },
         )
+        Column {
+            TextButton(onClick = {
+                pickTime(context, config.briefingMinute) { m -> change { reminders.updateConfig { it.copy(briefingMinute = m) } } }
+            }) { Text(tr("Hora del resumen")) }
+            TextButton(onClick = {
+                pickTime(context, config.quietStartMinute) { m -> change { reminders.updateConfig { it.copy(quietStartMinute = m) } } }
+            }) { Text(tr("Inicio del silencio")) }
+            TextButton(onClick = {
+                pickTime(context, config.quietEndMinute) { m -> change { reminders.updateConfig { it.copy(quietEndMinute = m) } } }
+            }) { Text(tr("Fin del silencio")) }
+        }
+        SwitchRow(
+            title = tr("Decir los avisos en voz alta"),
+            checked = config.speakAloud,
+            onCheckedChange = { value -> change { reminders.updateConfig { it.copy(speakAloud = value) } } },
+        )
+        MutedText(tr("No habla en las horas de silencio, con No molestar, en modo silencio o vibración ni durante una llamada. Entonces deja la notificación con el botón Escuchar."))
+        Column {
+            TextButton(onClick = {
+                scope.launch {
+                    val text = withContext(Dispatchers.IO) { reminders.briefingText(DeviceReader.todayEvents(context)) }
+                    SpokenAlertService.start(context, text ?: tr("Hola. Así sonarán tus avisos."), requested = true)
+                }
+            }) { Text(tr("Probar la voz")) }
+            TextButton(onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }) { Text(tr("Permitir en segundo plano")) }
+        }
+        MutedText(tr("En Xiaomi activa Inicio automático y pon Ahorro de batería en Sin restricciones, o los avisos pueden llegar tarde."))
     }
+}
+
+private fun pickTime(context: Context, minuteOfDay: Int, onPicked: (Int) -> Unit) {
+    TimePickerDialog(context, { _, hour, minute -> onPicked(hour * 60 + minute) }, minuteOfDay / 60, minuteOfDay % 60, true).show()
 }
 
 private fun clock(minuteOfDay: Int): String = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
