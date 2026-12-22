@@ -18,6 +18,7 @@ object ReminderNotifications {
     const val ACTION_SNOOZE = "com.dremarc.zafiro.reminders.SNOOZE"
     const val EXTRA_ID = "task_id"
     private const val BRIEFING_ID = 4100
+    private const val NUDGE_ID = 4101
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -62,6 +63,17 @@ object ReminderNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         if (offerListen) builder.addAction(0, tr("Escuchar"), SpokenAlertService.listenIntent(context, text, BRIEFING_ID))
         context.getSystemService(NotificationManager::class.java).notify(BRIEFING_ID, builder.build())
+    }
+
+    /** Aviso propio de Zafiro (evento pronto, pendientes vencidos), con su propio número. */
+    fun showNudge(context: Context, text: String, offerListen: Boolean = false) {
+        if (!delivery(context).available) return
+        val builder = base(context, CHANNEL_BRIEFING)
+            .setContentTitle(tr("Zafiro"))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        if (offerListen) builder.addAction(0, tr("Escuchar"), SpokenAlertService.listenIntent(context, text, NUDGE_ID))
+        context.getSystemService(NotificationManager::class.java).notify(NUDGE_ID, builder.build())
     }
 
     fun cancel(context: Context, taskId: String) {

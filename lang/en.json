@@ -1164,5 +1164,12 @@
  "Zafiro no es el asistente predeterminado": "Zafiro isn't the default assistant",
  "Opcional: para abrirlo con el gesto o el botón de encendido.": "Optional: to open it with the gesture or the power button.",
  "Tono: {0}": "Pitch: {0}",
- "No respondiste a tiempo y me detuve.": "You didn't answer in time, so I stopped."
+ "No respondiste a tiempo y me detuve.": "You didn't answer in time, so I stopped.",
+ "Zafiro": "Zafiro",
+ "«{0}» empieza en {1} minutos.": "“{0}” starts in {1} minutes.",
+ "Tienes un pendiente vencido: {0}.": "You have one overdue task: {0}.",
+ "Tienes {0} pendientes vencidos.": "You have {0} overdue tasks.",
+ "Avisar antes de mis eventos": "Alert me before my events",
+ "Avisar de pendientes vencidos": "Alert me about overdue tasks",
+ "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro alerts you about 20 minutes before a calendar event and, at most every 4 hours, about overdue tasks. Never during quiet hours; it only alerts, it doesn't do anything for you."
 }

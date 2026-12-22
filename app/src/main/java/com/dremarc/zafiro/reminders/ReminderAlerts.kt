@@ -30,6 +30,7 @@ import java.time.ZoneId
 object ReminderAlarms {
     const val ACTION_TICK = "com.dremarc.zafiro.reminders.ALARM_TICK"
     const val ACTION_BRIEFING = "com.dremarc.zafiro.reminders.ALARM_BRIEFING"
+    const val ACTION_PROACTIVE = "com.dremarc.zafiro.reminders.ALARM_PROACTIVE"
 
     /** Programa la alarma de [action] para [at], o la quita si [at] es null. */
     fun set(context: Context, action: String, at: Long?) {
@@ -62,6 +63,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 when (action) {
                     ReminderAlarms.ACTION_TICK -> ReminderAlerts.tick(app)
                     ReminderAlarms.ACTION_BRIEFING -> ReminderAlerts.briefing(app)
+                    ReminderAlarms.ACTION_PROACTIVE -> ReminderAlerts.proactive(app)
                 }
             } finally {
                 pending.finish()
@@ -96,6 +98,24 @@ object ReminderAlerts {
             ReminderNotifications.showBriefing(context, text, offerListen = !spoken)
         }
         ReminderPlanner.scheduleBriefing(context)
+    }
+
+    /** Aviso propio (evento pronto, pendientes vencidos) si está encendido; luego la próxima revisión. */
+    fun proactive(context: Context) {
+        val service = ReminderRuntime.get(context)
+        val config = service.config()
+        if (config.nudgeEvents || config.nudgeOverdue) {
+            val now = System.currentTimeMillis()
+            val events = if (config.nudgeEvents) DeviceReader.todayEvents(context) else emptyList()
+            val last = ProactiveState.load(context, now)
+            val nudge = ProactivePolicy.decide(now, ZoneId.systemDefault(), config, events, service.all(), last)
+            if (nudge != null && service.deliveryAvailable()) {
+                val spoken = speakIfAllowed(context, service, nudge.text)
+                ReminderNotifications.showNudge(context, nudge.text, offerListen = !spoken)
+                ProactiveState.save(context, last + (nudge.key to now), now)
+            }
+        }
+        ReminderPlanner.scheduleProactive(context)
     }
 
     private fun speakIfAllowed(context: Context, service: ReminderService, text: String): Boolean {
@@ -150,4 +170,20 @@ object DeviceReader {
     }.getOrDefault(emptyList())
 
     private const val MAX_EVENTS = 20
+}
+
+/** Cuándo se dio cada aviso propio. Solo en el teléfono y con las claves del último día. */
+object ProactiveState {
+    private const val PREFS = "proactive"
+
+    fun load(context: Context, now: Long): Map<String, Long> {
+        val all = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all
+        return ProactivePolicy.prune(all.mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap(), now)
+    }
+
+    fun save(context: Context, last: Map<String, Long>, now: Long) {
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear()
+        ProactivePolicy.prune(last, now).forEach { (k, v) -> editor.putLong(k, v) }
+        editor.apply()
+    }
 }

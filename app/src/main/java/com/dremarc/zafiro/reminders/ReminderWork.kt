@@ -20,6 +20,17 @@ object ReminderPlanner {
     fun schedule(context: Context) {
         scheduleTick(context)
         scheduleBriefing(context)
+        scheduleProactive(context)
+    }
+
+    /** Próxima revisión de avisos propios; sin alarma si están apagados. */
+    fun scheduleProactive(context: Context) {
+        val service = ReminderRuntime.get(context)
+        val config = service.config()
+        val now = System.currentTimeMillis()
+        val events = if (config.nudgeEvents) DeviceReader.todayEvents(context) else emptyList()
+        val next = ProactivePolicy.nextCheck(now, config, events, service.all(), ProactiveState.load(context, now))
+        ReminderAlarms.set(context, ReminderAlarms.ACTION_PROACTIVE, next?.let(service::deferForQuiet))
     }
 
     fun scheduleTick(context: Context, minDelayMillis: Long = 0) {

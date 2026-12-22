@@ -183,6 +183,8 @@ class ReminderService(
 
     fun config(): ReminderConfig = configStore.load()
 
+    fun deferForQuiet(millis: Long): Long = scheduler.deferForQuiet(millis)
+
     fun updateConfig(change: (ReminderConfig) -> ReminderConfig) {
         configStore.save(change(configStore.load()))
         onChanged()

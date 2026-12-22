@@ -1164,5 +1164,12 @@
  "Zafiro no es el asistente predeterminado": "Zafiro n'est pas l'assistant par défaut",
  "Opcional: para abrirlo con el gesto o el botón de encendido.": "Facultatif : pour l'ouvrir avec le geste ou le bouton d'alimentation.",
  "Tono: {0}": "Hauteur : {0}",
- "No respondiste a tiempo y me detuve.": "Tu n'as pas répondu à temps, je me suis arrêté."
+ "No respondiste a tiempo y me detuve.": "Tu n'as pas répondu à temps, je me suis arrêté.",
+ "Zafiro": "Zafiro",
+ "«{0}» empieza en {1} minutos.": "« {0} » commence dans {1} minutes.",
+ "Tienes un pendiente vencido: {0}.": "Tu as une tâche en retard : {0}.",
+ "Tienes {0} pendientes vencidos.": "Tu as {0} tâches en retard.",
+ "Avisar antes de mis eventos": "M'avertir avant mes événements",
+ "Avisar de pendientes vencidos": "M'avertir des tâches en retard",
+ "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro t'avertit environ 20 minutes avant un événement de l'agenda et, au plus toutes les 4 heures, des tâches en retard. Jamais pendant les heures de silence ; il avertit seulement, il ne fait rien à ta place."
 }

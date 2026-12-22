@@ -14,6 +14,11 @@ data class ReminderConfig(
     val briefingMinute: Int = 8 * 60,
     /** Decir en voz alta el resumen y los recordatorios (apagado hasta que la persona lo active). */
     val speakAloud: Boolean = false,
+    /** Avisar por su cuenta cuando un evento del calendario está por empezar (apagado por defecto). */
+    val nudgeEvents: Boolean = false,
+    /** Avisar de pendientes vencidos, como mucho cada 4 horas (apagado por defecto). */
+    val nudgeOverdue: Boolean = false,
+    val nudgeLeadMinutes: Int = 20,
 ) {
     val quiet: QuietHours get() = QuietHours(quietEnabled, quietStartMinute, quietEndMinute)
 }
