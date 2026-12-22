@@ -110,4 +110,65 @@ class ReplyStreamTest {
         assertTrue(out.isNotEmpty())
         assertTrue(out.joinToString(" ").length <= AiActionParser.MAX_REPLY_CHARS)
     }
+
+    @Test
+    fun firstSentenceIsSpokenBeforeTwoHundredChars() {
+        val s = ReplyStream()
+        assertEquals(emptyList<String>(), s.feed("Lima es la capital del Perú. "))
+        val out = s.feed("Está junto al océano Pacífico y tiene casi diez millones de habitantes.")
+        assertEquals(listOf("Lima es la capital del Perú."), out)
+        assertTrue(s.spoke)
+    }
+
+    @Test
+    fun jsonAfterEarlyReleaseIsNeverSpokenNorShown() {
+        val s = ReplyStream()
+        val spoken = ArrayList<String>()
+        val parts = listOf(
+            "Lima es la capital del Perú. ",
+            "Está junto al océano Pacífico y tiene mucha gente. ",
+            "{\"action\":\"open_app\",",
+            "\"args\":{\"app\":\"Spotify\"}}",
+        )
+        for (part in parts) {
+            spoken += s.feed(part)
+            assertFalse(s.shown.contains('{'))
+        }
+        spoken += s.finish()
+        assertEquals(ReplyStream.Mode.WAIT, s.mode)
+        assertTrue(spoken.none { it.contains('{') || it.contains("action") })
+        assertTrue(s.spokenText.none { it == '{' })
+    }
+
+    @Test
+    fun jsonGluedToTheLastSentenceIsNotSpoken() {
+        val s = ReplyStream()
+        val spoken = ArrayList<String>()
+        spoken += s.feed("Hola. Todo bien por aquí, gracias por preguntar, y tú qué tal. {\"action\":\"call\",")
+        spoken += s.feed("\"args\":{\"contact\":\"Ana\"}}")
+        spoken += s.finish()
+        assertTrue(spoken.none { it.contains('{') || it.contains("call") })
+        assertEquals(ReplyStream.Mode.WAIT, s.mode)
+    }
+
+    @Test
+    fun fenceAfterEarlyReleaseIsNeverSpoken() {
+        val s = ReplyStream()
+        val spoken = ArrayList<String>()
+        spoken += s.feed("Aquí tienes el resultado de la operación. Es muy sencillo de entender, mira. ")
+        spoken += s.feed("```json\n{\"action\":\"reply\"}\n```")
+        spoken += s.finish()
+        assertTrue(spoken.none { it.contains('`') || it.contains('{') })
+    }
+
+    @Test
+    fun actionAfterSpokenProseStaysUnexecutable() {
+        val s = ReplyStream()
+        s.feed("Lima es la capital del Perú. Está junto al océano Pacífico y tiene mucha gente. ")
+        s.feed("{\"action\":\"send_message\",\"args\":{\"contact\":\"Ana\",\"text\":\"hola\"}}")
+        s.finish()
+        assertTrue(s.spoke)
+        assertTrue(s.spokenText.toString().none { it == '{' || it == '}' })
+        assertEquals(ReplyStream.Mode.WAIT, s.mode)
+    }
 }

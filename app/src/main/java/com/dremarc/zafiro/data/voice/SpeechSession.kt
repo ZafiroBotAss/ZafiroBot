@@ -412,9 +412,9 @@ private class VoskSession(
     private companion object {
         const val SAMPLE_RATE = 16_000
         const val FRAME_SAMPLES = SAMPLE_RATE / 10
-        const val NO_SPEECH_TIMEOUT_S = 10
-        const val MAX_SPEECH_S = 30
-        const val PREROLL_FRAMES = 4
+        const val NO_SPEECH_TIMEOUT_S = AudioTuning.Listen.NO_SPEECH_TIMEOUT_S
+        const val MAX_SPEECH_S = AudioTuning.Listen.MAX_SPEECH_S
+        const val PREROLL_FRAMES = AudioTuning.Listen.PREROLL_FRAMES
     }
 }
 

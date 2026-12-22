@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.wake
 
+import com.dremarc.zafiro.data.voice.AudioTuning
 import com.dremarc.zafiro.voice.VoiceStatus
 import java.text.Normalizer
 import kotlin.math.log10
@@ -18,7 +19,7 @@ object WakeSpec {
     const val FRAME_SAMPLES = SAMPLE_RATE * FRAME_MS / 1000
 
     /** Audio guardado de antes de abrir el grifo, para no perder el «Za» del principio. */
-    const val PREROLL_FRAMES = 6
+    const val PREROLL_FRAMES = AudioTuning.Wake.PREROLL_FRAMES
 
     /** Tope de escucha con Vosk por cada vez que se abre el grifo. */
     const val LISTEN_MAX_FRAMES = 30
@@ -30,7 +31,7 @@ object WakeSpec {
     const val MIC_RETRIES = 10
 
     /** Tras abrir el panel por voz: si no le hablas en estos milisegundos, vuelve a reposo. */
-    const val SILENCE_CLOSE_MS = 5_000L
+    const val SILENCE_CLOSE_MS = AudioTuning.Wake.SILENCE_CLOSE_MS
 
     /** Si el panel no llegó a abrirse (el sistema lo bloqueó), se vuelve a escuchar tras esto. */
     const val PANEL_GRACE_MS = 15_000L

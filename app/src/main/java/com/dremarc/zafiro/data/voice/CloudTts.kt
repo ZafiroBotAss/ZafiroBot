@@ -118,10 +118,10 @@ object GeminiTts : CloudTtsProvider {
 object ElevenLabsTts : CloudTtsProvider {
     const val MODEL = "eleven_v4_turbo"
     private const val SAMPLE_RATE = 24_000
-    const val STABILITY = 0.4
-    const val SIMILARITY_BOOST = 0.75
-    const val STYLE = 0.3
-    const val SPEAKER_BOOST = true
+    const val STABILITY = AudioTuning.Eleven.STABILITY
+    const val SIMILARITY_BOOST = AudioTuning.Eleven.SIMILARITY_BOOST
+    const val STYLE = AudioTuning.Eleven.STYLE
+    const val SPEAKER_BOOST = AudioTuning.Eleven.SPEAKER_BOOST
 
     /** id a nombre, tal como los publica GET https://api.elevenlabs.io/v1/voices. */
     val names = linkedMapOf(

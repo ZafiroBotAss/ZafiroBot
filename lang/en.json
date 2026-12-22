@@ -1272,5 +1272,6 @@
  "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "If the phone plays loud sound (a video or music), use headphones or lower the volume: the speaker mixes with your voice and can't be fully separated.",
  "Actualización nueva de Zafiro": "New Zafiro update",
  "Versión {0} disponible. Toca para instalarla.": "Version {0} available. Tap to install it.",
- "Avisarme cuando haya una actualización": "Notify me when there is an update"
+ "Avisarme cuando haya una actualización": "Notify me when there is an update",
+ "¿Cuál abro: {0}? Dímelo otra vez con el nombre completo.": "Which one should I open: {0}? Say it again with the full name."
 }

@@ -9,8 +9,10 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.dremarc.zafiro.data.voice.AudioTuning
 import com.dremarc.zafiro.data.voice.BargeInDetector
 import com.dremarc.zafiro.data.voice.BargeInPrefs
+import com.dremarc.zafiro.data.voice.ListenTimeouts
 import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.voice.SpeechCallbacks
 import com.dremarc.zafiro.data.voice.SpeechEngines
@@ -205,13 +207,14 @@ class VoiceController(
         releaseRecognizer()
         _state.update { it.copy(status = VoiceStatus.Listening, transcript = "", amplitude = 0f, error = null) }
         // Motor elegido en Ajustes (sistema, teléfono sin conexión o Vosk), con el del sistema de respaldo.
+        val timeouts = ListenTimeouts.choose(confirming = gate.pending != null, dictating = awaitingBodyFor != null)
         val session = SpeechEngines.start(
             app,
             SpeechRequest(
                 locale().toLanguageTag(),
-                completeSilenceMs = 1500L,
-                possiblyCompleteMs = 1200L,
-                minimumLengthMs = 1200L,
+                completeSilenceMs = timeouts.completeSilenceMs,
+                possiblyCompleteMs = timeouts.possiblyCompleteMs,
+                minimumLengthMs = timeouts.minimumLengthMs,
                 forceExplicitSystem = forceExplicitRecognizer,
             ),
             listener,
@@ -809,6 +812,6 @@ class VoiceController(
         const val AI_TIMEOUT_MS = 45_000L
         const val MAX_HISTORY = 30
         /** Con voz en la nube: si el audio no llega en 1,5 s, habla la del teléfono. */
-        const val FAST_CLOUD_MS = 1_500L
+        const val FAST_CLOUD_MS = AudioTuning.Speech.FAST_CLOUD_MS
     }
 }

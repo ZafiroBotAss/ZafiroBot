@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.wake
 
+import com.dremarc.zafiro.data.voice.AudioTuning
 import java.text.Normalizer
 
 object GrammarMatch {
@@ -61,12 +62,12 @@ class MediaGuard {
     fun falseTriggers(): Int = falseCount
 
     companion object {
-        const val MEDIA_EXTRA_MARGIN_DB = 8f
-        const val MEDIA_EXTRA_START_MS = 220
-        const val PENALTY_STEP_DB = 4f
+        const val MEDIA_EXTRA_MARGIN_DB = AudioTuning.Wake.MEDIA_EXTRA_MARGIN_DB
+        const val MEDIA_EXTRA_START_MS = AudioTuning.Wake.MEDIA_EXTRA_START_MS
+        const val PENALTY_STEP_DB = AudioTuning.Wake.PENALTY_STEP_DB
         const val MAX_STEPS = 3
-        const val PENALTY_MS = 60_000L
-        const val COOLDOWN_MS = 10_000L
+        const val PENALTY_MS = AudioTuning.Wake.PENALTY_MS
+        const val COOLDOWN_MS = AudioTuning.Wake.COOLDOWN_MS
     }
 }
 

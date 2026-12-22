@@ -1272,5 +1272,6 @@
  "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "Si le téléphone joue fort (une vidéo ou de la musique), utilisez un casque ou baissez le volume : le haut-parleur se mélange à votre voix et ne peut pas être totalement séparé.",
  "Actualización nueva de Zafiro": "Nouvelle mise à jour de Zafiro",
  "Versión {0} disponible. Toca para instalarla.": "Version {0} disponible. Touchez pour l'installer.",
- "Avisarme cuando haya una actualización": "Me prévenir lorsqu'une mise à jour est disponible"
+ "Avisarme cuando haya una actualización": "Me prévenir lorsqu'une mise à jour est disponible",
+ "¿Cuál abro: {0}? Dímelo otra vez con el nombre completo.": "Laquelle j'ouvre : {0} ? Redis-le avec le nom complet."
 }

@@ -199,3 +199,48 @@ Revisado el 22 dic 2026 con el código de `main` (71c447c) y consultas de solo l
 
 ## Aviso de actualización
 Un trabajo periódico de WorkManager (`data/update/UpdateNotice.kt`, cada 12 horas, con red y batería no baja) hace una sola petición anónima a la API pública de GitHub (releases de ZafiroBotAss/ZafiroBot, sin token ni datos personales) y no descarga nada. Si hay una versión más nueva, muestra una notificación por versión (canal «Actualizaciones»; se recuerda la última avisada) que abre la app con la tarjeta de actualización. Sin permiso de notificaciones no avisa y no lo pide. El interruptor «Avisarme cuando haya una actualización» (Ajustes, tarjeta de versión; activo por defecto) cancela el trabajo y con él las peticiones.
+## Parámetros de audio
+Rama `parametros-comandos`. Todos los valores ajustables viven en `data/voice/AudioTuning.kt`; las constantes antiguas (`NearFieldGate.START_MS`, `BargeInGate.DEFAULT_*`, `MediaGuard.*`, `WakeSpec.*`…) apuntan a él. Sin teléfono a mano: «Medir» marca lo que es una suposición y hay que probar en el Redmi.
+
+| Parámetro | Antes | Ahora | Dónde | Qué afecta | Razón |
+|---|---|---|---|---|---|
+| Voz para empezar (`Gate.START_MS`) | 280 ms | 280 ms | `NearFieldGate` | Cuánta voz seguida abre la puerta | Una sílaba tónica dura 150-250 ms: 280 ms descarta golpes y toses sin perder el inicio gracias al pre-roll. Se mantiene. |
+| Silencio para terminar (`Gate.HANGOVER_MS`) | 800 ms | 800 ms | `NearFieldGate` (Vosk) | Corte de la frase con Vosk | Las pausas entre palabras al dictar llegan a 400-600 ms; 800 ms protege el dictado. Se mantiene. |
+| Hueco tolerado (`Gate.GAP_MS`) | 120 ms | 120 ms | `NearFieldGate` | No reiniciar la cuenta entre sílabas | Cubre consonantes oclusivas (p, t, k). Se mantiene. |
+| Constantes de aprendizaje del fondo (`FALL/RISE/LOUD_RISE/STEADY_RISE`) | 0,2 / 2 / 8 / 1,5 s | igual | `NearFieldGate` | Cómo se adapta el fondo | Ya justificadas en el diagnóstico de arriba (música sostenida). Se mantienen. |
+| Cerca / Normal / Lejos (mínimo, margen) | -38/15, -46/12, -54/10 dB | igual | `ListenDistance` | Distancia de escucha | Voz a 2 m llega unos 15 dB más baja que a 30 cm. Se mantienen. |
+| Interrumpir hablando (margen, voz, calentamiento, mínimo, hueco) | 12 dB, 300 ms, 400 ms, -42 dB, 60 ms | igual | `BargeInGate` | Cuándo Zafiro calla porque hablas | 300 ms de voz sostenida evita cortar por un golpe; con el eco ya cancelado, 12 dB sobre el fondo es prudente. Medir si se corta solo. |
+| Medios sonando (+margen, +voz) | +8 dB, +220 ms | igual | `MediaGuard` | Falsas activaciones con vídeo o música | Diseñado el 22 dic con evidencia del teléfono. Se mantiene. |
+| Castigo tras activación falsa (paso, tope, duración, espera) | 4 dB, 3, 60 s, 10 s | igual | `MediaGuard` | Bucle de activaciones | Evidencia del diagnóstico. Se mantiene. |
+| Cierre del panel sin voz | 5 s | 5 s | `WakeSpec.SILENCE_CLOSE_MS` | Cuándo vuelve a reposo | Se mantiene. |
+| Pre-roll palabra «Zafiro» / dictado | 6 / 4 tramos | igual | `WakeSpec`, `SpeechSession` | No perder la primera sílaba | 600 ms y 400 ms cubren el arranque; más sería audio de otra persona. Se mantiene. |
+| Silencio que cierra una orden (reconocedor del sistema) | 1500 / 1200 / 1200 ms (cierre / posible fin / mínimo) | 1200 / 1000 / 900 ms | `ListenTimeouts.COMMAND` | Tiempo muerto tras «abre WhatsApp» | Una orden corta no se continúa tras una pausa de 1,2 s; se ahorran unos 300 ms por orden. Es una pista para el motor de Google, que puede ignorarla. **Medir.** |
+| Idem, esperando un sí o un no | 1500 / 1200 / 1200 ms | 900 / 700 / 500 ms | `ListenTimeouts.CONFIRMATION` | Confirmaciones | Respuesta de una palabra. **Medir.** |
+| Idem, dictando el texto de un mensaje | 1500 / 1200 / 1200 ms | 1800 / 1500 / 1200 ms | `ListenTimeouts.DICTATION` | «¿Qué le digo a Ana?» | Quien dicta piensa entre frases: nunca se corta antes que antes. **Medir.** |
+| Retención de texto llano antes de hablar (`PROSE_HOLD_CHARS`) | siempre 200 caracteres | primera frase completa + 40 caracteres sin `{` ni valla, y 200 como tope | `voice/ProseHold.kt`, `ReplyStream` | Tiempo hasta la primera palabra | La IA debía contestar solo JSON; si trae prosa y luego una acción, esa acción no se ejecuta (se avisa) y el JSON nunca se dice ni se muestra. Con la primera frase y 40 caracteres de comprobación se gana la mayor parte de los 200 caracteres (unos 40-50 tokens) sin cambiar la seguridad. **Medir** con `ZafiroTiming` (primera frase). |
+| Primera parte corta de la voz (`LEAD_MIN/LEAD_MAX`) | 30-80 caracteres | igual | `SpeechText` | Arranque de la voz | Se mantiene. |
+| Trozo máximo y pausa entre trozos | 220 caracteres, 120 ms | igual | `SpeechText` | Naturalidad | 220 cabe en una respiración; 120 ms es una pausa de coma. Se mantiene. |
+| Pieza mínima en la nube / adelanto | 30 caracteres / 2 frases | igual | `SentencePipeline` | Frases pedidas por adelantado | Se mantiene. |
+| Espera de la nube antes de caer a la voz del teléfono (`FAST_CLOUD_MS`) | 1,5 s | 1,5 s | `VoiceController` | Primera frase en la nube | Más corto fallaría con redes lentas, más largo se nota como silencio. Se mantiene. |
+| Tiempos de espera de voz (`TIMEOUT_MS`, `LOCAL_TIMEOUT_MS`) | 8 s, 12 s | igual | `VoiceSpeaker` | Fallos de la voz | Se mantienen. |
+| Velocidad por defecto | 1,0 | 1,0 | `VoiceSelection.DEFAULT_RATE` | Ritmo de la voz | 1,0 es el ritmo natural del motor; acelerar perjudica con ruido. Se mantiene; sigue siendo ajustable (0,5-2,0). |
+| Tono por defecto | 1,0 | 1,1 | `VoiceSelection.DEFAULT_PITCH` | Cercanía de la voz del teléfono | Un tono medio algo más alto se percibe más cálido. **Suposición**: depende de la voz instalada; solo cambia el valor inicial (0,7-1,4 sigue ajustable). |
+| ElevenLabs `voice_settings` | estabilidad 0,4, similitud 0,75, estilo 0,3, refuerzo activo | igual | `CloudTts` | Expresividad y latencia | `style` > 0 y el refuerzo añaden algo de latencia según la documentación del proveedor; se prefiere la expresividad. **Medir** el primer audio con estilo 0. |
+| Tope de lectura en la nube | 800 caracteres | igual | `CloudTts.MAX_CHARS` | Cuota y tiempo | Se mantiene. |
+
+Reglas que no cambian: contenido privado fuera de la nube, voces en la nube apagadas por defecto, confirmaciones y lista permitida.
+
+### Qué medir en el teléfono
+1. Tiempo hasta la primera palabra con el registro `ZafiroTiming` (primer token a primera frase): debería bajar con respuestas largas.
+2. Las tres duraciones de silencio de `ListenTimeouts` con el reconocedor de Google: si corta una orden normal, subir `COMMAND.completeSilenceMs`.
+3. El tono 1,1 con la voz instalada y, si molesta, volver a 1,0 en `AudioTuning.Speech.DEFAULT_PITCH`.
+4. Estilo 0 en ElevenLabs si se nota retraso.
+
+## Órdenes de voz
+- Corpus de 224 frases (`CommandCorpusTest`): peruanas y de LatAm, con fallos del reconocedor («wasap», «yutub», «clod»), muletillas («a ver», «porfa», «oye»), horas en palabras y órdenes que deben ir a la IA. Antes: 130/224 (58 %). Ahora: 224/224.
+- `AppAliases` (nombres que oye el reconocedor → nombre real), `AppMatcher` (búsqueda aproximada solo sobre las apps instaladas: 1 letra de diferencia en nombres de 4-5 letras, 2 en 6 o más, ninguna en menos de 4; si dos se parecen igual no elige y pregunta «¿Cuál abro…?»).
+- Cancelar, quitar o apagar una alarma o temporizador ya no crea una alarma nueva; va a la IA.
+- «Cállate», «silencio», «basta» y similares se responden con «Vale» sin llamar a la IA. Sin cambios: «siguiente», «anterior», «stop», «para», «repite» a secas siguen sin tocar la música (pueden ser respuestas a una pregunta).
+- Linterna, brillo, Wi-Fi, Bluetooth, hora, fecha y batería no tienen orden local: van a la IA (comprobado en el corpus que no se confunden con volumen o música). Siguen pendientes si se quiere orden local.
+- Seguridad igual: llamar y enviar piden confirmación, WhatsApp solo abre el chat, lo de afuera es texto.
+- Tiempo de `CommandParser.parse`: del orden de decenas de microsegundos (en esta máquina, unos 40 µs antes y unos 55 µs ahora sobre una muestra mixta); irrelevante frente a la voz.

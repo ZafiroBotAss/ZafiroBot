@@ -74,11 +74,11 @@ class BargeInGate(
     }
 
     companion object {
-        const val DEFAULT_MARGIN_DB = 12f
-        const val DEFAULT_REQUIRED_MS = 300
-        const val DEFAULT_WARM_UP_MS = 400
-        const val DEFAULT_MIN_LEVEL_DB = -42f
-        const val DEFAULT_GAP_MS = 60
+        const val DEFAULT_MARGIN_DB = AudioTuning.BargeIn.MARGIN_DB
+        const val DEFAULT_REQUIRED_MS = AudioTuning.BargeIn.REQUIRED_MS
+        const val DEFAULT_WARM_UP_MS = AudioTuning.BargeIn.WARM_UP_MS
+        const val DEFAULT_MIN_LEVEL_DB = AudioTuning.BargeIn.MIN_LEVEL_DB
+        const val DEFAULT_GAP_MS = AudioTuning.BargeIn.GAP_MS
         private const val WARM_UP_RISE = 0.5f
         private const val RISE = 0.05f
         private const val SLOW_RISE = 0.01f
