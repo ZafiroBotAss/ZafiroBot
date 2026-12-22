@@ -21,6 +21,7 @@ class MediaGuard {
     private var penaltyUntil = 0L
     private var blockedUntil = 0L
     private var lastTriggerMedia = false
+    private var lastFalseAt = 0L
 
     @Synchronized
     fun extraMarginDb(media: Boolean, now: Long): Float {
@@ -33,7 +34,7 @@ class MediaGuard {
 
     @Synchronized
     fun accept(media: Boolean, exactGrammar: Boolean, onset: Boolean, isFinal: Boolean, now: Long): Boolean {
-        if (now < blockedUntil) return false
+        if (media && now < blockedUntil) return false
         if (!media) return true
         return exactGrammar && onset && isFinal
     }
@@ -49,10 +50,16 @@ class MediaGuard {
             falseCount = 0
             penaltyUntil = 0L
             blockedUntil = 0L
+            lastFalseAt = 0L
         } else {
+            if (falseCount > 0 && lastFalseAt > 0L) {
+                val halvings = ((now - lastFalseAt) / DECAY_MS).coerceIn(0L, 30L).toInt()
+                falseCount = falseCount shr halvings
+            }
             falseCount++
+            lastFalseAt = now
             penaltyUntil = now + PENALTY_MS
-            blockedUntil = now + COOLDOWN_MS * minOf(falseCount, MAX_STEPS)
+            blockedUntil = if (lastTriggerMedia) now + COOLDOWN_MS * minOf(falseCount, MAX_STEPS) else 0L
         }
         lastTriggerMedia = false
     }
@@ -67,6 +74,7 @@ class MediaGuard {
         const val MAX_STEPS = 3
         const val PENALTY_MS = 60_000L
         const val COOLDOWN_MS = 10_000L
+        const val DECAY_MS = 300_000L
     }
 }
 

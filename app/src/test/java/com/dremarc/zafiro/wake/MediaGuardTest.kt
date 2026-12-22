@@ -50,8 +50,38 @@ class MediaGuardTest {
             0f,
         )
         assertEquals(0f, guard.extraMarginDb(false, 1_000L + MediaGuard.PENALTY_MS), 0f)
-        assertFalse(guard.accept(false, true, true, true, 2_000L))
-        assertTrue(guard.accept(false, true, true, true, 1_000L + MediaGuard.COOLDOWN_MS))
+        assertFalse(guard.accept(true, true, true, true, 2_000L))
+        assertTrue(guard.accept(true, true, true, true, 1_000L + MediaGuard.COOLDOWN_MS))
+    }
+
+    @Test
+    fun noCooldownWhenFalseTriggerHadNoMedia() {
+        val guard = MediaGuard()
+        guard.onTrigger(false)
+        guard.onSessionEnd(heardCommand = false, now = 1_000L)
+        assertTrue(guard.accept(false, true, true, true, 1_001L))
+        assertTrue(guard.accept(true, true, true, true, 1_001L))
+    }
+
+    @Test
+    fun cooldownFromMediaTriggerDoesNotBlockQuietRoom() {
+        val guard = MediaGuard()
+        guard.onTrigger(true)
+        guard.onSessionEnd(heardCommand = false, now = 1_000L)
+        assertFalse(guard.accept(true, true, true, true, 2_000L))
+        assertTrue(guard.accept(false, false, false, false, 2_000L))
+    }
+
+    @Test
+    fun falseCountHalvesAfterFiveMinutes() {
+        val guard = MediaGuard()
+        repeat(4) { guard.onTrigger(true); guard.onSessionEnd(false, 1_000L) }
+        assertEquals(4, guard.falseTriggers())
+        guard.onTrigger(true)
+        guard.onSessionEnd(false, 1_000L + MediaGuard.DECAY_MS)
+        assertEquals(3, guard.falseTriggers())
+        guard.onSessionEnd(false, 1_000L + 10 * MediaGuard.DECAY_MS)
+        assertEquals(1, guard.falseTriggers())
     }
 
     @Test
