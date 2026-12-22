@@ -122,8 +122,8 @@ class OrbOverlayService : Service() {
             y = (resources.displayMetrics.density * TOP_OFFSET_DP).toInt()
         }
         manager.addView(composeView, params)
-        owner.start()
         view = composeView
+        owner.start()
         true
     }.getOrElse {
         Log.d(TAG, "orbe no disponible: ${it.javaClass.simpleName}")
@@ -155,8 +155,14 @@ class OrbOverlayService : Service() {
 
     private fun handOver() {
         closing = true
-        runCatching {
+        val opened = runCatching {
             startActivity(AssistantEntry.openVoiceIntent(this, handsFree = true).putExtra(AssistantEntry.EXTRA_RESUME, true))
+        }.isSuccess
+        if (!opened) {
+            Log.d(TAG, "no se pudo abrir el panel; se cancela la confirmación")
+            controller?.cancel()
+            end()
+            return
         }
         Log.d(TAG, "confirmación en el panel")
         WakeWordService.panelAlive = false
@@ -218,8 +224,7 @@ class OrbOverlayService : Service() {
         private const val HANDOVER_GRACE_MS = 6_000L
 
         fun start(context: Context): Boolean = runCatching {
-            context.startService(Intent(context, OrbOverlayService::class.java))
-            true
+            context.startService(Intent(context, OrbOverlayService::class.java)) != null
         }.getOrDefault(false)
     }
 }

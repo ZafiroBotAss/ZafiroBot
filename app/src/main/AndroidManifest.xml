@@ -114,6 +114,10 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <service
+            android:name=".overlay.OrbOverlayService"
+            android:exported="false" />
+
         <receiver
             android:name=".wake.WakeBootReceiver"
             android:exported="false">
