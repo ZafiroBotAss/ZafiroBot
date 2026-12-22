@@ -52,12 +52,10 @@ object VoskSpec {
      * ella (zip slip) o es la carpeta raíz. Quita la primera carpeta ("vosk-model-small-es-0.42/").
      */
     fun safeRelativePath(entry: String): String? {
-        val clean = entry.replace('\\', '/').trimStart('/')
-        val rest = clean.substringAfter('/', "")
-        if (rest.isBlank()) return null
-        val parts = rest.split('/').filter { it.isNotEmpty() }
-        if (parts.isEmpty() || parts.any { it == ".." || it == "." }) return null
-        return parts.joinToString("/")
+        val all = entry.replace('\\', '/').split('/').filter { it.isNotEmpty() }
+        if (all.any { it == ".." || it == "." }) return null
+        val parts = all.drop(1)
+        return parts.takeIf { it.isNotEmpty() }?.joinToString("/")
     }
 
     fun complete(files: Set<String>): Boolean = REQUIRED.all { it in files } && files.any { it.startsWith("graph/") }
