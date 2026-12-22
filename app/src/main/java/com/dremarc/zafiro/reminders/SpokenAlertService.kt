@@ -113,7 +113,7 @@ class SpokenAlertService : Service() {
     companion object {
         private const val EXTRA_TEXT = "text"
         private const val EXTRA_REQUESTED = "requested"
-        private const val NOTIFICATION_ID = 4101
+        private const val NOTIFICATION_ID = 4103
         private const val IDLE_MILLIS = 3_000L
         private const val MAX_SPEAK_MILLIS = 120_000L
         private const val POLL_MILLIS = 200L
