@@ -83,6 +83,7 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
             private = true,
             onDone = { speaking(null) },
             onFallback = { speakWithSystem(id, clean) },
+            onRest = { speakWithSystem(id, it) },
         ) == true
         if (!handled) speakWithSystem(id, clean)
     }

@@ -643,10 +643,12 @@ class VoiceController(
             onDone = ::spokenDone,
             onFallback = { sayWithSystem(spoken, text.length) },
             waitMs = FAST_CLOUD_MS,
-            onStart = {
-                VoiceTiming.once("tts_start")
-                reveal(Int.MAX_VALUE)
+            onStart = { VoiceTiming.once("tts_start") },
+            onRest = { rest ->
+                val length = _state.value.reply.length
+                enqueue(parts(SpeechText.lead(SpeechText.chunks(rest)), _state.value.shown.coerceAtMost(length), length), flush = true)
             },
+            onProgress = { spoken, total -> reveal(SpeechReveal.at(RevealSpan(0, text.length, total), spoken, text)) },
         ) == true
         if (!handled) sayWithSystem(spoken, text.length)
         armBargeIn(listenAfter)

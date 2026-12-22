@@ -157,3 +157,4 @@ Rama `audio-sincronia` (desde 1.30.5). Quejas: el texto sale antes que la voz y 
 10. El reconocedor del sistema no se puede filtrar: solo se le piden silencios más largos, y Ajustes lo dice claro.
 11. La voz en la nube usa MediaPlayer (no AudioTrack propio): callar ya la suelta al momento. Piper y sherpa quedan fuera (complemento aparte).
 12. Reglas intactas: confirmaciones, lista permitida, pantalla bloqueada, contenido privado fuera de la nube, panel cerrado = micrófono cerrado.
+6. Voz en la nube por frases: `SentencePipeline.kt` pide la frase siguiente mientras suena la actual, en orden y sin solaparse; si una frase falla o tarda más de 1,5 s, el resto lo lee la voz del teléfono. El texto aparece frase a frase. Gemini lleva una instrucción de estilo (`GeminiTts.STYLE`) que nunca se muestra; ElevenLabs envía `voice_settings`. `SpeechText.pauses` normaliza la puntuación para ambas voces.

@@ -14,7 +14,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
@@ -67,6 +66,8 @@ class VoiceSpeaker(
         onFallback: () -> Unit,
         waitMs: Long = TIMEOUT_MS,
         onStart: () -> Unit = {},
+        onRest: ((String) -> Unit)? = null,
+        onProgress: ((Int, Int) -> Unit)? = null,
     ): Boolean {
         stop()
         val chosen = voice.engine
@@ -79,12 +80,28 @@ class VoiceSpeaker(
         )
         val provider = CloudTts.provider(engine) ?: return false
         val voiceId = voice.cloudVoice(engine)
+        val sentences = CloudSentences.split(text)
+        val total = sentences.sumOf { it.length }
+        val ends = sentences.runningFold(0) { sum, item -> sum + item.length }.drop(1)
         job = scope.launch {
-            val audio = withTimeoutOrNull(waitMs) {
-                fetch(provider, available) { provider.request(text, voiceId, language, it) }
-            }
+            val result = SentencePipeline(
+                sentences,
+                waitMs,
+                fetch = { sentence -> fetch(provider, available) { provider.request(sentence, voiceId, language, it) } },
+                play = { index, audio ->
+                    playAudio(audio) {
+                        if (index == 0) onStart()
+                        onProgress?.invoke(ends[index], total)
+                    }
+                },
+            ).run()
             ensureActive()
-            if (audio == null || !play(audio, onDone, onFallback, onStart)) onFallback()
+            when (result) {
+                PipelineResult.Done -> onDone()
+                is PipelineResult.Failed ->
+                    if (result.index == 0 || onRest == null) onFallback()
+                    else onRest(sentences.drop(result.index).joinToString(" "))
+            }
         }
         return true
     }
@@ -206,31 +223,31 @@ class VoiceSpeaker(
         })
     }
 
-    private fun play(audio: ByteArray, onDone: () -> Unit, onFallback: () -> Unit, onStart: () -> Unit): Boolean = runCatching {
-        val rate = voice.rate
-        val created = MediaPlayer()
-        player = created
-        created.setAudioAttributes(SpeechFocus.ATTRIBUTES)
-        created.setDataSource(BytesSource(audio))
-        created.setOnPreparedListener {
-            // Fijar la velocidad puede fallar en algún aparato: se lee entonces a velocidad normal.
-            runCatching { it.playbackParams = it.playbackParams.setSpeed(rate) }
-            runCatching { it.start() }.onSuccess { onStart() }.onFailure {
+    private suspend fun playAudio(audio: ByteArray, onStart: () -> Unit): Boolean =
+        suspendCancellableCoroutine { continuation ->
+            fun end(ok: Boolean) {
                 release()
-                onFallback()
+                if (continuation.isActive) continuation.resume(ok)
             }
+            val rate = voice.rate
+            val started = runCatching {
+                val created = MediaPlayer()
+                player = created
+                created.setAudioAttributes(SpeechFocus.ATTRIBUTES)
+                created.setDataSource(BytesSource(audio))
+                created.setOnPreparedListener {
+                    runCatching { it.playbackParams = it.playbackParams.setSpeed(rate) }
+                    if (runCatching { it.start() }.isSuccess) onStart() else end(false)
+                }
+                created.setOnCompletionListener { end(true) }
+                created.setOnErrorListener { _, _, _ ->
+                    end(false)
+                    true
+                }
+                created.prepareAsync()
+            }.isSuccess
+            if (!started) end(false)
         }
-        created.setOnCompletionListener {
-            release()
-            onDone()
-        }
-        created.setOnErrorListener { _, _, _ ->
-            release()
-            onFallback()
-            true
-        }
-        created.prepareAsync()
-    }.onFailure { release() }.isSuccess
 
     private fun release() {
         player?.release()
