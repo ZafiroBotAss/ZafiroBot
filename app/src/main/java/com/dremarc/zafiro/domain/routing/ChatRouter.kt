@@ -43,8 +43,12 @@ object ResponseMarks {
     /** Respuesta en la que había servidores MCP conectados. */
     const val EXTENSIONS_HEADER = "_vía Extensiones_\n\n"
 
+    /** Respuesta de la API con datos de la pantalla Conexiones (servidores MCP o Canvas). */
+    const val CONNECTIONS_HEADER = "_vía Conexiones_\n\n"
+
     /** Puede contener datos privados: no se envía a una IA externa. */
-    fun isPrivate(text: String): Boolean = isGoogle(text) || text.contains("_vía Extensiones_")
+    fun isPrivate(text: String): Boolean =
+        isGoogle(text) || text.contains("_vía Extensiones_") || text.contains("_vía Conexiones_")
 }
 
 /** Decide la ruta de un mensaje solo con ajustes, historial y adjuntos (sin coste de IA). */

@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.remote
 
+import com.dremarc.zafiro.data.extensions.McpServer
 import com.dremarc.zafiro.domain.model.AppError
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
@@ -7,6 +8,7 @@ import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
+import com.dremarc.zafiro.domain.routing.ResponseMarks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,6 +32,10 @@ import java.io.IOException
  */
 class AnthropicAssistantRepository(
     private val client: OkHttpClient,
+    /** Servidores MCP de la pantalla Conexiones, ya con el token al día. */
+    private val connectors: suspend () -> List<McpServer> = { emptyList() },
+    /** Contexto de solo lectura para este mensaje (por ejemplo, entregas de Canvas). */
+    private val extraContext: suspend (userText: String) -> String? = { null },
 ) : AssistantRepository {
 
     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
@@ -41,14 +47,20 @@ class AnthropicAssistantRepository(
     ): Flow<StreamEvent> = flow {
         if (settings.apiKey.isBlank()) throw ChatException(AppError.MissingApiKey)
 
-        val body = MessagesRequestBuilder.build(settings, history, userText, attachments)
+        // Si una conexión falla al prepararse, el chat sigue sin ella.
+        val servers = runCatching { connectors() }.getOrDefault(emptyList())
+        val context = runCatching { extraContext(userText) }.getOrNull()
+        val body = MessagesRequestBuilder.build(settings, history, userText, attachments, servers, context)
         val request = Request.Builder()
             .url(ENDPOINT)
             .header("x-api-key", settings.apiKey.trim())
             .header("anthropic-version", API_VERSION)
             .header("accept", "text/event-stream")
+            .apply { if (servers.isNotEmpty()) header("anthropic-beta", MessagesRequestBuilder.MCP_BETA) }
             .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
             .build()
+        // Con datos de conexiones, la respuesta se marca para que nunca pase a otra IA.
+        var marked = servers.isEmpty() && context == null
 
         val call = client.newCall(request)
         // If the collector is cancelled while we block on the socket, abort the HTTP call.
@@ -81,6 +93,10 @@ class AnthropicAssistantRepository(
                                 if (data.isNotEmpty()) {
                                     usage.feed(data.toString())
                                     for (event in decoder.decode(eventName, data.toString())) {
+                                        if (!marked && event is StreamEvent.TextDelta) {
+                                            marked = true
+                                            emit(StreamEvent.TextDelta(ResponseMarks.CONNECTIONS_HEADER))
+                                        }
                                         emit(event)
                                     }
                                 }
