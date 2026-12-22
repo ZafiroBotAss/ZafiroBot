@@ -13,7 +13,14 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import com.dremarc.zafiro.system.BackgroundHealth
 import com.dremarc.zafiro.system.Heartbeat
+import android.media.AudioManager
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.os.SystemClock
+import android.util.Log
+import com.dremarc.zafiro.overlay.OrbOverlayService
+import com.dremarc.zafiro.overlay.OrbPrefs
+import com.dremarc.zafiro.data.voice.NearFieldGate
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -40,6 +47,11 @@ class WakeWordService : Service() {
     private var worker: Thread? = null
     private var held = false
     private var effects: MicEffects? = null
+    private val machine = WakeMachine(onChange = { from, to -> Log.d(TAG, "estado $from -> $to") })
+    @Volatile private var osSilenced = false
+    private var recordCallback: AudioManager.AudioRecordingCallback? = null
+    private var mediaCheckedAt = 0L
+    private var mediaPlaying = false
 
     /** Zafiro volvió a primer plano: se reabre el micrófono por si Android lo tenía silenciado. */
     @Volatile private var reopenMic = false
@@ -91,12 +103,20 @@ class WakeWordService : Service() {
         val open = PendingIntent.getActivity(
             this, 2, AssistantEntry.openVoiceIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val muted = WakeWord.state.value == WakeState.Muted
-        val text = if (muted) tr("Android no me deja oír el micrófono. Toca aquí para volver a escuchar; si sigue igual, revisa que el micrófono no esté bloqueado.")
-        else tr("Di «Zafiro» para hablarle. El audio no sale del teléfono.")
+        val (title, text) = when (WakeWord.state.value) {
+            WakeState.Muted -> tr("Zafiro no puede oírte") to
+                tr("Android no me deja oír el micrófono. Toca aquí para volver a escuchar; si sigue igual, revisa que el micrófono no esté bloqueado.")
+            WakeState.Retrying -> tr("Zafiro no puede abrir el micrófono") to
+                tr("Reintento con calma. Revisa que otra app no lo esté usando.")
+            WakeState.Suspended -> tr("Escucha en pausa") to
+                tr("Otra app está usando el micrófono. Sigo cuando lo suelte.")
+            WakeState.Paused -> tr("Escucha en pausa") to
+                tr("Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.")
+            else -> tr("Escuchando «Zafiro»") to tr("Di «Zafiro» para hablarle. El audio no sale del teléfono.")
+        }
         val notification = NotificationCompat.Builder(this, CHANNEL_LISTEN)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle(if (muted) tr("Zafiro no puede oírte") else tr("Zafiro te escucha"))
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
@@ -131,32 +151,32 @@ class WakeWordService : Service() {
         }
         var recognizer: org.vosk.Recognizer? = null
         var record: AudioRecord? = null
-        // Solo la voz cercana abre el grifo; con Lejos, como antes.
         val gate = ListenPrefs(this).gate()
         val confirm = WakeConfirm()
         val frame = ShortArray(WakeSpec.FRAME_SAMPLES)
         val bytes = ByteArray(WakeSpec.FRAME_SAMPLES * 2)
         val preroll = ArrayDeque<ByteArray>()
         var listening = false
+        var onset = false
         var listenFrames = 0
         val muted = MutedMicDetector()
-        var micFailures = 0
         try {
             recognizer = synchronized(VoskRuntime) { org.vosk.Recognizer(model, WakeSpec.SAMPLE_RATE.toFloat(), WakeSpec.GRAMMAR) }
             while (running) {
                 val paused = WakeWord.pauses.value.isNotEmpty() || voiceBusy()
                 if (paused) {
-                    // Micrófono libre para el panel o la voz de la app.
                     closeMic(record)
                     record = null
                     listening = false
                     gate.reset()
                     preroll.clear()
                     muted.reset()
+                    machine.released()
                     show(WakeState.Paused)
                     Thread.sleep(250)
                     continue
                 }
+                machine.reacquired()
                 if (reopenMic) {
                     reopenMic = false
                     closeMic(record)
@@ -165,43 +185,55 @@ class WakeWordService : Service() {
                 }
                 val mic = record ?: openMic()
                 if (mic == null) {
-                    // Quien lo usaba puede tardar en soltarlo: se reintenta antes de rendirse.
-                    if (++micFailures >= WakeSpec.MIC_RETRIES) {
-                        fail(tr("No se pudo abrir el micrófono"))
-                        return
-                    }
-                    Thread.sleep(500)
+                    val wait = machine.micFailed()
+                    if (machine.shouldNotify()) show(WakeState.Retrying)
+                    Log.d(TAG, "micrófono no disponible, reintento en ${wait} ms")
+                    waitCalmly(wait)
                     continue
                 }
                 record = mic
                 val read = mic.read(frame, 0, frame.size)
                 if (read <= 0) {
-                    // El sistema cortó la grabación: se abre otra.
                     if (read < 0) {
                         closeMic(mic)
                         record = null
-                        if (++micFailures >= WakeSpec.MIC_RETRIES) {
-                            fail(tr("No se pudo abrir el micrófono"))
-                            return
-                        }
+                        val wait = machine.micFailed()
+                        if (machine.shouldNotify()) show(WakeState.Retrying)
+                        Log.d(TAG, "lectura fallida ($read), reintento en ${wait} ms")
+                        waitCalmly(wait)
+                    } else {
+                        Thread.sleep(50)
                     }
-                    Thread.sleep(50)
                     continue
                 }
-                micFailures = 0
-                val noSound = muted.feed(frame, read) || (muted.onlyZeros && WakeWord.state.value == WakeState.Muted)
-                show(if (noSound) WakeState.Muted else WakeState.Listening)
+                machine.frameRead()
+                val media = isMediaPlaying()
+                val needed = WakeSpec.SAMPLE_RATE * MutedPolicy.seconds(media)
+                val noSound = muted.feed(frame, read, needed) || (muted.onlyZeros && WakeWord.state.value == WakeState.Muted)
+                if (noSound && osSilenced) {
+                    machine.suspended(true)
+                    if (machine.shouldNotify()) Log.d(TAG, "micrófono en uso por otra app")
+                    show(WakeState.Suspended)
+                } else {
+                    if (!noSound) machine.suspended(false)
+                    show(if (noSound) WakeState.Muted else WakeState.Listening)
+                }
                 if (!noSound) Heartbeat.mark(this, BackgroundHealth.WAKE)
                 val chunk = toBytes(frame, read, bytes)
-                gate.offer(rmsDb(frame, read), WakeSpec.FRAME_MS)
+                val now = SystemClock.elapsedRealtime()
+                val guard = WakeWord.guard
+                gate.adjust(guard.extraMarginDb(media, now), guard.extraStartMs(media), media)
+                val event = gate.offer(rmsDb(frame, read), WakeSpec.FRAME_MS)
                 val open = gate.speaking
                 if (!listening) {
                     preroll.addLast(chunk)
                     while (preroll.size > WakeSpec.PREROLL_FRAMES) preroll.removeFirst()
                     if (!open) continue
                     listening = true
+                    onset = event == NearFieldGate.Event.START
                     listenFrames = 0
                     confirm.reset()
+                    machine.gateOpened()
                 }
                 val heard = synchronized(VoskRuntime) {
                     if (!VoskRuntime.isCurrent(model)) return@synchronized null
@@ -209,11 +241,10 @@ class WakeWordService : Service() {
                     var woke = false
                     val toFeed = if (preroll.isNotEmpty()) preroll.toList().also { preroll.clear() } else listOf(chunk)
                     for (data in toFeed) {
-                        woke = if (rec.acceptWaveForm(data, data.size)) {
-                            confirm.final(VoskText.final(rec.result))
-                        } else {
-                            confirm.partial(VoskText.partial(rec.partialResult))
-                        }
+                        val isFinal = rec.acceptWaveForm(data, data.size)
+                        val text = if (isFinal) VoskText.final(rec.result) else VoskText.partial(rec.partialResult)
+                        val candidate = if (isFinal) confirm.final(text) else confirm.partial(text)
+                        woke = candidate && guard.accept(media, GrammarMatch.exact(text), onset, isFinal, now)
                         if (woke) break
                     }
                     woke
@@ -229,10 +260,14 @@ class WakeWordService : Service() {
                     listening = false
                     gate.reset()
                     preroll.clear()
+                    machine.gateClosed()
                 }
                 if (heard) {
+                    guard.onTrigger(media)
+                    Log.d(TAG, "activada (medios=$media)")
                     closeMic(mic)
                     record = null
+                    machine.released()
                     WakeWord.pause(WakePause.PANEL)
                     main.post { openPanel() }
                 }
@@ -250,19 +285,42 @@ class WakeWordService : Service() {
         }
     }
 
-    /** Publica el estado y, si cambia que se pueda oír o no, corrige la notificación. */
+    private fun waitCalmly(ms: Long) {
+        val end = SystemClock.elapsedRealtime() + ms
+        while (running && SystemClock.elapsedRealtime() < end && WakeWord.pauses.value.isEmpty()) Thread.sleep(250)
+    }
+
+    private fun isMediaPlaying(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - mediaCheckedAt >= MEDIA_CHECK_MS) {
+            mediaCheckedAt = now
+            mediaPlaying = runCatching { getSystemService(AudioManager::class.java).isMusicActive }.getOrDefault(false)
+        }
+        return mediaPlaying
+    }
+
+    private fun noticeKey(state: WakeState): Int = when (state) {
+        WakeState.Muted -> 1
+        WakeState.Retrying -> 2
+        WakeState.Suspended -> 3
+        WakeState.Paused -> 4
+        else -> 0
+    }
+
     private fun show(state: WakeState) {
         val before = WakeWord.state.value
         if (!running || before == state) return
         WakeWord.report(state)
-        if (before == WakeState.Muted || state == WakeState.Muted) main.post { if (running) startInForeground() }
+        if (noticeKey(before) != noticeKey(state)) main.post { if (running) startInForeground() }
     }
 
-    /** Micrófono y sus efectos se sueltan juntos. */
     private fun closeMic(record: AudioRecord?) {
         if (record == null) return
         effects?.release()
         effects = null
+        recordCallback?.let { callback -> runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(callback) } }
+        recordCallback = null
+        osSilenced = false
         runCatching { record.stop() }
         record.release()
     }
@@ -271,25 +329,50 @@ class WakeWordService : Service() {
     private fun openMic(): AudioRecord? {
         val minBuffer = AudioRecord.getMinBufferSize(WakeSpec.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (minBuffer <= 0) return null
-        val record = runCatching {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                WakeSpec.SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(minBuffer, WakeSpec.FRAME_SAMPLES * 2 * 4),
-            )
-        }.getOrNull() ?: return null
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            record.release()
-            return null
+        val aec = AcousticEchoCanceler.isAvailable()
+        var record: AudioRecord? = null
+        var chosen: MicSourceChoice? = null
+        for (choice in MicSourcePlan.candidates(aec)) {
+            val source = if (choice == MicSourceChoice.VOICE_COMMUNICATION) MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            else MediaRecorder.AudioSource.VOICE_RECOGNITION
+            val attempt = runCatching {
+                AudioRecord(
+                    source,
+                    WakeSpec.SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    maxOf(minBuffer, WakeSpec.FRAME_SAMPLES * 2 * 4),
+                )
+            }.getOrNull() ?: continue
+            if (attempt.state == AudioRecord.STATE_INITIALIZED) {
+                record = attempt
+                chosen = choice
+                break
+            }
+            attempt.release()
         }
+        if (record == null) return null
         effects?.release()
-        effects = MicEffects.attach(record.audioSessionId, echoCancel = false)
+        val attached = MicEffects.attach(record.audioSessionId, echoCancel = true)
+        effects = attached
+        Log.d(TAG, "micrófono $chosen, eco disponible=$aec activo=${attached.echoOn}, ruido activo=${attached.noiseOn}")
+        watchSilencing(record)
         return runCatching { record.startRecording(); record }.getOrElse {
             closeMic(record)
             null
         }
+    }
+
+    private fun watchSilencing(record: AudioRecord) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val callback = object : AudioManager.AudioRecordingCallback() {
+            override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>) {
+                val mine = configs.firstOrNull { it.clientAudioSessionId == record.audioSessionId }
+                osSilenced = mine?.isClientSilenced == true
+            }
+        }
+        recordCallback = callback
+        runCatching { getSystemService(AudioManager::class.java).registerAudioRecordingCallback(callback, main) }
     }
 
     /**
@@ -298,12 +381,18 @@ class WakeWordService : Service() {
      * aviso que se abre solo con la pantalla apagada y que se toca con ella encendida.
      */
     private fun openPanel() {
-        val opened = ZafiroVoiceInteractionService.showFromWakeWord() || (
-            Settings.canDrawOverlays(this) &&
-                runCatching { startActivity(AssistantEntry.openVoiceIntent(this, handsFree = true)); true }.getOrDefault(false)
-            )
+        val orb = OrbPrefs(this)
+        val canDraw = orb.canDraw()
+        val direct = {
+            canDraw && runCatching { startActivity(AssistantEntry.openVoiceIntent(this, handsFree = true)); true }.getOrDefault(false)
+        }
+        val opened = when (WakeRouting.route(canDraw, orb.enabled, ZafiroVoiceInteractionService.active != null)) {
+            WakeRoute.ORB -> OrbOverlayService.start(this) || direct()
+            WakeRoute.ASSISTANT_PANEL -> ZafiroVoiceInteractionService.showFromWakeWord() || direct()
+            WakeRoute.DIRECT_PANEL -> direct()
+            WakeRoute.NOTIFICATION -> false
+        }
         if (!opened) showOpenNotification()
-        // Si el panel no llegó a abrirse, vuelve a escuchar en un rato.
         main.postDelayed({ if (!panelAlive) WakeWord.resume(WakePause.PANEL) }, WakeSpec.PANEL_GRACE_MS)
     }
 
@@ -338,6 +427,8 @@ class WakeWordService : Service() {
 
     companion object {
         const val ACTION_TURN_OFF = "com.dremarc.zafiro.wake.TURN_OFF"
+        private const val TAG = "ZafiroWake"
+        private const val MEDIA_CHECK_MS = 500L
         private const val CHANNEL_LISTEN = "wake_word"
         private const val CHANNEL_OPEN = "wake_open"
         private const val NOTIFICATION_LISTEN = 4101
