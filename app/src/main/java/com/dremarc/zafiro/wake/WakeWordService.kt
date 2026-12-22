@@ -53,6 +53,7 @@ class WakeWordService : Service() {
     private var recordCallback: AudioManager.AudioRecordingCallback? = null
     private var mediaCheckedAt = 0L
     private var mediaPlaying = false
+    private var foregroundFailureLogged = false
     private var mediaMode = WakeMediaMode.STRICT
     private val sleepGate = MediaSleepGate()
 
@@ -67,7 +68,11 @@ class WakeWordService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startInForeground()
+        if (!startInForeground()) {
+            WakeWord.report(WakeState.Off)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!WakeWord.canRun(this)) {
             WakeWord.report(WakeState.Failed(tr("Falta bajar Vosk o el permiso de micrófono")))
             stopSelf()
@@ -92,7 +97,7 @@ class WakeWordService : Service() {
         super.onDestroy()
     }
 
-    private fun startInForeground() {
+    private fun startInForeground(): Boolean {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_LISTEN, tr("Escucha de «Zafiro»"), NotificationManager.IMPORTANCE_LOW).apply {
@@ -129,11 +134,35 @@ class WakeWordService : Service() {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_LISTEN, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(NOTIFICATION_LISTEN, notification)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_LISTEN, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            } else {
+                startForeground(NOTIFICATION_LISTEN, notification)
+            }
+            true
+        } catch (e: Exception) {
+            if (!foregroundFailureLogged) {
+                foregroundFailureLogged = true
+                Log.w(TAG, "no se pudo pasar a primer plano: ${e.javaClass.simpleName}")
+            }
+            showPausedNotification(manager, open)
+            false
         }
+    }
+
+    private fun showPausedNotification(manager: NotificationManager, open: PendingIntent) {
+        val text = tr("No pude seguir escuchando en segundo plano. Toca aquí para abrir Zafiro y volver a activarla.")
+        val notification = NotificationCompat.Builder(this, CHANNEL_LISTEN)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle(tr("Escucha en pausa"))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        runCatching { manager.notify(NOTIFICATION_PAUSED, notification) }
     }
 
     /** ¿Otra parte de Zafiro está usando la voz? Entonces no se escucha la palabra. */
@@ -471,6 +500,7 @@ class WakeWordService : Service() {
         private const val CHANNEL_OPEN = "wake_open"
         private const val NOTIFICATION_LISTEN = 4101
         private const val NOTIFICATION_OPEN = 4102
+        private const val NOTIFICATION_PAUSED = 4103
 
         /** Lo marca el panel de voz mientras está abierto. */
         @Volatile
