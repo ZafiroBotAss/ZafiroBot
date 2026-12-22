@@ -12,6 +12,7 @@ import com.dremarc.zafiro.voice.VoiceController
 import com.dremarc.zafiro.voice.VoiceStatus
 import com.dremarc.zafiro.wake.HandsFree
 import com.dremarc.zafiro.wake.HandsFreeStep
+import com.dremarc.zafiro.wake.WakeWord
 import kotlinx.coroutines.delay
 
 /**
@@ -22,8 +23,10 @@ import kotlinx.coroutines.delay
 internal fun HandsFreeEffect(controller: VoiceController, close: () -> Unit) {
     val ui by controller.state.collectAsStateWithLifecycle()
     var started by remember { mutableStateOf(false) }
+    var heard by remember { mutableStateOf(false) }
     LaunchedEffect(ui.status, ui.transcript, ui.error, ui.pending) {
         if (ui.status == VoiceStatus.Listening) started = true
+        if (ui.transcript.isNotBlank() || ui.status == VoiceStatus.Thinking || ui.status == VoiceStatus.Speaking) heard = true
         if (!started) return@LaunchedEffect
         val since = SystemClock.elapsedRealtime()
         while (true) {
@@ -36,6 +39,7 @@ internal fun HandsFreeEffect(controller: VoiceController, close: () -> Unit) {
             )
             when (step) {
                 HandsFreeStep.CLOSE -> {
+                    WakeWord.sessionEnded(heard)
                     close()
                     return@LaunchedEffect
                 }

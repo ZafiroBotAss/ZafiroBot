@@ -6,6 +6,10 @@ import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
 import android.speech.RecognitionService
+import com.dremarc.zafiro.overlay.OrbOverlayService
+import com.dremarc.zafiro.overlay.OrbPrefs
+import com.dremarc.zafiro.wake.WakeRoute
+import com.dremarc.zafiro.wake.WakeRouting
 
 /** Permite elegir a Zafiro como asistente predeterminado del sistema. No se puede probar con tests unitarios. */
 class ZafiroVoiceInteractionService : VoiceInteractionService() {
@@ -48,6 +52,11 @@ class ZafiroVoiceSession(private val service: VoiceInteractionSessionService) : 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         val handsFree = args?.getBoolean(AssistantEntry.EXTRA_HANDS_FREE, false) == true
+        val orb = OrbPrefs(service)
+        if (WakeRouting.route(orb.canDraw(), orb.enabled, true) == WakeRoute.ORB && OrbOverlayService.start(service)) {
+            finish()
+            return
+        }
         startAssistantActivity(AssistantEntry.openVoiceIntent(service, handsFree))
         finish()
     }

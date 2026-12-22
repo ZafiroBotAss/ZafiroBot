@@ -18,6 +18,7 @@ import com.dremarc.zafiro.wake.WakeWordService
 class VoicePanelActivity : ComponentActivity() {
     /** Abierto al decir «Zafiro»: conversación manos libres. */
     private val handsFree = mutableStateOf(false)
+    private val resume = mutableStateOf(false)
 
     /** Con el teléfono bloqueado no se compone el panel: ni escucha, ni ejecuta, ni habla. */
     private val unlocked = mutableStateOf(false)
@@ -33,12 +34,13 @@ class VoicePanelActivity : ComponentActivity() {
         WakeWord.pause(WakePause.PANEL)
         WakeWordService.clearOpenNotification(this)
         handsFree.value = intent.getBooleanExtra(AssistantEntry.EXTRA_HANDS_FREE, false)
+        resume.value = intent.getBooleanExtra(AssistantEntry.EXTRA_RESUME, false)
         val container = (application as ZafiroApplication).container
         setContent {
             val settings by container.settingsRepository.settings.collectAsStateWithLifecycle()
             ZafiroTheme(darkTheme = settings.darkTheme, tintSystemBars = false) {
                 if (unlocked.value) {
-                    VoicePanel(controller = container.voice, onDismiss = ::finish, handsFree = handsFree.value)
+                    VoicePanel(controller = container.voice, onDismiss = ::finish, handsFree = handsFree.value, resume = resume.value)
                 }
             }
         }
@@ -47,6 +49,7 @@ class VoicePanelActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(AssistantEntry.EXTRA_HANDS_FREE, false)) handsFree.value = true
+        if (intent.getBooleanExtra(AssistantEntry.EXTRA_RESUME, false)) resume.value = true
         // Llamado otra vez con el teléfono vuelto a bloquear.
         if (isLocked()) lockPanel()
     }

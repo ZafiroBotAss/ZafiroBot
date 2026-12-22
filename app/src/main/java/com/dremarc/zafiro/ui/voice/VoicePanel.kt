@@ -74,7 +74,7 @@ private const val TEXT_HEIGHT_FRACTION = 0.4f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Boolean = false) {
+fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Boolean = false, resume: Boolean = false) {
     val ui = controller.state.collectAsStateWithLifecycle()
     val status by remember { derivedStateOf { ui.value.status } }
     val amplitude = remember { derivedStateOf { ui.value.amplitude } }
@@ -94,6 +94,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
 
     LaunchedEffect(Unit) {
+        if (resume) return@LaunchedEffect
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!controller.hasContactsPermission() && !prefs.getBoolean(KEY_CONTACTS_ASKED, false)) {
             prefs.edit().putBoolean(KEY_CONTACTS_ASKED, true).apply()

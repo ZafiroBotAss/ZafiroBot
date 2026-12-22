@@ -10,6 +10,8 @@ object AssistantEntry {
     /** Abierto al decir «Zafiro»: conversación manos libres que se cierra sola tras 5 s sin voz. */
     const val EXTRA_HANDS_FREE = "hands_free"
 
+    const val EXTRA_RESUME = "resume_pending"
+
     fun openVoiceIntent(context: Context, handsFree: Boolean = false): Intent =
         Intent(context, VoicePanelActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
