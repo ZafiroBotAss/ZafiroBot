@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Pedir «batería sin restricciones» desde la tarjeta de segundo plano; el usuario decide. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Palabra de activación «Zafiro»: micrófono en segundo plano con notificación fija (apagado por defecto). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Abrir el panel al oír «Zafiro» con la pantalla apagada o bloqueada. -->

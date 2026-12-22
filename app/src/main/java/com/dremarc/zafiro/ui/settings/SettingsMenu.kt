@@ -56,6 +56,7 @@ internal enum class SettingsPage(
     MODEL("Modelo", "Modelo que usa el chat", { Icons.Filled.Memory }, true),
     FREE_AI("Otras IA", "Groq, Gemini, OpenAI, Mistral y muchas más", { ZIcons.OpenRouter }, true),
     VOICE("Asistente predeterminado", "Micrófono, accesibilidad y asistente del sistema", { ZIcons.Mic }, false),
+    BACKGROUND("Segundo plano", "Batería, inicio automático y última vez que funcionó", { Icons.Filled.Notifications }, false),
     APP_CONTROL("Control de apps", "Apps que Zafiro puede tocar, con tu sí en cada paso", { ZIcons.Apps }, false),
     ABOUT("Actualizaciones", "Versión, novedades y GitHub", { Icons.Filled.SystemUpdate }, false),
     APPEARANCE("Apariencia y chat", "Búsqueda web por defecto", { ZIcons.Settings }, true),
@@ -70,7 +71,7 @@ internal enum class SettingsPage(
     STORAGE("Almacenamiento", "Espacio usado y caché", { Icons.Filled.Storage }, false),
 }
 
-private val MAIN_PAGES = listOf(SettingsPage.CONNECTIONS, SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE, SettingsPage.APP_CONTROL, SettingsPage.MESSAGES, SettingsPage.PENDING, SettingsPage.MEMORY, SettingsPage.AI_CONTEXT)
+private val MAIN_PAGES = listOf(SettingsPage.CONNECTIONS, SettingsPage.CLAUDE, SettingsPage.MODEL, SettingsPage.FREE_AI, SettingsPage.VOICE, SettingsPage.BACKGROUND, SettingsPage.APP_CONTROL, SettingsPage.MESSAGES, SettingsPage.PENDING, SettingsPage.MEMORY, SettingsPage.AI_CONTEXT)
 private val UPDATE_PAGES = listOf(SettingsPage.ABOUT)
 private val ADVANCED_PAGES = listOf(
     SettingsPage.APPEARANCE,

@@ -124,3 +124,21 @@ Notas para cada paso del plan, revisadas contra el código de `main` 1.24.0 y la
 - Accesibilidad en Google Play: https://support.google.com/googleplay/android-developer/answer/10964491
 - Nivel de API en Play: https://support.google.com/googleplay/android-developer/answer/11926878
 - Ajustes restringidos: https://support.google.com/android/answer/12623953
+
+## Mejoras 22 dic 2026
+Rama `mejoras-jarvis` (desde 1.30.0). Próxima versión 1.30.5, de arreglos: primero lo que corrige fallos reales.
+1. **Segundo plano** (`system/BackgroundHealth.kt`): tarjeta en Ajustes que mira batería sin restricciones, alarmas exactas, notificaciones, accesibilidad y asistente predeterminado, y abre cada pantalla del sistema (Inicio automático de Xiaomi con respaldo a la ficha de la app).
+2. Estado honesto: guarda la última vez que la palabra «Zafiro» escuchó de verdad y la última vez que sonó un aviso; nada que la app no pueda comprobar.
+3. Alarmas y escucha ya se rearman al encender y al actualizar (`ReminderBootReceiver`, `WakeBootReceiver`): se revisa, no se duplica.
+4. **Control de apps** (`voice/AppControl.kt`): sinónimos de botones (buscar/search/rechercher…), sin tildes ni mayúsculas, un reintento solo sobre el mismo nodo confirmado.
+5. Motivos claros al parar: distinguir «no respondiste» de «dijiste parar»; las reglas de seguridad no cambian.
+6. **Voz más natural** (`data/voice/SpeechText.kt`): quitar markdown, enlaces y emojis antes de hablar; expandir números, horas, fechas, porcentajes y abreviaturas en español.
+7. Trocear en frases con pausas cortas en la voz del teléfono; tono ajustable junto a la velocidad. Voz «claude» y voces en la nube siguen opcionales y apagadas.
+8. **Avisos con criterio** (solo si queda tiempo, apagado por defecto): clase pura que decide cuándo avisar (clase en 20 min, pendientes vencidos) con horas de silencio, No molestar y espera por tipo.
+9. **Hábitos** (solo si queda tiempo): aprendizaje local, apagado por defecto, visible y borrable; solo sugiere, nunca actúa sin un sí; no va a la IA sin un interruptor nuevo en «Qué puede ver la IA».
+10. Código mínimo: funciones puras, regex compiladas una vez, sin servicios ni sondeos nuevos, historial con tope.
+11. Cada punto con pruebas unitarias en la JVM y `testDebugUnitTest assembleDebug` en verde antes de cada commit.
+12. Textos en español en el código y traducidos en `lang/en|pt|fr.json`.
+13. Seguridad intacta: confirmación antes de escribir, enviar o tocar otra app; lista permitida, sí por paso, bloqueo de contraseñas, bancos y navegadores; pantalla bloqueada protegida.
+14. Lo de afuera (correo, web, notificaciones, MCP, Canvas) sigue siendo texto, nunca orden. WhatsApp solo abre el chat.
+15. Falta probar en el Redmi: pantallas de HyperOS, Inicio automático y la voz troceada.

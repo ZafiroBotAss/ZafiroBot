@@ -198,6 +198,7 @@ fun SettingsScreen(
                     )
                 }
                 SettingsPage.VOICE -> VoiceAssistantSection()
+                SettingsPage.BACKGROUND -> BackgroundSection()
                 SettingsPage.APP_CONTROL -> AppControlSection()
                 SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
                 SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.CONNECTIONS, SettingsPage.PENDING, SettingsPage.MEMORY -> Unit

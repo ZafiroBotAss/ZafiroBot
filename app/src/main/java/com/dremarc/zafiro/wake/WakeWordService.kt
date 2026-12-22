@@ -11,6 +11,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
+import com.dremarc.zafiro.system.BackgroundHealth
+import com.dremarc.zafiro.system.Heartbeat
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
@@ -186,6 +188,7 @@ class WakeWordService : Service() {
                 micFailures = 0
                 val noSound = muted.feed(frame, read) || (muted.onlyZeros && WakeWord.state.value == WakeState.Muted)
                 show(if (noSound) WakeState.Muted else WakeState.Listening)
+                if (!noSound) Heartbeat.mark(this, BackgroundHealth.WAKE)
                 val chunk = toBytes(frame, read, bytes)
                 val open = gate.feed(rmsDb(frame, read))
                 if (!listening) {

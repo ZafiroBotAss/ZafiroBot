@@ -44,7 +44,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.system.ZafiroAccessibilityService
+import com.dremarc.zafiro.system.BackgroundSystem
 import com.dremarc.zafiro.system.QuickAccess
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
@@ -58,12 +58,9 @@ private data class VoiceStatus(
 )
 
 private fun readStatus(context: Context): VoiceStatus {
-    val resolver = context.contentResolver
-    val accessibilityList = runCatching { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull().orEmpty()
-    val accessibilityId = "${context.packageName}/${ZafiroAccessibilityService::class.java.name}"
     return VoiceStatus(
         microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-        accessibility = accessibilityList.split(':').any { it.equals(accessibilityId, ignoreCase = true) },
+        accessibility = BackgroundSystem.accessibilityOn(context),
         notifications = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName),
         assistant = QuickAccess.isAssistant(context),
     )

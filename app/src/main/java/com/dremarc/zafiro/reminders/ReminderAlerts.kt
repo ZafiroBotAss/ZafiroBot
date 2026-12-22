@@ -15,6 +15,8 @@ import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.ZafiroApplication
 import com.dremarc.zafiro.phonecontext.CalendarEntry
+import com.dremarc.zafiro.system.BackgroundHealth
+import com.dremarc.zafiro.system.Heartbeat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,6 +73,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 /** Lo que pasa cuando suena una alarma: notificación siempre y voz solo si se puede. */
 object ReminderAlerts {
     fun tick(context: Context) {
+        Heartbeat.mark(context, BackgroundHealth.ALERT)
         val service = ReminderRuntime.get(context)
         if (!service.deliveryAvailable()) {
             ReminderPlanner.scheduleTick(context, ReminderPlanner.RETRY_NO_CHANNEL_MILLIS)
@@ -85,6 +88,7 @@ object ReminderAlerts {
     }
 
     fun briefing(context: Context) {
+        Heartbeat.mark(context, BackgroundHealth.ALERT)
         val service = ReminderRuntime.get(context)
         val text = service.briefingText(DeviceReader.todayEvents(context))
         if (text != null && service.deliveryAvailable()) {
