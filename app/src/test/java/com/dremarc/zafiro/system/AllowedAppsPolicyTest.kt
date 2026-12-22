@@ -54,4 +54,13 @@ class AllowedAppsPolicyTest {
         )
         assertTrue(AllowedAppsPolicy.canBeAllowed("com.spotify.music"))
     }
+
+    @Test
+    fun browsersAndTheGoogleAppCannotBeControlled() {
+        val installed = setOf("com.acme.web")
+        for (pkg in listOf("com.android.chrome", "com.google.android.googlequicksearchbox", "org.x.mybrowser", "com.acme.web")) {
+            assertFalse(pkg, AllowedAppsPolicy.canBeAllowed(pkg, browsers = installed))
+            assertEquals(pkg, AppAccess.BLOCKED, AllowedAppsPolicy.access(pkg, setOf(pkg), browsers = installed))
+        }
+    }
 }

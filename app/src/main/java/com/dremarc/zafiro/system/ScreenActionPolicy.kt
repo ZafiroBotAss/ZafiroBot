@@ -41,6 +41,16 @@ object ScreenActionPolicy {
         "com.google.android.apps.authenticator2",
         "com.azure.authenticator",
         "com.authy.authy",
+        "io.enpass.app",
+        "com.samsung.android.samsungpass",
+        "com.samsung.android.samsungpassautofill",
+        "com.duosecurity.duomobile",
+        "com.siber.roboform",
+        "com.okta.android.auth",
+        "com.twofasapp",
+        "com.beemdevelopment.aegis",
+        "com.yubico.yubioath",
+        "org.shadowice.flocke.andotp",
     )
 
     private val FINANCE = setOf(
@@ -64,11 +74,25 @@ object ScreenActionPolicy {
         "com.nu.production",
         "com.wise.android",
         "com.transferwise.android",
+        "com.chase.sig.android",
+        "com.konylabs.capitalone",
+        "com.infonow.bofa",
+        "com.wf.wellsfargomobile",
+        "com.citi.citimobile",
+        "com.usaa.mobile.android.usaa",
+        "com.americanexpress.android.acctsvcs.us",
+        "com.discoverfinancial.mobile",
+        "com.robinhood.android",
+        "br.com.intermedium",
+        "com.itau",
+        "com.bradesco",
+        "com.nequi.mobileapp",
     )
 
     private val FINANCE_CONTAINS = listOf(
         "bank", "banco", "banca", "wallet", "interbank", "yape", "bbva", "scotiabank", "bcp", "paypal",
-        "mercadopago", "fintech", "crypto",
+        "mercadopago", "fintech", "crypto", "banque", "sparkasse", "capitalone", "wellsfargo", "santander",
+        "nequi", "banbif", "cajaarequipa", "cajahuancayo", "cajapiura", "cajatrujillo", "cajacusco",
     )
     private val FINANCE_EDGE = listOf("pay", "plin")
 
@@ -136,6 +160,16 @@ object ScreenActionPolicy {
         }
     }
 
+    /**
+     * Pantalla de Ajustes que no se puede identificar (sin clase, un diálogo genérico o una subpantalla
+     * sin título). Quien toca la pantalla la trata como protegida.
+     */
+    fun isUnknownSettingsScreen(packageName: String?, windowClass: String?, windowTitle: String?): Boolean {
+        if (packageName?.trim()?.lowercase() !in SETTINGS_PACKAGES) return false
+        if (windowClass.isNullOrBlank() || windowClass.startsWith("android.")) return true
+        return windowClass.endsWith("SubSettings") && windowTitle.isNullOrBlank()
+    }
+
     fun isSecurityScreen(windowClass: String?, windowTitle: String? = null): Boolean {
         val cls = windowClass?.lowercase()?.substringAfterLast('.').orEmpty()
         if (cls.isNotEmpty() && SECURITY_CLASS_HINTS.any { cls.contains(it) }) return true
@@ -145,7 +179,8 @@ object ScreenActionPolicy {
 
     private fun isPasswordManagerLike(pkg: String): Boolean =
         pkg.contains("bitwarden") || pkg.contains("onepassword") || pkg.contains("1password") ||
-            pkg.contains("lastpass") || pkg.contains("keepass") || pkg.contains("passwordmanager")
+            pkg.contains("lastpass") || pkg.contains("keepass") || pkg.contains("password") ||
+            pkg.contains("authenticator") || pkg.contains("enpass") || pkg.contains("nordpass")
 
     private fun isOwn(pkg: String, ownPackage: String?): Boolean =
         OWN_PREFIXES.any { pkg == it || pkg.startsWith("$it.") } ||

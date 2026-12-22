@@ -17,6 +17,8 @@ class ZafiroAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        // La tarjeta flotante propia no cambia la pantalla que hay debajo.
+        if (event.packageName?.toString() == packageName && event.className?.startsWith("android.") == true) return
         SystemBridge.onWindowChanged(
             event.packageName?.toString(),
             event.className?.toString(),

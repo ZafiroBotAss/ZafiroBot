@@ -1074,5 +1074,12 @@
  "{0} no está en tu lista de apps permitidas.": "{0} não está na sua lista de apps permitidos.",
  "{0} no está en tu lista de apps permitidas. Añádela en Ajustes → Control de apps.": "{0} não está na sua lista de apps permitidos. Adicione em Ajustes → Controle de apps.",
  "{0} ya no está en pantalla y me detuve.": "{0} não está mais na tela e eu parei.",
- "¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).": "Controlo o {0}? Vou pedir o seu sim antes de cada passo ({1} no total)."
+ "¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).": "Controlo o {0}? Vou pedir o seu sim antes de cada passo ({1} no total).",
+ "La dirección o la clave tienen caracteres no válidos.": "O endereço ou a chave tem caracteres inválidos.",
+ "Voy a escribir «{0}» en un campo sin nombre de {1} y pulsar Intro. ¿Sí?": "Vou escrever «{0}» em um campo sem nome de {1} e apertar Enter. Sim?",
+ "Voy a escribir «{0}» en un campo sin nombre de {1}. ¿Sí?": "Vou escrever «{0}» em um campo sem nome de {1}. Sim?",
+ "Voy a escribir «{0}» en el campo «{1}» de {2} y pulsar Intro. ¿Sí?": "Vou escrever «{0}» no campo «{1}» de {2} e apertar Enter. Sim?",
+ "Voy a escribir «{0}» en el campo «{1}» de {2}. ¿Sí?": "Vou escrever «{0}» no campo «{1}» de {2}. Sim?",
+ "No escribo en campos de contraseña y me detuve.": "Não escrevo em campos de senha e parei.",
+ "Ese recuerdo está fijado. Dime su texto completo o bórralo en Ajustes → Memoria.": "Essa lembrança está fixada. Diga o texto completo ou apague em Ajustes → Memória."
 }

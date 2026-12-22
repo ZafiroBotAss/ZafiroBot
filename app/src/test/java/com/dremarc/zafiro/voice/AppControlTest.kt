@@ -96,11 +96,15 @@ class AppControlTest {
         var active: String? = PKG,
         var access: AppAccess = AppAccess.ALLOWED,
         val failOn: Int = -1,
+        var found: (AppStep) -> StepTarget? = { StepTarget(it.target, "nodo-${it.target}") },
     ) : AppScreen {
         val done = mutableListOf<AppStep>()
         override fun activePackage(): String? = active
         override fun access(packageName: String?): AppAccess = access
-        override suspend fun perform(step: AppStep): Boolean {
+        val targets = mutableListOf<StepTarget?>()
+        override suspend fun locate(step: AppStep): StepTarget? = found(step)
+        override suspend fun perform(step: AppStep, target: StepTarget?): Boolean {
+            targets += target
             if (done.size == failOn) return false
             done += step
             return true
@@ -116,6 +120,75 @@ class AppControlTest {
             return answers.getOrElse(prompts.size - 1) { StepAnswer.STOP }
         }
         override fun close() { closed = true }
+    }
+
+    @Test
+    fun choosesExactLabelIgnoringCaseAndAccents() {
+        val nodes = listOf(NodeLabel("Buscar en historial", "", "a"), NodeLabel("BÚSQUEDA", "", "b"), NodeLabel("Buscar", "", "c"))
+        assertEquals("c", TapMatcher.choose("buscar", nodes)?.key)
+        assertEquals("b", TapMatcher.choose("busqueda", nodes)?.key)
+        assertEquals("d", TapMatcher.choose("Enviar", listOf(NodeLabel("", "enviar", "d")))?.key)
+    }
+
+    @Test
+    fun partialMatchNeedsWholeWordsAndShowsTheRealLabel() {
+        val nodes = listOf(NodeLabel("Enviar dinero", "", "a"), NodeLabel("Token", "", "b"))
+        assertEquals("Enviar dinero", TapMatcher.choose("enviar", nodes)?.label)
+        // «ok» está dentro de «Token», pero no es una palabra.
+        assertNull(TapMatcher.choose("ok", nodes))
+        assertNull(TapMatcher.choose("envi", nodes))
+    }
+
+    @Test
+    fun twoDifferentPartialMatchesAreNotGuessed() {
+        val nodes = listOf(NodeLabel("Eliminar chat", "", "a"), NodeLabel("Eliminar cuenta", "", "b"))
+        assertNull(TapMatcher.choose("Eliminar", nodes))
+    }
+
+    @Test
+    fun warningLooksAtTheRealLabel() {
+        val step = AppStep(AppStepKind.TAP, target = "Siguiente")
+        for (label in listOf("Confirmar", "Aceptar", "OK", "Pagar ahora")) {
+            assertNotNull(label, AppControlPlan.warning(step, StepTarget(label, "k")))
+        }
+        assertNotNull(AppControlPlan.warning(step, StepTarget("Siguiente", "k", other = "Comprar")))
+        assertNull(AppControlPlan.warning(step, StepTarget("Siguiente", "k")))
+    }
+
+    @Test
+    fun theCardNamesTheRealButtonAndTheTargetField() {
+        val tap = AppControlPlan.describe(AppStep(AppStepKind.TAP, "Enviar"), "App", StepTarget("Enviar dinero", "k"))
+        assertEquals("Voy a pulsar «Enviar dinero» en App. ¿Sí?", tap)
+        val type = AppStep(AppStepKind.TYPE, text = "hola")
+        assertEquals("Voy a escribir «hola» en el campo «Mensaje» de App. ¿Sí?", AppControlPlan.describe(type, "App", StepTarget("Mensaje", "k")))
+        assertEquals("Voy a escribir «hola» en un campo sin nombre de App. ¿Sí?", AppControlPlan.describe(type, "App", StepTarget("", "k")))
+    }
+
+    @Test
+    fun theConfirmedNodeIsTheOneTouched() = runBlocking {
+        val screen = FakeScreen(found = { StepTarget("Real", "nodo-7") })
+        val confirmer = FakeConfirmer(listOf(StepAnswer.YES))
+        runner(screen, confirmer).run("App", PKG, listOf(AppStep(AppStepKind.TAP, "rea")))
+        assertEquals("nodo-7", screen.targets.single()?.key)
+        assertTrue(confirmer.prompts.single().contains("«Real»"))
+    }
+
+    @Test
+    fun neverTypesIntoAPasswordField() = runBlocking {
+        val screen = FakeScreen(found = { StepTarget("Clave", "k", password = true) })
+        val confirmer = FakeConfirmer(listOf(StepAnswer.YES))
+        val result = runner(screen, confirmer).run("App", PKG, listOf(AppStep(AppStepKind.TYPE, text = "1234")))
+        assertFalse(result.ok)
+        assertTrue(screen.done.isEmpty())
+        assertTrue(confirmer.prompts.isEmpty())
+    }
+
+    @Test
+    fun missingTargetIsNotAsked() = runBlocking {
+        val screen = FakeScreen(found = { null })
+        val confirmer = FakeConfirmer(listOf(StepAnswer.YES))
+        assertFalse(runner(screen, confirmer).run("App", PKG, listOf(AppStep(AppStepKind.TAP, "Nada"))).ok)
+        assertTrue(confirmer.prompts.isEmpty())
     }
 
     private val plan = listOf(

@@ -1074,5 +1074,12 @@
  "{0} no está en tu lista de apps permitidas.": "{0} isn't in your list of allowed apps.",
  "{0} no está en tu lista de apps permitidas. Añádela en Ajustes → Control de apps.": "{0} isn't in your list of allowed apps. Add it in Settings → App control.",
  "{0} ya no está en pantalla y me detuve.": "{0} is no longer on screen, so I stopped.",
- "¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).": "Shall I control {0}? I'll ask for your yes before each step ({1} in total)."
+ "¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).": "Shall I control {0}? I'll ask for your yes before each step ({1} in total).",
+ "La dirección o la clave tienen caracteres no válidos.": "The address or the key has invalid characters.",
+ "Voy a escribir «{0}» en un campo sin nombre de {1} y pulsar Intro. ¿Sí?": "I'll type “{0}” in an unnamed field of {1} and press Enter. Yes?",
+ "Voy a escribir «{0}» en un campo sin nombre de {1}. ¿Sí?": "I'll type “{0}” in an unnamed field of {1}. Yes?",
+ "Voy a escribir «{0}» en el campo «{1}» de {2} y pulsar Intro. ¿Sí?": "I'll type “{0}” in the “{1}” field of {2} and press Enter. Yes?",
+ "Voy a escribir «{0}» en el campo «{1}» de {2}. ¿Sí?": "I'll type “{0}” in the “{1}” field of {2}. Yes?",
+ "No escribo en campos de contraseña y me detuve.": "I don't type into password fields, so I stopped.",
+ "Ese recuerdo está fijado. Dime su texto completo o bórralo en Ajustes → Memoria.": "That memory is pinned. Tell me its full text or delete it in Settings → Memory."
 }

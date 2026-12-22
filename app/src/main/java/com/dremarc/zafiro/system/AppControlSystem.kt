@@ -27,6 +27,7 @@ import com.dremarc.zafiro.voice.AppStep
 import com.dremarc.zafiro.voice.AppStepKind
 import com.dremarc.zafiro.voice.StepAnswer
 import com.dremarc.zafiro.voice.StepConfirmer
+import com.dremarc.zafiro.voice.StepTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -51,13 +52,28 @@ private class BridgeAppScreen(private val store: AllowedAppsStore) : AppScreen {
     override fun access(packageName: String?): AppAccess {
         val listed = store.access(packageName)
         // La política general también mira la ventana (por ejemplo, la pantalla de seguridad de Ajustes).
-        return if (listed == AppAccess.ALLOWED && !SystemBridge.isScreenActionAllowed(packageName)) AppAccess.BLOCKED else listed
+        // Con un campo de contraseña a la vista (inicio de sesión, banca dentro de otra app) tampoco.
+        return if (listed == AppAccess.ALLOWED &&
+            (!SystemBridge.isScreenActionAllowed(packageName) || SystemBridge.hasPasswordField())
+        ) {
+            AppAccess.BLOCKED
+        } else {
+            listed
+        }
     }
 
-    override suspend fun perform(step: AppStep): Boolean = withContext(Dispatchers.Main) {
+    override suspend fun locate(step: AppStep): StepTarget? = withContext(Dispatchers.Main) {
         when (step.kind) {
-            AppStepKind.TAP -> SystemBridge.clickByText(step.target, exact = true) || SystemBridge.clickByText(step.target)
-            AppStepKind.TYPE -> SystemBridge.typeText(step.text, submit = step.submit)
+            AppStepKind.TAP -> SystemBridge.findTapTarget(step.target)
+            AppStepKind.TYPE -> SystemBridge.findInputTarget()
+            else -> null
+        }
+    }
+
+    override suspend fun perform(step: AppStep, target: StepTarget?): Boolean = withContext(Dispatchers.Main) {
+        when (step.kind) {
+            AppStepKind.TAP -> target != null && SystemBridge.clickTarget(target)
+            AppStepKind.TYPE -> target != null && SystemBridge.typeText(step.text, submit = step.submit, only = target.key)
             AppStepKind.SCROLL_DOWN -> SystemBridge.scroll(forward = true)
             AppStepKind.SCROLL_UP -> SystemBridge.scroll(forward = false)
             AppStepKind.BACK -> SystemBridge.back()

@@ -10,6 +10,9 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import com.dremarc.zafiro.voice.NodeLabel
+import com.dremarc.zafiro.voice.StepTarget
+import com.dremarc.zafiro.voice.TapMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -72,6 +75,13 @@ object SystemBridge {
     fun isScreenActionAllowed(packageName: String? = currentPackage()): Boolean {
         val s = service ?: return false
         val sameWindow = packageName != null && packageName == windowPackage
+        // Ajustes sin saber qué pantalla es: se trata como protegida.
+        if (ScreenActionPolicy.isUnknownSettingsScreen(
+                packageName,
+                if (sameWindow) windowClass else null,
+                if (sameWindow) windowTitle else null,
+            )
+        ) return false
         return ScreenActionPolicy.isScreenActionAllowed(
             packageName,
             windowClass = if (sameWindow) windowClass else null,
@@ -247,13 +257,13 @@ object SystemBridge {
     }
 
     /** Escribe [text] en el campo con foco de entrada o, si no hay, en el primer campo editable. */
-    fun typeText(text: String, submit: Boolean = false): Boolean {
+    fun typeText(text: String, submit: Boolean = false, only: String? = null): Boolean {
         val s = service ?: return false
         val root = s.rootInActiveWindow ?: return false
         try {
-            val target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
-                ?: findFirst(root) { it.isEditable && it.isVisibleToUser }
-                ?: return false
+            val target = inputNode(root) ?: return false
+            // Nunca en contraseñas, y en el control de apps solo en el campo que se confirmó.
+            if (target.isPassword || (only != null && nodeKey(target, fieldName(target)) != only)) return false
             val args = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }
@@ -267,6 +277,92 @@ object SystemBridge {
         } finally {
             recycle(root)
         }
+    }
+
+    /** El botón que se pediría confirmar; null si no hay uno claro. */
+    fun findTapTarget(target: String): StepTarget? {
+        val root = service?.rootInActiveWindow ?: return null
+        return try {
+            TapMatcher.choose(target, tapNodes(root).map { it.first })
+        } finally {
+            recycle(root)
+        }
+    }
+
+    /** Pulsa solo el nodo confirmado: mismo nombre, mismo identificador y mismo sitio. */
+    fun clickTarget(target: StepTarget): Boolean {
+        val root = service?.rootInActiveWindow ?: return false
+        try {
+            val node = tapNodes(root).firstOrNull { it.first.key == target.key }?.second ?: return false
+            return clickOrClimb(node)
+        } finally {
+            recycle(root)
+        }
+    }
+
+    /** El campo donde se escribiría, con su nombre visible (nunca lo que ya tiene escrito). */
+    fun findInputTarget(): StepTarget? {
+        val root = service?.rootInActiveWindow ?: return null
+        return try {
+            inputNode(root)?.let {
+                val name = fieldName(it)
+                StepTarget(name, nodeKey(it, name), password = it.isPassword)
+            }
+        } finally {
+            recycle(root)
+        }
+    }
+
+    fun hasPasswordField(): Boolean {
+        val root = service?.rootInActiveWindow ?: return false
+        return try {
+            findFirst(root) { it.isPassword && it.isVisibleToUser } != null
+        } finally {
+            recycle(root)
+        }
+    }
+
+    private fun inputNode(root: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+        root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+            ?: findFirst(root) { it.isEditable && it.isVisibleToUser }
+
+    private fun fieldName(node: AccessibilityNodeInfo): String =
+        listOf(node.hintText, node.contentDescription, node.labeledBy?.text)
+            .firstOrNull { !it.isNullOrBlank() }?.toString()?.trim().orEmpty()
+
+    private fun nodeKey(node: AccessibilityNodeInfo, label: String): String {
+        val bounds = Rect().also(node::getBoundsInScreen)
+        return "${node.viewIdResourceName}|${bounds.flattenToString()}|$label"
+    }
+
+    private fun tapNodes(root: AccessibilityNodeInfo): List<Pair<NodeLabel, AccessibilityNodeInfo>> {
+        val found = mutableListOf<Pair<NodeLabel, AccessibilityNodeInfo>>()
+        findFirst(root) { node ->
+            // En un campo editable el texto es lo escrito: se nombra por su pista.
+            val text = (if (node.isEditable) node.hintText else node.text)?.toString().orEmpty()
+            val description = node.contentDescription?.toString().orEmpty()
+            if (node.isVisibleToUser && (text.isNotBlank() || description.isNotBlank())) {
+                clickableFor(node)?.let { clickable ->
+                    val other = if (clickable == node || clickable.isEditable) "" else
+                        listOfNotNull(clickable.text, clickable.contentDescription).joinToString(" ")
+                    val key = nodeKey(node, TapMatcher.label(text, description))
+                    found += NodeLabel(text, description, key, other) to node
+                }
+            }
+            false
+        }
+        return found
+    }
+
+    private fun clickableFor(start: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var node: AccessibilityNodeInfo? = start
+        var depth = 0
+        while (node != null && depth < 6) {
+            if (node.isClickable && node.isEnabled) return node
+            node = node.parent
+            depth++
+        }
+        return null
     }
 
     fun scroll(forward: Boolean = true): Boolean {

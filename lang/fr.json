@@ -1074,5 +1074,12 @@
  "{0} no está en tu lista de apps permitidas.": "{0} n'est pas dans votre liste d'apps autorisées.",
  "{0} no está en tu lista de apps permitidas. Añádela en Ajustes → Control de apps.": "{0} n'est pas dans votre liste d'apps autorisées. Ajoutez-la dans Réglages → Contrôle des apps.",
  "{0} ya no está en pantalla y me detuve.": "{0} n'est plus à l'écran, je me suis arrêté.",
- "¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).": "Je contrôle {0} ? Je vous demanderai un oui avant chaque étape ({1} au total)."
+ "¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).": "Je contrôle {0} ? Je vous demanderai un oui avant chaque étape ({1} au total).",
+ "La dirección o la clave tienen caracteres no válidos.": "L'adresse ou la clé contient des caractères non valides.",
+ "Voy a escribir «{0}» en un campo sin nombre de {1} y pulsar Intro. ¿Sí?": "Je vais écrire « {0} » dans un champ sans nom de {1} et appuyer sur Entrée. Oui ?",
+ "Voy a escribir «{0}» en un campo sin nombre de {1}. ¿Sí?": "Je vais écrire « {0} » dans un champ sans nom de {1}. Oui ?",
+ "Voy a escribir «{0}» en el campo «{1}» de {2} y pulsar Intro. ¿Sí?": "Je vais écrire « {0} » dans le champ « {1} » de {2} et appuyer sur Entrée. Oui ?",
+ "Voy a escribir «{0}» en el campo «{1}» de {2}. ¿Sí?": "Je vais écrire « {0} » dans le champ « {1} » de {2}. Oui ?",
+ "No escribo en campos de contraseña y me detuve.": "Je n'écris pas dans les champs de mot de passe, je me suis arrêté.",
+ "Ese recuerdo está fijado. Dime su texto completo o bórralo en Ajustes → Memoria.": "Ce souvenir est épinglé. Dites-moi son texte complet ou supprimez-le dans Réglages → Mémoire."
 }

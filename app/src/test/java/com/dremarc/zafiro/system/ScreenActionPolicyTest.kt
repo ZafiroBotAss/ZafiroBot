@@ -65,6 +65,29 @@ class ScreenActionPolicyTest {
     }
 
     @Test
+    fun blocksMoreBanksPasswordManagersAndAuthenticators() {
+        listOf(
+            "com.chase.sig.android", "com.konylabs.capitalone", "com.infonow.bofa", "br.com.intermedium",
+            "com.nequi.MobileApp", "io.enpass.app", "com.samsung.android.samsungpass", "com.duosecurity.duomobile",
+            "com.bcp.bank.bcp", "com.bcp.innovacxion.yapeapp", "pe.com.interbank.mobilebanking", "com.bbva.nxt_peru",
+            "pe.com.scotiabank.blpm.android.client", "pe.cajaarequipa.movil", "com.acme.authenticator",
+            "com.acme.passwordsafe",
+        ).forEach { assertFalse(it, ScreenActionPolicy.isScreenActionAllowed(it)) }
+    }
+
+    @Test
+    fun unidentifiedSettingsScreensAreProtected() {
+        fun unknown(cls: String?, title: String? = null, pkg: String = "com.android.settings") =
+            ScreenActionPolicy.isUnknownSettingsScreen(pkg, cls, title)
+        assertTrue(unknown(null))
+        assertTrue(unknown("android.app.AlertDialog", "Wi-Fi"))
+        assertTrue(unknown("com.android.settings.SubSettings"))
+        assertFalse(unknown("com.android.settings.SubSettings", "Wi-Fi"))
+        assertFalse(unknown("com.android.settings.Settings"))
+        assertFalse(unknown(null, pkg = "com.whatsapp"))
+    }
+
+    @Test
     fun allowsOrdinaryApps() {
         listOf(
             "com.whatsapp",
