@@ -31,5 +31,17 @@ class PanelLineTest {
     @Test fun speakingShowsReply() =
         assertEquals(PanelLine(PanelLineKind.Reply, "Abriendo claude.ai."), panelLine(VoiceUiState(status = VoiceStatus.Speaking, transcript = "abre claude", reply = "Abriendo claude.ai."), null))
 
+    @Test fun speakingInSyncShowsOnlyWhatWasSaid() {
+        val state = VoiceUiState(status = VoiceStatus.Speaking, transcript = "qué tal", reply = "Bien, gracias. ¿Y tú?", shown = 5)
+        assertEquals(PanelLine(PanelLineKind.Reply, "Bien,"), panelLine(state, null))
+        assertEquals(PanelLine(PanelLineKind.Transcript, "qué tal"), panelLine(state.copy(shown = 0), null))
+        assertEquals(PanelLine(PanelLineKind.Reply, "Bien, gracias. ¿Y tú?"), panelLine(state.copy(status = VoiceStatus.Idle), null))
+    }
+
+    @Test fun pendingPromptIsNeverHiddenBySync() {
+        val pending = PendingConfirmation(VoiceCommand.ListApps, "¿Envío a Ana: «hola»?")
+        assertEquals(PanelLineKind.Prompt, panelLine(VoiceUiState(status = VoiceStatus.Speaking, pending = pending, shown = 0), null).kind)
+    }
+
     @Test fun emptyIsHint() = assertEquals(PanelLine(PanelLineKind.Hint, ""), panelLine(VoiceUiState(), null))
 }
