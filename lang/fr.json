@@ -1164,5 +1164,14 @@
  "Zafiro solo toca las apps que actives aquí. Te muestra y te dice lo que va a hacer; cuánto te pregunta lo eliges en «Nivel de confirmación». Bancos, contraseñas y apps con tus datos personales nunca se pueden activar.": "Zafiro ne touche que les apps que tu actives ici. Il te montre et te dit ce qu'il va faire ; combien il te demande, tu le choisis dans « Niveau de confirmation ». Les banques, mots de passe et apps avec tes données personnelles ne peuvent jamais être activés.",
  "¡Listo!": "C'est fait !",
  "¿Controlo {0}? Son {1} pasos; con este sí hago los sencillos y te pregunto los delicados.": "Je contrôle {0} ? Il y a {1} étapes ; avec ce oui je fais les simples et je te demande les délicates.",
- "¿Controlo {0}? Son {1} pasos; te pediré un sí antes de pulsar o escribir.": "Je contrôle {0} ? Il y a {1} étapes ; je te demanderai un oui avant de toucher ou d'écrire."
+ "¿Controlo {0}? Son {1} pasos; te pediré un sí antes de pulsar o escribir.": "Je contrôle {0} ? Il y a {1} étapes ; je te demanderai un oui avant de toucher ou d'écrire.",
+ "Aún no hay. Si corriges una palabra de un dictado antes de enviarlo, Zafiro la recuerda.": "Aucune pour l'instant. Si tu corriges un mot d'une dictée avant de l'envoyer, Zafiro s'en souvient.",
+ "Borrar todas": "Tout supprimer",
+ "Borrar «{0}»": "Supprimer « {0} »",
+ "Correcciones aprendidas": "Corrections apprises",
+ "Sin limpieza: el texto llega como lo dio el reconocedor.": "Sans nettoyage : le texte arrive tel que le reconnaisseur l'a donné.",
+ "Texto tal cual": "Texte brut",
+ "Transcripción": "Transcription",
+ "Zafiro quita «eh» y palabras repetidas, escribe las horas y cantidades con números y, en los dictados, pone mayúscula y punto. Tus nombres, apps y correcciones ayudan al reconocedor. Todo se queda en el teléfono.": "Zafiro retire les « euh » et les mots répétés, écrit les heures et quantités en chiffres et, dans les dictées, met une majuscule et un point. Tes noms, apps et corrections aident le reconnaisseur. Tout reste sur le téléphone.",
+ "{0} guardadas (máximo 200).": "{0} enregistrées (200 au maximum)."
 }

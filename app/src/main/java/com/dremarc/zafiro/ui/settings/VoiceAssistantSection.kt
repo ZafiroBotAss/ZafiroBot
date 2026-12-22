@@ -108,6 +108,8 @@ internal fun VoiceAssistantSection() {
 
     SpeechEngineCard()
 
+    TranscriptCard()
+
     BargeInCard()
 
     WakeWordCard(refresh)

@@ -1164,5 +1164,14 @@
  "Zafiro solo toca las apps que actives aquí. Te muestra y te dice lo que va a hacer; cuánto te pregunta lo eliges en «Nivel de confirmación». Bancos, contraseñas y apps con tus datos personales nunca se pueden activar.": "Zafiro only touches the apps you turn on here. It shows and tells you what it will do; how often it asks you choose in “Confirmation level”. Banks, passwords and apps with your personal data can never be turned on.",
  "¡Listo!": "Done!",
  "¿Controlo {0}? Son {1} pasos; con este sí hago los sencillos y te pregunto los delicados.": "Shall I control {0}? It's {1} steps; with this yes I do the simple ones and ask you about the delicate ones.",
- "¿Controlo {0}? Son {1} pasos; te pediré un sí antes de pulsar o escribir.": "Shall I control {0}? It's {1} steps; I'll ask for a yes before tapping or typing."
+ "¿Controlo {0}? Son {1} pasos; te pediré un sí antes de pulsar o escribir.": "Shall I control {0}? It's {1} steps; I'll ask for a yes before tapping or typing.",
+ "Aún no hay. Si corriges una palabra de un dictado antes de enviarlo, Zafiro la recuerda.": "None yet. If you fix a word in a dictation before sending it, Zafiro remembers it.",
+ "Borrar todas": "Delete all",
+ "Borrar «{0}»": "Delete “{0}”",
+ "Correcciones aprendidas": "Learned corrections",
+ "Sin limpieza: el texto llega como lo dio el reconocedor.": "No cleanup: the text arrives as the recognizer gave it.",
+ "Texto tal cual": "Raw text",
+ "Transcripción": "Transcription",
+ "Zafiro quita «eh» y palabras repetidas, escribe las horas y cantidades con números y, en los dictados, pone mayúscula y punto. Tus nombres, apps y correcciones ayudan al reconocedor. Todo se queda en el teléfono.": "Zafiro removes “uh” and repeated words, writes times and amounts as numbers and, in dictations, adds a capital letter and a period. Your names, apps and corrections help the recognizer. Everything stays on the phone.",
+ "{0} guardadas (máximo 200).": "{0} saved (200 at most)."
 }
