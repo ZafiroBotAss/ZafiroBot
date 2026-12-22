@@ -22,11 +22,14 @@ class VoicePanelActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Botón de encendido o mosaico con el teléfono bloqueado: el panel aparece y pide desbloquear.
         QuickAccess.showOverLockScreen(this)
+<<<<<<< HEAD
         // Mientras el panel está abierto, la escucha de «Zafiro» suelta el micrófono.
         WakeWordService.panelAlive = true
         WakeWord.pause(WakePause.PANEL)
         WakeWordService.clearOpenNotification(this)
         handsFree.value = intent.getBooleanExtra(AssistantEntry.EXTRA_HANDS_FREE, false)
+=======
+>>>>>>> origin/main
         val container = (application as ZafiroApplication).container
         setContent {
             val settings by container.settingsRepository.settings.collectAsStateWithLifecycle()

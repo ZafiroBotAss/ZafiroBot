@@ -6,6 +6,7 @@ import com.dremarc.zafiro.agent.AgentAction
 import com.dremarc.zafiro.agent.ConnectionLevel
 import com.dremarc.zafiro.agent.GateResult
 import com.dremarc.zafiro.agent.RunMode
+import com.dremarc.zafiro.phonecontext.CalendarEntry
 import java.util.UUID
 
 sealed interface ReminderResult {
@@ -114,10 +115,17 @@ class ReminderService(
 
     fun summaryText(): String = DailyBriefing.summary(store.all(), scheduler.now(), scheduler.zoneId())
 
-    fun briefingText(): String? {
+    fun briefingText(events: List<CalendarEntry> = emptyList()): String? {
         val tasks = store.all()
-        if (tasks.none { it.isActive }) return null
-        return DailyBriefing.build(tasks, scheduler.now(), scheduler.zoneId())
+        val agenda = SpokenBriefing.agenda(events, scheduler.now(), scheduler.zoneId())
+        if (tasks.none { it.isActive } && agenda.isEmpty()) return null
+        return DailyBriefing.build(tasks, scheduler.now(), scheduler.zoneId()) + agenda
+    }
+
+    /** Decide si un aviso que suena ahora se dice en voz alta. */
+    fun speakDecision(device: DeviceQuiet): SpeakDecision {
+        val now = java.time.Instant.ofEpochMilli(scheduler.now()).atZone(scheduler.zoneId()).toLocalTime()
+        return SpeakPolicy.decide(configStore.load(), device, now)
     }
 
     fun nextBriefingAt(): Long? {

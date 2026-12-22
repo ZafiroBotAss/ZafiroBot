@@ -1,7 +1,9 @@
 package com.dremarc.zafiro
 
 import android.app.Application
+import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.reminders.ReminderPlanner
+import com.dremarc.zafiro.system.QuickAccess
 import com.dremarc.zafiro.system.SystemPhoneControl
 import com.dremarc.zafiro.voice.NoOpPhoneControl
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +23,7 @@ class ZafiroApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         ReminderPlanner.schedule(this)
+        QuickAccess.publishShortcut(this, tr("Hablar con Zafiro"))
         // Si activaste «Despertar con Zafiro», vuelve a escuchar al abrirse la app.
         runCatching { com.dremarc.zafiro.wake.WakeWord.startIfEnabled(this) }
         val system = SystemPhoneControl(this)

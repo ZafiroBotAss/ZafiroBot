@@ -12,6 +12,8 @@ data class ReminderConfig(
     val quietEndMinute: Int = 7 * 60,
     val briefingEnabled: Boolean = true,
     val briefingMinute: Int = 8 * 60,
+    /** Decir en voz alta el resumen y los recordatorios (apagado hasta que la persona lo active). */
+    val speakAloud: Boolean = false,
 ) {
     val quiet: QuietHours get() = QuietHours(quietEnabled, quietStartMinute, quietEndMinute)
 }
