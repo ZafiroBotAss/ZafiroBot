@@ -276,14 +276,15 @@ object ToolSafety {
     )
 
     /**
-     * Lista de permitidos: manda lo que declare el servidor; sin eso, el nombre debe empezar por un
-     * verbo de lectura y no llevar ninguno de escritura. «query» queda fuera: suele ejecutar SQL.
+     * Lista de permitidos: el nombre no puede llevar un verbo de escritura, diga lo que diga el servidor,
+     * y debe empezar por uno de lectura o venir marcado como de solo lectura. «query» suele ejecutar SQL.
      */
     fun isReadOnly(tool: String, readOnlyHint: Boolean? = null): Boolean {
-        if (readOnlyHint != null) return readOnlyHint
+        if (readOnlyHint == false) return false
         val words = tool.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").lowercase().split('_', '-', '.')
             .filter { it.isNotEmpty() }
-        return words.firstOrNull() in READ_VERBS && words.none { it in WRITE_WORDS }
+        if (words.any { it in WRITE_WORDS }) return false
+        return readOnlyHint == true || words.firstOrNull() in READ_VERBS
     }
 
     fun looksLikeWrite(tool: String, readOnlyHint: Boolean? = null): Boolean = !isReadOnly(tool, readOnlyHint)

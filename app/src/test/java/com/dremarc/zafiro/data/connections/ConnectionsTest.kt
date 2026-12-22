@@ -294,6 +294,7 @@ class ConnectionsTest {
         }
         assertTrue(ToolSafety.isReadOnly("query", readOnlyHint = true))
         assertFalse(ToolSafety.isReadOnly("get_file", readOnlyHint = false))
+        assertFalse(ToolSafety.isReadOnly("delete_file", readOnlyHint = true))
     }
 
     @Test
