@@ -241,7 +241,7 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        MutedText(tr("La agenda sale si activas Calendario en Ajustes → Qué puede ver la IA. El clima, si el Radar lo leyó hoy."))
+        MutedText(tr("La agenda sale si activas Calendario en Ajustes → Privacidad y seguridad → Qué puede ver la IA. El clima, si el Radar lo leyó hoy."))
         SwitchRow(
             title = tr("Decir los avisos en voz alta"),
             checked = config.speakAloud,

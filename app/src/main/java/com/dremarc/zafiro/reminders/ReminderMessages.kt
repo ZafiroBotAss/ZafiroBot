@@ -12,7 +12,7 @@ object ReminderMessages {
         }
         is ReminderResult.Existing -> true to tr("Ya está en tus pendientes: {0}.", result.task.title)
         ReminderResult.NoDeliveryChannel ->
-            false to tr("No puedo crear el recordatorio porque las notificaciones de Zafiro están desactivadas. Actívalas en Ajustes → Pendientes.")
+            false to tr("No puedo crear el recordatorio porque las notificaciones de Zafiro están desactivadas. Actívalas en Ajustes → Asistente y «Zafiro» → Pendientes.")
         ReminderResult.PastDate -> false to tr("Esa hora ya pasó. Dime otra fecha.")
         ReminderResult.EmptyTitle -> false to tr("¿Qué quieres que te recuerde?")
         is ReminderResult.Blocked -> false to tr("No se pudo guardar el recordatorio.")

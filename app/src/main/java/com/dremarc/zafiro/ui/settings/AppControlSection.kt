@@ -59,7 +59,7 @@ internal fun AppControlSection() {
             )
             if (!accessibility) {
                 Text(
-                    tr("La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Asistente predeterminado."),
+                    tr("La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )

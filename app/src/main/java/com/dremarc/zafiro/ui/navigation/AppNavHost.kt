@@ -152,7 +152,20 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     popEnterTransition = { fadeIn(tween(220)) },
                     popExitTransition = { fadeOut(tween(180)) },
                 ) {
+                    val loadToday: suspend () -> com.dremarc.zafiro.ui.home.TodaySummary? = remember {
+                        {
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    com.dremarc.zafiro.ui.home.todaySummary(container.reminders.open(), System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+                                }.getOrNull()
+                            }
+                        }
+                    }
                     HomeScreen(
+                        onTalk = { showVoice = true },
+                        onWrite = { navController.selectTab(ArenaTab.Chat) },
+                        onOpenPending = { navController.navigate(Routes.PENDING) },
+                        loadToday = loadToday,
                         onOpenRadar = { navController.selectTab(ArenaTab.Radar) },
                         onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
                         onOpenUsage = { navController.navigate(Routes.USAGE) },

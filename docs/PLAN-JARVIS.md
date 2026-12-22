@@ -244,3 +244,65 @@ Reglas que no cambian: contenido privado fuera de la nube, voces en la nube apag
 - Linterna, brillo, Wi-Fi, Bluetooth, hora, fecha y batería no tienen orden local: van a la IA (comprobado en el corpus que no se confunden con volumen o música). Siguen pendientes si se quiere orden local.
 - Seguridad igual: llamar y enviar piden confirmación, WhatsApp solo abre el chat, lo de afuera es texto.
 - Tiempo de `CommandParser.parse`: del orden de decenas de microsegundos (en esta máquina, unos 40 µs antes y unos 55 µs ahora sobre una muestra mixta); irrelevante frente a la voz.
+## Interfaz simple: inventario
+Rama `interfaz-simple`. Antes del cambio (main a05a0a0). Cada línea: qué es y para qué sirve.
+
+### Pantallas (rutas en `ui/navigation/AppNavHost.kt`, sin cambios)
+- `home` Inicio: punto de partida.
+- `chat` Chat con la IA; `conversations` lista de chats.
+- `radar` Radar: tu día de un vistazo (agenda, clima, pendientes).
+- `terminal` Terminal Linux y herramientas de IA.
+- `settings` Ajustes (sub-páginas internas, ver abajo).
+- `whatsapp` resumir y responder chats; `usage` tokens y límites.
+- `connections` Google Drive, Tasks, Canvas y MCP; `extensions` servidores MCP; `mods` paquetes de órdenes.
+- `messages` mensajes por voz (Telegram); `pending` pendientes y recordatorios; `memory` recuerdos y Obsidian.
+- Fuera del grafo: panel de voz (`VoicePanel`, se abre con `voiceRequest` desde el asistente, el mosaico, el orbe y la tarjeta de «Zafiro») y `VoicePanelActivity`. No se tocaron.
+- Barra inferior: Inicio, Chat, Radar, Terminal, Ajustes (sin cambios).
+
+### Inicio antes (8 cosas que tocar)
+- Logo y «¿Qué resolvemos hoy?» (texto).
+- 4 mosaicos: Radar, WhatsApp, Uso, Terminal.
+- 4 ideas: resumir WhatsApp, revisar uso, explicar algo, avisar que llego tarde.
+
+### Ajustes antes (19 filas en la portada + una página de voz con 15 tarjetas)
+Portada, tarjeta principal: Conexiones, modelo y uso · Claude Code (clave y personalidad) · Modelo · Otras IA · Asistente predeterminado (página de voz) · Segundo plano · Control de apps · Mensajes por voz · Pendientes · Memoria · Qué puede ver la IA · interruptor Tema oscuro · Actualizaciones.
+Portada, «Avanzado»: Apariencia y chat (búsqueda web por defecto y tema) · Extensiones · Mods · Idioma · Copia de seguridad · Almacenamiento.
+Página de voz, en una sola columna larga:
+- Nota «Todo es opcional…» (texto de privacidad).
+- Voz de las respuestas: voz del teléfono, local o en la nube; muestra, velocidad y tono; **Contenido privado en la nube** (apagado); Texto al ritmo de la voz; Medir tiempos; Solo voces sin conexión.
+- Estilo de voz: amigable, neutral o breve.
+- Reconocimiento de voz: del sistema, del teléfono sin internet o Vosk (descarga).
+- Transcripción: texto tal cual y correcciones aprendidas.
+- Interrumpir hablando (apagado por defecto).
+- Distancia de escucha y calibración.
+- Despertar con «Zafiro» (apagado por defecto).
+- Permisos: Micrófono, Accesibilidad (con aviso previo), Acceso a notificaciones, Asistente predeterminado.
+- Mostrar sobre otras apps + interruptor del orbe + pista de HyperOS.
+- Mosaico de Ajustes rápidos y otras formas rápidas.
+- Conexión con Claude Code (interruptor y clave ZAFIRO_TOKEN).
+
+## Interfaz simple: diseño
+1. **Mostrar poco al principio.** Inicio tiene 5 bloques: Hablar con Zafiro, Escribir un mensaje, Hoy (pendientes de hoy, toca para abrir Pendientes), Ideas rápidas (2) y «Más cosas» plegado (Radar, WhatsApp, Uso, Terminal y las otras 2 ideas). Nada se quitó: todo está a un toque. Modelo puro en `ui/home/HomeLayout.kt`.
+2. **Ajustes en 6 categorías** con nombres de tarea: Voz y micrófono · Asistente y «Zafiro» · IA y claves · Privacidad y seguridad · Conexiones y apps · Avanzado. Dentro, primero lo importante (máx. 5) y el resto bajo «Más opciones», plegado. Hay buscador (busca también por nombres técnicos como «vosk» o «tts»). Modelo puro en `ui/settings/SettingsCatalog.kt`, pantalla en `SettingsHome.kt`.
+3. **«Para empezar»** arriba de Ajustes: Micrófono, Asistente predeterminado, Mostrar sobre otras apps, y solo si se usan, Voz sin internet (si «Zafiro» o Vosk están activos) y Accesibilidad (si hay apps permitidas). Cada paso: una frase de por qué, un botón y «Listo»/«Falta» escrito (no solo color). Reusa las comprobaciones de siempre; no pide permisos nuevos. Accesibilidad sigue pasando por el aviso previo.
+4. **Lenguaje simple.** Sin «Vosk», «TTS», «STT» ni «AEC» en títulos y resúmenes principales (lo comprueba una prueba). Los nombres técnicos quedan dentro de las tarjetas avanzadas.
+5. **Seguridad igual de fuerte.** Privacidad y seguridad muestra, como principales: Qué puede ver la IA, Control de apps (lista y nivel de confirmación), Voces en la nube (enlace a la tarjeta de voz; el interruptor de contenido privado sigue donde estaba y apagado), Accesibilidad y Acceso a notificaciones. La conexión con Claude Code pasó a «Más opciones» de Conexiones (más escondida que antes, no menos). Ningún valor por defecto cambió.
+6. **Accesibilidad.** Filas de 56–64 dp, botones de 48 dp o más, resúmenes en 2 líneas para letra grande, «Más opciones» con estado «Abierto/Cerrado» para TalkBack, títulos como encabezados.
+7. **Compose barato.** Listas cortas, `remember` para la búsqueda y el estado de los pasos, datos de Hoy cargados una vez en IO.
+
+### Después, en números
+- Inicio: de 8 elementos que tocar a 5 bloques (6 cosas que tocar con «Más cosas» cerrado).
+- Ajustes: de 19 filas + una página con 15 tarjetas a 6 categorías + «Para empezar» (3 a 5 pasos) + buscador.
+- Por categoría (principales / en «Más opciones»): Voz y micrófono 3/4 · Asistente y «Zafiro» 4/3 · IA y claves 3/1 · Privacidad y seguridad 5/0 · Conexiones y apps 3/2 · Avanzado 4/1. Total 33 entradas: las 32 de antes y «Voces en la nube».
+- Pruebas: `SettingsCatalogTest` (ningún ajuste perdido ni repetido, máx. 6 categorías y 5 principales, sin jerga, búsqueda, lista «Para empezar») y `HomeLayoutTest`.
+
+## Interfaz simple: pendientes para Haiku
+Tareas pequeñas. Reglas: sin comentarios en Kotlin nuevo; cada texto nuevo de `tr("…")` va también en `lang/en.json`, `fr.json` y `pt.json` (clave en español, JSON válido, sin repetir claves); correr `bash ./gradlew :app:testDebugUnitTest :app:assembleDebug` y que salga 0. No tocar `voice/`, `data/voice/`, `wake/`, `overlay/`, `ui/voice/` ni `server/` hasta que la otra rama esté en `main`.
+- [ ] Actualizar rutas viejas «Ajustes → Otras IA» a «Ajustes → IA y claves → Otras IA» en: `data/opencode/OpenCodeAssistantRepository.kt`, `domain/routing/ChatRouter.kt`, `ui/chat/components/ModelSheet.kt`, `ui/chat/components/ModelPicker.kt` (2), `ui/terminal/AiToolsDialog.kt`, `ui/settings/VoiceOutputCard.kt`. Clave nueva + traducciones; no borrar las claves viejas de los JSON en esta tarea.
+- [ ] Igual para «Ajustes → Pendientes» y «Ajustes → Memoria» → «Ajustes → Asistente y «Zafiro» → Pendientes/Memoria» (`reminders/ReminderMessages.kt`, `memory/ChatMemory.kt`), y «Ajustes → Qué puede ver la IA» → «Ajustes → Privacidad y seguridad → Qué puede ver la IA» (`ui/pending/PendingScreen.kt`).
+- [ ] Después de unir la rama de voz: lo mismo en `voice/AiActionParser.kt`, `voice/VoiceController.kt` (Otras IA) y `voice/PhoneActions.kt` (Control de apps → Privacidad y seguridad → Control de apps).
+- [ ] Revisar en el teléfono con letra 1,3: portada de Ajustes, cada categoría abierta y cerrada, Inicio con «Más cosas» abierto. Anotar textos cortados.
+- [ ] TalkBack: comprobar que «Más opciones» y «Más cosas» dicen «Abierto/Cerrado» y que cada paso de «Para empezar» dice «Listo» o «Falta».
+- [ ] Mostrar el valor actual en más filas (como ya hacen Modelo y Apariencia): Idioma (idioma activo) y Actualizaciones (versión instalada). Solo lectura, sin lógica nueva.
+- [ ] Revisar traducciones nuevas en fr y pt con alguien nativo (las hizo Claude).
+- [ ] Opcional, decidir con el dueño: mostrar «Para empezar» también en Inicio mientras falte algún paso (un solo renglón con enlace a Ajustes).

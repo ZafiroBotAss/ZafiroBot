@@ -108,13 +108,13 @@ class MemoryForgetTest {
         assertEquals("Lo recordaré: mi gato se llama Pelusa", MemoryFeedback.handle(service, "Recuerda que mi gato se llama Pelusa"))
         assertEquals("Ya lo tenía guardado: mi gato se llama Pelusa", MemoryFeedback.handle(service, "recuerda que mi gato se llama Pelusa"))
         assertEquals("Olvidé: mi gato se llama Pelusa", MemoryFeedback.handle(service, "olvida que mi gato se llama Pelusa"))
-        assertEquals("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Memoria.", MemoryFeedback.handle(service, "olvida que vivo en Cusco"))
+        assertEquals("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Asistente y «Zafiro» → Memoria.", MemoryFeedback.handle(service, "olvida que vivo en Cusco"))
         assertNull(MemoryFeedback.handle(service, "¿qué hora es?"))
     }
 
     @Test fun feedbackWhenMemoryIsOff() = run {
         settings.save(MemorySettings(enabled = false))
-        assertEquals("La memoria está apagada. Actívala en Ajustes → Memoria.", MemoryFeedback.handle(service, "recuerda que vivo en Lima"))
+        assertEquals("La memoria está apagada. Actívala en Ajustes → Asistente y «Zafiro» → Memoria.", MemoryFeedback.handle(service, "recuerda que vivo en Lima"))
         assertTrue(repo.all().isEmpty())
     }
 }
