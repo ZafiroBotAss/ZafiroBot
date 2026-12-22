@@ -1269,5 +1269,9 @@
  "Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.": "O Zafiro está usando o microfone; volto a ouvir assim que terminar.",
  "No puedo abrir el micrófono; reintento con calma.": "Não consigo abrir o microfone; tentando de novo com calma.",
  "Otra app está usando el micrófono; sigo cuando lo suelte.": "Outro app está usando o microfone; retomo quando ele soltar.",
- "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "Se o celular tocar alto (um vídeo ou música), use fones ou abaixe o volume: o alto-falante se mistura com sua voz e não dá para separar totalmente."
+ "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "Se o celular tocar alto (um vídeo ou música), use fones ou abaixe o volume: o alto-falante se mistura com sua voz e não dá para separar totalmente.",
+ "Cuando suena música o un video": "Quando toca música ou um vídeo",
+ "Más estricto": "Mais rígido",
+ "Pausar la escucha": "Pausar a escuta",
+ "En pausa mientras suena un video o música": "Em pausa enquanto toca um vídeo ou música"
 }

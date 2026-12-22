@@ -9,6 +9,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
 import com.dremarc.zafiro.system.BackgroundHealth
@@ -52,6 +53,8 @@ class WakeWordService : Service() {
     private var recordCallback: AudioManager.AudioRecordingCallback? = null
     private var mediaCheckedAt = 0L
     private var mediaPlaying = false
+    private var mediaMode = WakeMediaMode.STRICT
+    private val sleepGate = MediaSleepGate()
 
     /** Zafiro volvió a primer plano: se reabre el micrófono por si Android lo tenía silenciado. */
     @Volatile private var reopenMic = false
@@ -112,6 +115,7 @@ class WakeWordService : Service() {
                 tr("Otra app está usando el micrófono. Sigo cuando lo suelte.")
             WakeState.Paused -> tr("Escucha en pausa") to
                 tr("Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.")
+            WakeState.MediaPaused -> tr("Escucha en pausa") to tr("En pausa mientras suena un video o música")
             else -> tr("Escuchando «Zafiro»") to tr("Di «Zafiro» para hablarle. El audio no sale del teléfono.")
         }
         val notification = NotificationCompat.Builder(this, CHANNEL_LISTEN)
@@ -178,6 +182,20 @@ class WakeWordService : Service() {
                     Thread.sleep(250)
                     continue
                 }
+                val sleepNow = SystemClock.elapsedRealtime()
+                val mediaNow = isMediaPlaying()
+                if (sleepGate.sleeping(mediaMode, mediaNow, sleepNow)) {
+                    closeMic(record)
+                    record = null
+                    listening = false
+                    gate.reset()
+                    preroll.clear()
+                    muted.reset()
+                    machine.released()
+                    show(WakeState.MediaPaused)
+                    Thread.sleep(250)
+                    continue
+                }
                 machine.reacquired()
                 if (reopenMic) {
                     reopenMic = false
@@ -209,8 +227,9 @@ class WakeWordService : Service() {
                     continue
                 }
                 machine.frameRead()
-                val media = isMediaPlaying()
-                val needed = WakeSpec.SAMPLE_RATE * MutedPolicy.seconds(media)
+                val playing = isMediaPlaying()
+                val media = WakeMediaPolicy.applyMediaRules(mediaMode, playing)
+                val needed = WakeSpec.SAMPLE_RATE * MutedPolicy.seconds(playing)
                 val noSound = muted.feed(frame, read, needed) || (muted.onlyZeros && WakeWord.state.value == WakeState.Muted)
                 if (noSound && osSilenced) {
                     machine.suspended(true)
@@ -305,7 +324,14 @@ class WakeWordService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (now - mediaCheckedAt >= MEDIA_CHECK_MS) {
             mediaCheckedAt = now
-            mediaPlaying = runCatching { getSystemService(AudioManager::class.java).isMusicActive }.getOrDefault(false)
+            mediaMode = WakeWord.mediaMode(this)
+            mediaPlaying = runCatching {
+                val audio = getSystemService(AudioManager::class.java)
+                audio.isMusicActive || audio.activePlaybackConfigurations.any {
+                    val usage = it.audioAttributes.usage
+                    usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME
+                }
+            }.getOrDefault(false)
         }
         return mediaPlaying
     }
@@ -315,6 +341,7 @@ class WakeWordService : Service() {
         WakeState.Retrying -> 2
         WakeState.Suspended -> 3
         WakeState.Paused -> 4
+        WakeState.MediaPaused -> 5
         else -> 0
     }
 

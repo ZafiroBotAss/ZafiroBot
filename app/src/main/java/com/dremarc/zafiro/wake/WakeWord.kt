@@ -17,6 +17,7 @@ sealed interface WakeState {
     data object Loading : WakeState
     data object Listening : WakeState
     data object Paused : WakeState
+    data object MediaPaused : WakeState
     data object Retrying : WakeState
     data object Suspended : WakeState
 
@@ -32,6 +33,7 @@ sealed interface WakeState {
 object WakeWord {
     private const val PREFS = "wake_word"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_MEDIA_MODE = "media_mode"
 
     private val _state = MutableStateFlow<WakeState>(WakeState.Off)
     val state: StateFlow<WakeState> = _state.asStateFlow()
@@ -46,6 +48,15 @@ object WakeWord {
 
     fun isEnabled(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+
+    fun mediaMode(context: Context): WakeMediaMode {
+        val name = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MEDIA_MODE, null)
+        return WakeMediaMode.entries.firstOrNull { it.name == name } ?: WakeMediaMode.STRICT
+    }
+
+    fun setMediaMode(context: Context, mode: WakeMediaMode) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MEDIA_MODE, mode.name).apply()
+    }
 
     fun hasMic(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
