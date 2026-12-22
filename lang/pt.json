@@ -1348,5 +1348,9 @@
  "Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha.": "Diga «Zafiro» e ele escuta um comando; depois volta a esperar a palavra. Em repouso só reconhece «Zafiro» no começo da frase, sem internet e sem enviar áudio para a IA. Durante uma ligação não escuta.",
  "Seguir conversando sin decir «Zafiro»": "Continuar conversando sem dizer «Zafiro»",
  "Apagado es más estricto: cada orden empieza con «Zafiro». Encendido, tras cada respuesta te sigue escuchando unos segundos, y puede tomar lo que dices a otra persona.": "Desligado é mais rigoroso: cada comando começa com «Zafiro». Ligado, depois de cada resposta continua escutando alguns segundos e pode captar o que você diz a outra pessoa.",
- "En pausa durante la llamada; vuelvo a escuchar al colgar.": "Em pausa durante a ligação; volto a escutar quando você desligar."
+ "En pausa durante la llamada; vuelvo a escuchar al colgar.": "Em pausa durante a ligação; volto a escutar quando você desligar.",
+ "Escucha estricta: cada «Zafiro» vale para una orden y luego vuelve a esperar la palabra": "Escuta rigorosa: cada «Zafiro» vale para um comando e depois volta a esperar a palavra",
+ "Nuevo ajuste «Seguir conversando sin decir «Zafiro»», apagado por defecto": "Novo ajuste «Continuar conversando sem dizer «Zafiro»», desligado por padrão",
+ "Durante una llamada o con el timbre sonando, Zafiro no escucha y suelta el micrófono": "Durante uma ligação ou com o telefone tocando, Zafiro não escuta e libera o microfone",
+ "Despierta solo si la frase empieza con «Zafiro» y Vosk está seguro; palabras parecidas ya no lo activan": "Só acorda se a frase começar com «Zafiro» e o Vosk tiver certeza; palavras parecidas já não o ativam"
 }

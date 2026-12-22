@@ -1,11 +1,9 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (1.31.0). Cambiar en cada versión. */
+/** Novedades de la versión instalada (1.32.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "Inicio y Ajustes más simples: «Para empezar», seis categorías y «Más opciones»",
-    "Orbe flotante sobre otras apps al decir «Zafiro» (hay que dar «Mostrar sobre otras apps»)",
-    "Escucha más estable y que ignora mejor el sonido de videos y música (ajuste «Cuando suena música o un video»)",
-    "Voz de la nube por frases, con estilo cálido, y el texto aparece al ritmo de la voz",
-    "Órdenes de voz que entienden mejor «wasap», «yutub», números hablados y apps con nombres parecidos",
-    "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)",
+    "Escucha estricta: cada «Zafiro» vale para una orden y luego vuelve a esperar la palabra",
+    "Nuevo ajuste «Seguir conversando sin decir «Zafiro»», apagado por defecto",
+    "Durante una llamada o con el timbre sonando, Zafiro no escucha y suelta el micrófono",
+    "Despierta solo si la frase empieza con «Zafiro» y Vosk está seguro; palabras parecidas ya no lo activan",
 )
