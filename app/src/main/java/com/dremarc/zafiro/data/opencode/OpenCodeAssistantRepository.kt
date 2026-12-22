@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.flowOn
 import java.io.IOException
 
 /**
- * Chat a través del OpenCode instalado en la Terminal, con las claves de Ajustes → Otras IA.
+ * Chat a través del OpenCode instalado en la Terminal, con las claves de Ajustes → IA y claves → Otras IA.
  * Las claves viajan solo por el entorno del proceso.
  */
 class OpenCodeAssistantRepository(

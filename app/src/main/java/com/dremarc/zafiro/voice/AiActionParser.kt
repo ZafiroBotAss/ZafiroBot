@@ -124,7 +124,7 @@ object AiActionParser {
         if (chosen != null && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return null
         if (plannerProvider(settings) != null) return null
         if (settings.apiKey.isNotBlank() || settings.engine == AppSettings.ENGINE_CLAUDE) return null
-        return tr("Para entender esta orden necesito una IA. Añade una clave de Groq, Gemini, NVIDIA u OpenRouter en Ajustes → Otras IA.")
+        return tr("Para entender esta orden necesito una IA. Añade una clave de Groq, Gemini, NVIDIA u OpenRouter en Ajustes → IA y claves → Otras IA.")
     }
 
     fun parse(raw: String, modTool: (String, JsonObject) -> VoiceCommand? = { _, _ -> null }): VoiceCommand? {
