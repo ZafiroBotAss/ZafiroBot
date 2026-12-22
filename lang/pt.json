@@ -1337,5 +1337,11 @@
  "{0} pendientes para hoy. Lo próximo: {1}": "{0} pendências para hoje. Próxima: {1}",
  "Primero baja la voz sin internet en Ajustes → Voz y micrófono → Más opciones → Reconocimiento de voz.": "Primeiro baixe a voz sem internet em Configurações → Voz e microfone → Mais opções → Reconhecimento de voz.",
  "Falta el permiso de micrófono: dalo en Ajustes → Voz y micrófono.": "Falta a permissão do microfone: conceda em Configurações → Voz e microfone.",
- "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "A acessibilidade do Zafiro está desligada. Ative em Configurações → Privacidade e segurança → Acessibilidade."
+ "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "A acessibilidade do Zafiro está desligada. Ative em Configurações → Privacidade e segurança → Acessibilidade.",
+ "Inicio y Ajustes más simples: «Para empezar», seis categorías y «Más opciones»": "Início e Ajustes mais simples: «Para começar», seis categorias e «Mais opções»",
+ "Orbe flotante sobre otras apps al decir «Zafiro» (hay que dar «Mostrar sobre otras apps»)": "Orbe flutuante sobre outros apps ao dizer «Zafiro» (é preciso permitir «Exibir sobre outros apps»)",
+ "Escucha más estable y que ignora mejor el sonido de videos y música (ajuste «Cuando suena música o un video»)": "Escuta mais estável que ignora melhor o som de vídeos e música (ajuste «Quando toca música ou um vídeo»)",
+ "Voz de la nube por frases, con estilo cálido, y el texto aparece al ritmo de la voz": "Voz da nuvem por frases, com estilo caloroso, e o texto aparece no ritmo da voz",
+ "Órdenes de voz que entienden mejor «wasap», «yutub», números hablados y apps con nombres parecidos": "Comandos de voz que entendem melhor «wasap», «yutub», números falados e apps com nomes parecidos",
+ "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "Aviso de «nova atualização» e servidor de voz próprio opcional (pasta server/)"
 }

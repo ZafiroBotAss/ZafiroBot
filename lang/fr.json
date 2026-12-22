@@ -1337,5 +1337,11 @@
  "{0} pendientes para hoy. Lo próximo: {1}": "{0} tâches pour aujourd'hui. Prochaine : {1}",
  "Primero baja la voz sin internet en Ajustes → Voz y micrófono → Más opciones → Reconocimiento de voz.": "Téléchargez d'abord la voix hors ligne dans Réglages → Voix et micro → Plus d'options → Reconnaissance vocale.",
  "Falta el permiso de micrófono: dalo en Ajustes → Voz y micrófono.": "L'autorisation du micro manque : accordez-la dans Réglages → Voix et micro.",
- "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "L'accessibilité de Zafiro est désactivée. Activez-la dans Réglages → Confidentialité et sécurité → Accessibilité."
+ "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "L'accessibilité de Zafiro est désactivée. Activez-la dans Réglages → Confidentialité et sécurité → Accessibilité.",
+ "Inicio y Ajustes más simples: «Para empezar», seis categorías y «Más opciones»": "Accueil et Réglages plus simples : « Pour commencer », six catégories et « Plus d'options »",
+ "Orbe flotante sobre otras apps al decir «Zafiro» (hay que dar «Mostrar sobre otras apps»)": "Orbe flottant par-dessus les autres applis quand tu dis « Zafiro » (il faut autoriser l'affichage par-dessus les autres applis)",
+ "Escucha más estable y que ignora mejor el sonido de videos y música (ajuste «Cuando suena música o un video»)": "Écoute plus stable qui ignore mieux le son des vidéos et de la musique (réglage « Quand de la musique ou une vidéo joue »)",
+ "Voz de la nube por frases, con estilo cálido, y el texto aparece al ritmo de la voz": "Voix du cloud phrase par phrase, avec un style chaleureux, et le texte apparaît au rythme de la voix",
+ "Órdenes de voz que entienden mejor «wasap», «yutub», números hablados y apps con nombres parecidos": "Commandes vocales qui comprennent mieux « wasap », « yutub », les nombres dits à voix haute et les applis aux noms proches",
+ "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "Notification de « nouvelle mise à jour » et serveur vocal personnel optionnel (dossier server/)"
 }

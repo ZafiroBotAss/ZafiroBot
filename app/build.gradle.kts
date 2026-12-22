@@ -30,8 +30,8 @@ android {
         // 28: los binarios descargados (proot, Ubuntu) solo se ejecutan con targetSdk <= 28
         // por la restricción de ejecución desde el directorio de datos (Android 10+).
         targetSdk = 28
-        versionCode = 28
-        versionName = "1.30.5"
+        versionCode = 29
+        versionName = "1.31.0"
 
         // Solo arm64-v8a: el motor Linux y el PTY de Termux se prueban solo en ese ABI.
         ndk {

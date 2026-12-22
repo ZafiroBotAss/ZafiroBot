@@ -1337,5 +1337,11 @@
  "{0} pendientes para hoy. Lo próximo: {1}": "{0} to-dos for today. Next: {1}",
  "Primero baja la voz sin internet en Ajustes → Voz y micrófono → Más opciones → Reconocimiento de voz.": "First download the offline voice in Settings → Voice and microphone → More options → Speech recognition.",
  "Falta el permiso de micrófono: dalo en Ajustes → Voz y micrófono.": "Microphone permission is missing: grant it in Settings → Voice and microphone.",
- "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "Zafiro's accessibility is off. Turn it on in Settings → Privacy and security → Accessibility."
+ "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "Zafiro's accessibility is off. Turn it on in Settings → Privacy and security → Accessibility.",
+ "Inicio y Ajustes más simples: «Para empezar», seis categorías y «Más opciones»": "Simpler Home and Settings: «Get started», six categories and «More options»",
+ "Orbe flotante sobre otras apps al decir «Zafiro» (hay que dar «Mostrar sobre otras apps»)": "Floating orb over other apps when you say «Zafiro» (needs «Display over other apps»)",
+ "Escucha más estable y que ignora mejor el sonido de videos y música (ajuste «Cuando suena música o un video»)": "More stable listening that ignores video and music sound better (setting «When music or a video plays»)",
+ "Voz de la nube por frases, con estilo cálido, y el texto aparece al ritmo de la voz": "Cloud voice by sentences with a warm style, and the text appears in step with the voice",
+ "Órdenes de voz que entienden mejor «wasap», «yutub», números hablados y apps con nombres parecidos": "Voice commands that understand «wasap», «yutub», spoken numbers and similarly named apps better",
+ "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "«New update» notification and an optional own voice server (server/ folder)"
 }
