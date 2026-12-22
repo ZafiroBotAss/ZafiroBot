@@ -1,6 +1,7 @@
 package com.dremarc.zafiro.ui.chat
 
 import com.dremarc.zafiro.ui.common.ZIcons
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
@@ -83,6 +84,7 @@ object ArenaChrome {
 fun ChatScreen(
     viewModel: ChatViewModel,
     onOpenConversations: () -> Unit,
+    onOpenConnections: (() -> Unit)? = null,
     onOpenVoice: (() -> Unit)? = null,
     hasExtensions: Boolean = false,
     isOpenCodeInstalled: () -> Boolean = { false },
@@ -205,6 +207,7 @@ fun ChatScreen(
             ChatTopBar(
                 conversation = state.conversations.firstOrNull { it.id == state.activeConversationId },
                 onConversations = onOpenConversations,
+                onConnections = onOpenConnections,
                 onNewChat = { viewModel.newChat() },
                 onRename = { renameTarget = it },
                 onDelete = { deleteTarget = it },
@@ -359,6 +362,7 @@ fun ChatScreen(
 private fun ChatTopBar(
     conversation: Conversation?,
     onConversations: () -> Unit,
+    onConnections: (() -> Unit)?,
     onNewChat: () -> Unit,
     onRename: (Conversation) -> Unit,
     onDelete: (Conversation) -> Unit,
@@ -382,6 +386,11 @@ private fun ChatTopBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs),
         )
+        if (onConnections != null) {
+            IconButton(onClick = onConnections) {
+                Icon(Icons.Filled.Link, contentDescription = tr("Conexiones, modelo y uso"), tint = Arena.textPrimary)
+            }
+        }
         IconButton(onClick = onNewChat) {
             Icon(ZIcons.NewChat, contentDescription = tr("Nuevo chat"), tint = Arena.textPrimary)
         }

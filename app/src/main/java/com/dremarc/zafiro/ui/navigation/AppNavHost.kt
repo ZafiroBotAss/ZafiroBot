@@ -75,6 +75,7 @@ private object Routes {
     const val MESSAGES = "messages"
     const val PENDING = "pending"
     const val MEMORY = "memory"
+    const val CONNECTIONS = "connections"
 }
 
 private fun ArenaTab.route(): String = when (this) {
@@ -175,6 +176,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     ChatScreen(
                         viewModel = chatViewModel,
                         onOpenConversations = { navController.navigate(Routes.CONVERSATIONS) },
+                        onOpenConnections = { navController.navigate(Routes.CONNECTIONS) },
                         onOpenVoice = { showVoice = true },
                         hasExtensions = extensions.usable,
                         isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
@@ -246,6 +248,17 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     ModsScreen(mods = container.mods, onBack = { navController.popBackStack() })
                 }
 
+                composable(Routes.CONNECTIONS) {
+                    val appSettings by container.settingsRepository.settings.collectAsStateWithLifecycle()
+                    com.dremarc.zafiro.ui.connections.ConnectionsScreen(
+                        controller = container.connections,
+                        currentModel = appSettings.model,
+                        onBack = { navController.popBackStack() },
+                        onOpenModel = { navController.selectTab(ArenaTab.Settings) },
+                        onOpenUsage = { navController.navigate(Routes.USAGE) },
+                    )
+                }
+
                 composable(Routes.USAGE) {
                     UsageScreen(usage = container.usage, onBack = { navController.popBackStack() })
                 }
@@ -285,6 +298,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         backupSection = { BackupSection(container.backup, onRestored = viewModel::reload) },
                         onOpenMods = { navController.navigate(Routes.MODS) },
                         onOpenExtensions = { navController.navigate(Routes.EXTENSIONS) },
+                        onOpenConnections = { navController.navigate(Routes.CONNECTIONS) },
                         onOpenMessages = { navController.navigate(Routes.MESSAGES) },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         onOpenMemory = { navController.navigate(Routes.MEMORY) },
