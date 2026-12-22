@@ -139,6 +139,7 @@ fun ConnectionsScreen(
                     server = server,
                     busy = server.name in ui.busy,
                     descriptions = ui.descriptions[server.name].orEmpty(),
+                    hints = ui.readOnlyHints[server.name].orEmpty(),
                     onEnabled = { controller.setEnabled(server.name, it) },
                     onTool = { tool, on -> controller.setToolAllowed(server.name, tool, on) },
                     onReadOnly = { controller.allowReadOnly(server.name) },
@@ -358,6 +359,7 @@ private fun ServerCard(
     server: McpServer,
     busy: Boolean,
     descriptions: Map<String, String>,
+    hints: Map<String, Boolean>,
     onEnabled: (Boolean) -> Unit,
     onTool: (String, Boolean) -> Unit,
     onReadOnly: () -> Unit,
@@ -413,7 +415,7 @@ private fun ServerCard(
                     modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).semantics { heading() },
                 )
                 server.tools.forEach { tool ->
-                    val warning = if (ToolSafety.looksLikeWrite(tool)) tr("Cambia cosas: se ejecuta sin pedirte confirmación.") else null
+                    val warning = if (ToolSafety.looksLikeWrite(tool, hints[tool])) tr("Cambia cosas: se ejecuta sin pedirte confirmación.") else null
                     val summary = listOfNotNull(descriptions[tool]?.takeIf { it.isNotBlank() }?.take(140), warning).joinToString("\n")
                     SwitchRow(tool, summary, tool in server.allowed) { onTool(tool, it) }
                 }

@@ -41,6 +41,8 @@ data class ConnectionsUi(
     val message: String? = null,
     /** Descripciones de las herramientas que se vieron en esta sesión (nombre -> texto). */
     val descriptions: Map<String, Map<String, String>> = emptyMap(),
+    /** Lo que el propio servidor dice de cada herramienta (readOnlyHint), si lo dice. */
+    val readOnlyHints: Map<String, Map<String, Boolean>> = emptyMap(),
     val canvasBusy: Boolean = false,
 )
 
@@ -101,9 +103,10 @@ class ConnectionsController(
         server.copy(allowed = if (allowed) (server.allowed + tool).distinct() else server.allowed - tool)
     }
 
-    /** Enciende solo las herramientas que por su nombre parecen de lectura. */
+    /** Enciende solo las herramientas claramente de lectura; todo lo demás queda apagado. */
     fun allowReadOnly(name: String) = edit(name) { server ->
-        server.copy(allowed = server.tools.filter { isToolName(it) && !ToolSafety.looksLikeWrite(it) })
+        val hints = state.value.readOnlyHints[name].orEmpty()
+        server.copy(allowed = server.tools.filter { isToolName(it) && ToolSafety.isReadOnly(it, hints[it]) })
     }
 
     fun signOut(name: String) = edit(name) { server ->
@@ -124,6 +127,8 @@ class ConnectionsController(
                         state.update { ui ->
                             ui.copy(
                                 descriptions = ui.descriptions + (name to result.tools.associate { it.name to it.description }),
+                                readOnlyHints = ui.readOnlyHints +
+                                    (name to result.tools.mapNotNull { t -> t.readOnly?.let { t.name to it } }.toMap()),
                                 message = if (names.isEmpty()) "El servidor no tiene herramientas." else null,
                             )
                         }
@@ -262,13 +267,24 @@ class ConnectionsController(
 
 /** Avisos sobre herramientas que cambian cosas: la API las ejecuta sin preguntar en el teléfono. */
 object ToolSafety {
-    private val WRITE_WORDS = listOf(
+    private val READ_VERBS = setOf("get", "list", "search", "read", "fetch", "find", "describe")
+    private val WRITE_WORDS = setOf(
         "create", "update", "delete", "remove", "send", "write", "insert", "patch", "move", "trash", "share",
         "upload", "complete", "edit", "modify", "add", "set", "post", "reply", "forward", "copy", "rename",
+        "execute", "exec", "run", "drop", "truncate", "destroy", "purge", "publish", "deploy", "merge", "push",
+        "cancel", "approve", "reset", "clear", "mark", "archive", "revoke", "grant",
     )
 
-    fun looksLikeWrite(tool: String): Boolean {
-        val words = tool.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase().split('_', '-', '.')
-        return words.any { it in WRITE_WORDS }
+    /**
+     * Lista de permitidos: manda lo que declare el servidor; sin eso, el nombre debe empezar por un
+     * verbo de lectura y no llevar ninguno de escritura. «query» queda fuera: suele ejecutar SQL.
+     */
+    fun isReadOnly(tool: String, readOnlyHint: Boolean? = null): Boolean {
+        if (readOnlyHint != null) return readOnlyHint
+        val words = tool.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").lowercase().split('_', '-', '.')
+            .filter { it.isNotEmpty() }
+        return words.firstOrNull() in READ_VERBS && words.none { it in WRITE_WORDS }
     }
+
+    fun looksLikeWrite(tool: String, readOnlyHint: Boolean? = null): Boolean = !isReadOnly(tool, readOnlyHint)
 }

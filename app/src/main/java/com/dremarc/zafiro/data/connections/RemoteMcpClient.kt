@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
@@ -19,7 +20,7 @@ import okhttp3.Response
 import java.io.IOException
 
 /** Una herramienta que anunció el servidor. */
-data class RemoteTool(val name: String, val description: String = "")
+data class RemoteTool(val name: String, val description: String = "", val readOnly: Boolean? = null)
 
 sealed interface McpListResult {
     data class Tools(val tools: List<RemoteTool>) : McpListResult
@@ -67,6 +68,9 @@ class RemoteMcpClient(private val http: OkHttpClient) {
             McpListResult.Tools(tools)
         } catch (e: IOException) {
             McpListResult.Failed("Sin conexión con el servidor.")
+        } catch (e: IllegalArgumentException) {
+            // OkHttp rechaza así una dirección mal escrita o una clave con caracteres no válidos.
+            McpListResult.Failed("La dirección o la clave tienen caracteres no válidos.")
         }
     }
 
@@ -163,7 +167,10 @@ class RemoteMcpClient(private val http: OkHttpClient) {
             (result?.get("tools") as? JsonArray).orEmpty().mapNotNull { item ->
                 val tool = item as? JsonObject ?: return@mapNotNull null
                 val name = tool.str("name") ?: return@mapNotNull null
-                RemoteTool(name, tool.str("description").orEmpty().take(300))
+                val hints = tool["annotations"] as? JsonObject
+                fun hint(key: String) = (hints?.get(key) as? JsonPrimitive)?.booleanOrNull
+                val readOnly = if (hint("destructiveHint") == true && hint("readOnlyHint") != true) false else hint("readOnlyHint")
+                RemoteTool(name, tool.str("description").orEmpty().take(300), readOnly)
             }
 
         private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

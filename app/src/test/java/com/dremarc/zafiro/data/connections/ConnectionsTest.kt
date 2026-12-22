@@ -285,6 +285,33 @@ class ConnectionsTest {
     }
 
     @Test
+    fun onlyClearlyReadOnlyToolsAreEnabled() {
+        for (tool in listOf("execute_sql", "drop_table", "publish", "run_query", "query", "get_and_delete", "deploy", "notify", "sql_read")) {
+            assertTrue(tool, ToolSafety.looksLikeWrite(tool))
+        }
+        for (tool in listOf("get_file", "listTables", "search-pages", "read_resource", "fetch", "find_user", "describe_table")) {
+            assertTrue(tool, ToolSafety.isReadOnly(tool))
+        }
+        assertTrue(ToolSafety.isReadOnly("query", readOnlyHint = true))
+        assertFalse(ToolSafety.isReadOnly("get_file", readOnlyHint = false))
+    }
+
+    @Test
+    fun readsTheReadOnlyHint() {
+        val result = Json.parseToJsonElement(
+            """{"tools":[{"name":"a","annotations":{"readOnlyHint":true}},{"name":"b","annotations":{"destructiveHint":true}},{"name":"c"}]}""",
+        ) as JsonObject
+        assertEquals(listOf(true, false, null), RemoteMcpClient.parseTools(result).map { it.readOnly })
+    }
+
+    @Test
+    fun badTokenOrUrlIsAnErrorNotACrash() = runBlocking {
+        val client = RemoteMcpClient(OkHttpClient())
+        assertTrue(client.listTools("https://x.example.com/mcp", "clave\u0001ñ") is McpListResult.Failed)
+        assertTrue(client.listTools("https://exa mple", null) is McpListResult.Failed)
+    }
+
+    @Test
     fun apiSkipsServersThatStillNeedSignIn() = runBlocking {
         val c = controller(
             ExtensionsData(
