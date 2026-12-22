@@ -33,9 +33,14 @@ Leer esto primero: resume lo que ya pasó después de escribir el plan.
 - `.github/workflows/build.yml`: compila y corre las pruebas en cada push y PR, sin publicar.
 - `release.yml` publica una versión: **no usarlo** sin que yo lo pida. Versión actual sigue en 1.24.0.
 
-### En marcha (todavía no en `main`)
-- **Control de apps por accesibilidad** (paso 5), rama `claude/project-thread-smcvpt`: lista de apps permitidas, bancos bloqueados y un sí antes de cada paso.
-- **Pantalla de Conexiones**, rama `claude/project-thread-a5kmuf`: Google Drive, Google Tasks, Canvas de Tecsup y servidores MCP por URL. Falta decidir si las herramientas que cambian cosas piden huella.
+### Integrado y reforzado en `arreglos-revision` (falta pasarlo a `main`)
+- **Control de apps por accesibilidad** (paso 5): lista de apps permitidas, bancos, navegadores y contraseñas bloqueados, y un sí antes de cada paso.
+- **Pantalla de Conexiones**: Google Drive, Google Tasks, Canvas y servidores MCP por URL. Una sesión caducada ya no rompe el chat: esa conexión se deja fuera y Zafiro avisa. Ver `docs/CONEXIONES.md`. Falta decidir si las herramientas que cambian cosas piden huella.
+- **Micrófono compartido**: la palabra «Zafiro» lo suelta mientras dictas, grabas un mensaje o Zafiro habla, y después vuelve a escuchar. Si Android le da silencio (pasa al arrancar el teléfono), la notificación lo dice.
+- **Dictado sin conexión**: corregido un cierre de la app al terminar de dictar con Vosk.
+- **Tarea sugerida**: no se puede añadir dos veces, aunque cierres la app.
+
+Falta probar todo esto en el Redmi.
 
 ### Decisiones mías
 - Kotlin para la app; C++ o Rust solo donde gane velocidad de verdad.
@@ -44,7 +49,7 @@ Leer esto primero: resume lo que ya pasó después de escribir el plan.
 - WhatsApp solo abre el chat; nunca envía solo.
 
 ### Parecido con JARVIS
-Unos **55/100** (antes 35). Lo que más falta: control de apps y conexiones (lo que está en marcha).
+Unos **55/100** (antes 35). Control de apps y conexiones ya están integrados; falta probarlos en el teléfono antes de subir la nota.
 
 ### Nota de entorno
 La computadora en la nube no puede bajar de `dl.google.com`, así que no compila Android ahí: compilar y probar con GitHub Actions (`build.yml`).
