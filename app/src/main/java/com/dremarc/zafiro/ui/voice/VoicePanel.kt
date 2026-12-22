@@ -167,8 +167,27 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
-                MiniOrb(status = { status }, amplitude = amplitude, onClick = { if (status == VoiceStatus.Listening) controller.stopListening() else begin() })
+                MiniOrb(
+                    status = { status },
+                    amplitude = amplitude,
+                    onClick = {
+                        when (status) {
+                            VoiceStatus.Listening -> controller.stopListening()
+                            VoiceStatus.Speaking -> controller.interrupt()
+                            else -> begin()
+                        }
+                    },
+                )
                 PanelText(line = { line }, status = { status }, modifier = Modifier.weight(1f))
+            }
+            // Botón Callar: corta la voz y vuelve a escucharte.
+            if (status == VoiceStatus.Speaking && !pending) {
+                GlowButton(
+                    tr("Callar"),
+                    onClick = controller::interrupt,
+                    icon = ZIcons.Stop,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                )
             }
             if (pending) {
                 Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
