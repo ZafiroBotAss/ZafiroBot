@@ -36,6 +36,9 @@ class WakeWordService : Service() {
     private var worker: Thread? = null
     private var held = false
 
+    /** Zafiro volvió a primer plano: se reabre el micrófono por si Android lo tenía silenciado. */
+    @Volatile private var reopenMic = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -53,6 +56,8 @@ class WakeWordService : Service() {
         if (worker?.isAlive != true) {
             running = true
             worker = Thread(::listenLoop, "zafiro-wake").apply { start() }
+        } else if (WakeWord.state.value == WakeState.Muted) {
+            reopenMic = true
         }
         return START_STICKY
     }
@@ -62,7 +67,7 @@ class WakeWordService : Service() {
         worker?.interrupt()
         worker = null
         main.removeCallbacksAndMessages(null)
-        WakeWord.resume(WakePause.PANEL)
+        if (!panelAlive) WakeWord.resume(WakePause.PANEL)
         if (WakeWord.state.value !is WakeState.Failed) WakeWord.report(WakeState.Off)
         super.onDestroy()
     }
@@ -81,13 +86,18 @@ class WakeWordService : Service() {
         val open = PendingIntent.getActivity(
             this, 2, AssistantEntry.openVoiceIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val muted = WakeWord.state.value == WakeState.Muted
+        val text = if (muted) tr("Android no me deja oír el micrófono. Toca aquí para volver a escuchar; si sigue igual, revisa que el micrófono no esté bloqueado.")
+        else tr("Di «Zafiro» para hablarle. El audio no sale del teléfono.")
         val notification = NotificationCompat.Builder(this, CHANNEL_LISTEN)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle(tr("Zafiro te escucha"))
-            .setContentText(tr("Di «Zafiro» para hablarle. El audio no sale del teléfono."))
+            .setContentTitle(if (muted) tr("Zafiro no puede oírte") else tr("Zafiro te escucha"))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .addAction(0, tr("Apagar"), turnOff)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -101,7 +111,8 @@ class WakeWordService : Service() {
     private fun voiceBusy(): Boolean {
         val container = (application as? ZafiroApplication)?.container ?: return false
         val voice = container.voiceIfCreated() ?: return false
-        return voice.state.value.status != VoiceStatus.Idle
+        // En error no hay nada en marcha: no debe dejar la escucha parada.
+        return voice.state.value.status != VoiceStatus.Idle && voice.state.value.status != VoiceStatus.Error
     }
 
     @SuppressLint("MissingPermission")
@@ -122,6 +133,8 @@ class WakeWordService : Service() {
         val preroll = ArrayDeque<ByteArray>()
         var listening = false
         var listenFrames = 0
+        val muted = MutedMicDetector()
+        var micFailures = 0
         try {
             recognizer = synchronized(VoskRuntime) { org.vosk.Recognizer(model, WakeSpec.SAMPLE_RATE.toFloat(), WakeSpec.GRAMMAR) }
             while (running) {
@@ -133,22 +146,46 @@ class WakeWordService : Service() {
                     listening = false
                     gate.reset()
                     preroll.clear()
-                    WakeWord.report(WakeState.Paused)
+                    muted.reset()
+                    show(WakeState.Paused)
                     Thread.sleep(250)
                     continue
                 }
-                if (record == null) {
-                    record = openMic() ?: run {
+                if (reopenMic) {
+                    reopenMic = false
+                    record?.let { runCatching { it.stop() }; it.release() }
+                    record = null
+                    muted.reset()
+                }
+                val mic = record ?: openMic()
+                if (mic == null) {
+                    // Quien lo usaba puede tardar en soltarlo: se reintenta antes de rendirse.
+                    if (++micFailures >= WakeSpec.MIC_RETRIES) {
                         fail(tr("No se pudo abrir el micrófono"))
                         return
                     }
-                    WakeWord.report(WakeState.Listening)
+                    Thread.sleep(500)
+                    continue
                 }
-                val read = record.read(frame, 0, frame.size)
+                record = mic
+                val read = mic.read(frame, 0, frame.size)
                 if (read <= 0) {
+                    // El sistema cortó la grabación: se abre otra.
+                    if (read < 0) {
+                        runCatching { mic.stop() }
+                        mic.release()
+                        record = null
+                        if (++micFailures >= WakeSpec.MIC_RETRIES) {
+                            fail(tr("No se pudo abrir el micrófono"))
+                            return
+                        }
+                    }
                     Thread.sleep(50)
                     continue
                 }
+                micFailures = 0
+                val noSound = muted.feed(frame, read) || (muted.onlyZeros && WakeWord.state.value == WakeState.Muted)
+                show(if (noSound) WakeState.Muted else WakeState.Listening)
                 val chunk = toBytes(frame, read, bytes)
                 val open = gate.feed(rmsDb(frame, read))
                 if (!listening) {
@@ -187,7 +224,8 @@ class WakeWordService : Service() {
                     preroll.clear()
                 }
                 if (heard) {
-                    record.let { runCatching { it.stop() }; it.release() }
+                    runCatching { mic.stop() }
+                    mic.release()
                     record = null
                     WakeWord.pause(WakePause.PANEL)
                     main.post { openPanel() }
@@ -204,6 +242,14 @@ class WakeWordService : Service() {
                 held = false
             }
         }
+    }
+
+    /** Publica el estado y, si cambia que se pueda oír o no, corrige la notificación. */
+    private fun show(state: WakeState) {
+        val before = WakeWord.state.value
+        if (!running || before == state) return
+        WakeWord.report(state)
+        if (before == WakeState.Muted || state == WakeState.Muted) main.post { if (running) startInForeground() }
     }
 
     @SuppressLint("MissingPermission")

@@ -17,6 +17,9 @@ sealed interface WakeState {
     data object Loading : WakeState
     data object Listening : WakeState
     data object Paused : WakeState
+
+    /** El servicio corre, pero Android solo entrega silencio: no puede oírte. */
+    data object Muted : WakeState
     data class Failed(val message: String) : WakeState
 }
 
@@ -31,8 +34,9 @@ object WakeWord {
     private val _state = MutableStateFlow<WakeState>(WakeState.Off)
     val state: StateFlow<WakeState> = _state.asStateFlow()
 
-    private val _pauses = MutableStateFlow<Set<WakePause>>(emptySet())
-    val pauses: StateFlow<Set<WakePause>> = _pauses.asStateFlow()
+    /** Quién usa ahora la voz o el micrófono. Mientras haya alguien, la escucha los deja libres. */
+    private val _pauses = MutableStateFlow<Set<Any>>(emptySet())
+    val pauses: StateFlow<Set<Any>> = _pauses.asStateFlow()
 
     fun isEnabled(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
@@ -48,7 +52,7 @@ object WakeWord {
         if (enabled) start(context) else stop(context)
     }
 
-    /** Arranca el servicio si está activado y se puede. Lo usan Ajustes y el arranque del teléfono. */
+    /** Arranca el servicio si está activado y se puede. Al abrir la app también devuelve el micrófono que Android quita en segundo plano. */
     fun startIfEnabled(context: Context) {
         if (isEnabled(context) && canRun(context)) start(context)
     }
@@ -63,9 +67,10 @@ object WakeWord {
         _state.value = WakeState.Off
     }
 
-    fun pause(reason: WakePause) = _pauses.update { it + reason }
+    /** [owner] pausa la escucha hasta su [resume]. Repetirlo no cuenta doble. */
+    fun pause(owner: Any) = _pauses.update { it + owner }
 
-    fun resume(reason: WakePause) = _pauses.update { it - reason }
+    fun resume(owner: Any) = _pauses.update { it - owner }
 
     internal fun report(state: WakeState) {
         _state.value = state

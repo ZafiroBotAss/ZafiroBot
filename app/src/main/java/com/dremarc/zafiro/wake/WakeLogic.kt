@@ -23,6 +23,12 @@ object WakeSpec {
     /** Tope de escucha con Vosk por cada vez que se abre el grifo. */
     const val LISTEN_MAX_FRAMES = 30
 
+    /** Segundos de silencio digital para avisar de que el micrófono no llega. */
+    const val MUTED_SECONDS = 5
+
+    /** Intentos de abrir el micrófono: otra parte puede tardar un momento en soltarlo. */
+    const val MIC_RETRIES = 10
+
     /** Tras abrir el panel por voz: si no le hablas en estos milisegundos, vuelve a reposo. */
     const val SILENCE_CLOSE_MS = 5_000L
 
@@ -164,5 +170,33 @@ object HandsFree {
     }
 }
 
-/** Por qué la escucha está en pausa. Mientras haya al menos una, el micrófono queda libre. */
+/**
+ * Detecta que Android entrega silencio digital: todas las muestras a cero durante [neededSamples].
+ * Pasa en Android 11+ si la escucha arrancó sin abrir la app, o con el micrófono bloqueado. Un
+ * micrófono real siempre trae algo de ruido, aunque la habitación esté callada.
+ */
+class MutedMicDetector(private val neededSamples: Int = WakeSpec.SAMPLE_RATE * WakeSpec.MUTED_SECONDS) {
+    private var zeros = 0
+
+    /** El último bloque no traía ningún sonido, aunque todavía no sea para avisar. */
+    val onlyZeros: Boolean get() = zeros > 0
+
+    /** Añade un bloque y dice si el micrófono parece silenciado. */
+    fun feed(samples: ShortArray, count: Int = samples.size): Boolean {
+        for (i in 0 until count) {
+            if (samples[i].toInt() != 0) {
+                zeros = 0
+                return false
+            }
+        }
+        zeros = (zeros + count).coerceAtMost(neededSamples)
+        return zeros >= neededSamples
+    }
+
+    fun reset() {
+        zeros = 0
+    }
+}
+
+/** Motivo fijo de pausa. El dictado y la lectura en voz alta usan su propio objeto como motivo. */
 enum class WakePause { PANEL }

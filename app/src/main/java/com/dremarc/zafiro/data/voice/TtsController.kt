@@ -6,6 +6,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.dremarc.zafiro.i18n.I18n
+import com.dremarc.zafiro.wake.WakeWord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,8 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
     private val main = Handler(Looper.getMainLooper())
     private var spokenText = ""
     private var spokenOnline = false
+    /** La voz del sistema no arrancó: no hay nada que esperar. */
+    private var failed = false
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
@@ -35,7 +38,7 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) {
-                        speakingIdState.value = null
+                        main.post { if (utteranceId == speakingIdState.value) speaking(null) }
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
@@ -46,8 +49,17 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
                     pending = null
                     speakNow(id, text)
                 }
+            } else {
+                failed = true
+                if (pending != null) stop()
             }
         }
+    }
+
+    /** Mientras lee, la escucha de «Zafiro» se calla: si no, su propia voz podría despertarla. */
+    private fun speaking(id: String?) {
+        speakingIdState.value = id
+        if (id != null) WakeWord.pause(this) else WakeWord.resume(this)
     }
 
     fun speak(messageId: Long, text: String) {
@@ -56,19 +68,20 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
         if (clean.isBlank()) return
         pending = null
         tts?.stop()
-        speakingIdState.value = id
+        speaking(id)
         // Un mensaje del chat puede citar correos, mensajes o archivos: cuenta como contenido privado.
         val handled = extraVoice?.speak(
             clean,
             I18n.language,
             private = true,
-            onDone = { speakingIdState.value = null },
+            onDone = { speaking(null) },
             onFallback = { speakWithSystem(id, clean) },
         ) == true
         if (!handled) speakWithSystem(id, clean)
     }
 
     private fun speakWithSystem(id: String, clean: String) {
+        if (failed) return speaking(null)
         if (!ready) {
             pending = id to clean
             return
@@ -80,10 +93,12 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
         pending = null
         extraVoice?.stop()
         tts?.stop()
-        speakingIdState.value = null
+        speaking(null)
     }
 
     fun shutdown() {
+        pending = null
+        speaking(null)
         extraVoice?.shutdown()
         tts?.stop()
         tts?.shutdown()
@@ -91,22 +106,22 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
     }
 
     private fun speakNow(id: String, text: String, forceOffline: Boolean = false) {
-        val engine = tts ?: return
+        val engine = tts ?: return speaking(null)
         val online = voice.apply(engine, I18n.language, forceOffline)
         if (online == null) {
-            speakingIdState.value = null
+            speaking(null)
             return
         }
-        speakingIdState.value = id
+        speaking(id)
         spokenText = text
         spokenOnline = online
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) speaking(null)
     }
 
     /** Si falla una voz en línea (sin conexión), se repite una vez con una del teléfono. */
     private fun spokenFailed(id: String?) {
         if (id == null || id != speakingIdState.value) return
-        if (spokenOnline) speakNow(id, spokenText, forceOffline = true) else speakingIdState.value = null
+        if (spokenOnline) speakNow(id, spokenText, forceOffline = true) else speaking(null)
     }
 
     /** Removes the most common markdown symbols so the engine does not read them aloud. */

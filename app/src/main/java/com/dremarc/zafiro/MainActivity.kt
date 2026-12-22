@@ -14,6 +14,7 @@ import com.dremarc.zafiro.system.AssistantEntry
 import com.dremarc.zafiro.ui.navigation.AppNavHost
 import com.dremarc.zafiro.ui.theme.ZafiroTheme
 import com.dremarc.zafiro.ui.update.UpdateDialog
+import com.dremarc.zafiro.wake.WakeWord
 
 class MainActivity : ComponentActivity() {
 
@@ -39,6 +40,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Tras encender el teléfono, Android solo da el micrófono a la escucha si se abre la app.
+        runCatching { WakeWord.startIfEnabled(this) }
     }
 
     override fun onNewIntent(intent: Intent) {

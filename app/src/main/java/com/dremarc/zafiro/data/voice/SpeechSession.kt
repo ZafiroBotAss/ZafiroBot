@@ -1,7 +1,11 @@
 package com.dremarc.zafiro.data.voice
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -9,6 +13,8 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.dremarc.zafiro.wake.WakeWord
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -70,7 +76,10 @@ object SpeechEngines {
         FallbackSession(context.applicationContext, request, plan(context, request), callbacks).also { it.begin() }
 }
 
-/** Prueba los motores en orden: si uno sin conexión falla antes de oír nada, pasa al siguiente. */
+/**
+ * Prueba los motores en orden: si uno sin conexión falla antes de oír nada, pasa al siguiente.
+ * Mientras dura, la escucha de «Zafiro» suelta el micrófono (panel, dictado del chat y mensajes).
+ */
 private class FallbackSession(
     private val context: Context,
     private val request: SpeechRequest,
@@ -81,11 +90,24 @@ private class FallbackSession(
     private var current: SpeechSession? = null
     private var heard = false
     private var closed = false
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Por si un reconocedor nunca responde: «Zafiro» no se queda sin escuchar para siempre. */
+    private val giveBackMic = Runnable { WakeWord.resume(this) }
 
     override val engine: SpeechEngine get() = current?.engine ?: order.getOrElse(index) { SpeechEngine.SYSTEM }
     override val explicit: Boolean get() = current?.explicit ?: false
 
-    fun begin() = startAt(0)
+    fun begin() {
+        WakeWord.pause(this)
+        main.postDelayed(giveBackMic, MAX_PAUSE_MS)
+        startAt(0)
+    }
+
+    private fun ended() {
+        main.removeCallbacks(giveBackMic)
+        WakeWord.resume(this)
+    }
 
     private fun startAt(i: Int) {
         index = i
@@ -98,7 +120,9 @@ private class FallbackSession(
                 callbacks.onPartial(text)
             }
             override fun onFinal(text: String?) {
-                if (!closed) callbacks.onFinal(text)
+                if (closed) return
+                ended()
+                callbacks.onFinal(text)
             }
             override fun onError(code: Int) {
                 if (closed) return
@@ -106,6 +130,7 @@ private class FallbackSession(
                     current?.release()
                     startAt(i + 1)
                 } else {
+                    ended()
                     callbacks.onError(code)
                 }
             }
@@ -118,6 +143,7 @@ private class FallbackSession(
             }
         } catch (e: Exception) {
             if (!last) return startAt(i + 1)
+            ended()
             null.also { callbacks.onError(SpeechEnginePlan.ERROR_CLIENT) }
         }
     }
@@ -130,6 +156,11 @@ private class FallbackSession(
         closed = true
         current?.release()
         current = null
+        ended()
+    }
+
+    private companion object {
+        const val MAX_PAUSE_MS = 3 * 60_000L
     }
 }
 
@@ -201,6 +232,8 @@ internal fun intent(request: SpeechRequest, offline: Boolean): Intent =
 /**
  * Vosk dentro de la app. Cargar el modelo tarda unos segundos la primera vez; luego queda en
  * memoria un rato ([VoskRuntime]). Entrega el texto en cuanto detecta el final de la frase.
+ * No usa el SpeechService de Vosk: al soltarlo con su hilo leyendo, o con el micrófono ocupado, ese
+ * hilo lanza una excepción que cierra la app. Aquí un solo hilo abre, usa y cierra todo.
  */
 private class VoskSession(
     private val context: Context,
@@ -209,94 +242,116 @@ private class VoskSession(
     override val engine = SpeechEngine.VOSK
     override val explicit = false
     private val main = Handler(Looper.getMainLooper())
-    private var service: org.vosk.android.SpeechService? = null
-    private var recognizer: org.vosk.Recognizer? = null
     private var done = false
-    private var released = false
     private var lastPartial: String? = null
+    @Volatile private var released = false
+    @Volatile private var stopping = false
 
     fun begin(): VoskSession {
-        LOADER.execute {
-            val result = runCatching {
-                val model = VoskRuntime.model(context)
-                val rec = org.vosk.Recognizer(model, SAMPLE_RATE)
-                rec to org.vosk.android.SpeechService(rec, SAMPLE_RATE)
-            }
-            main.post {
-                val (rec, svc) = result.getOrNull() ?: return@post deliverError(SpeechEnginePlan.ERROR_CLIENT)
-                if (released) {
-                    svc.shutdown()
-                    rec.close()
-                    VoskRuntime.idle()
-                    return@post
-                }
-                recognizer = rec
-                service = svc
-                if (!svc.startListening(listener, NO_SPEECH_TIMEOUT_MS)) deliverError(SpeechEnginePlan.ERROR_CLIENT)
-            }
-        }
+        Thread(::run, "zafiro-vosk").start()
         return this
     }
 
-    private val listener = object : org.vosk.android.RecognitionListener {
-        override fun onPartialResult(hypothesis: String?) {
-            val text = VoskText.partial(hypothesis) ?: return
-            if (text == lastPartial) return
-            lastPartial = text
-            // Vosk no da el volumen: un pulso al cambiar el texto anima la esfera.
-            callbacks.onLevel(8f)
-            callbacks.onPartial(text)
+    private fun run() {
+        var held = false
+        var model: org.vosk.Model? = null
+        var recognizer: org.vosk.Recognizer? = null
+        var record: AudioRecord? = null
+        try {
+            model = VoskRuntime.hold(context).also { held = true }
+            if (released) return
+            recognizer = synchronized(VoskRuntime) { org.vosk.Recognizer(model, SAMPLE_RATE.toFloat()) }
+            record = openMic() ?: throw IOException("mic")
+            listen(model, recognizer, record)
+        } catch (e: Throwable) {
+            main.post { deliverError(SpeechEnginePlan.ERROR_CLIENT) }
+        } finally {
+            record?.let { runCatching { it.stop() }; it.release() }
+            synchronized(VoskRuntime) { if (VoskRuntime.isCurrent(model)) runCatching { recognizer?.close() } }
+            if (held) VoskRuntime.release()
         }
+    }
 
-        override fun onResult(hypothesis: String?) {
-            val text = VoskText.final(hypothesis) ?: return
-            deliverFinal(text)
+    private fun listen(model: org.vosk.Model, recognizer: org.vosk.Recognizer, record: AudioRecord) {
+        val buffer = ShortArray(FRAME_SAMPLES)
+        var left = SAMPLE_RATE * NO_SPEECH_TIMEOUT_S
+        while (!released && !stopping && left > 0) {
+            val read = record.read(buffer, 0, buffer.size)
+            if (read < 0) throw IOException("read $read")
+            if (read == 0) continue
+            left -= read
+            synchronized(VoskRuntime) {
+                if (!VoskRuntime.isCurrent(model)) throw IOException("model")
+                if (recognizer.acceptWaveForm(buffer, read)) {
+                    VoskText.final(recognizer.result)?.let { text -> main.post { deliverFinal(text) }; return }
+                } else {
+                    VoskText.partial(recognizer.partialResult)?.let { text -> main.post { partial(text) } }
+                }
+            }
         }
-
-        override fun onFinalResult(hypothesis: String?) {
-            deliverFinal(VoskText.final(hypothesis) ?: lastPartial)
+        if (released) return
+        val text = synchronized(VoskRuntime) {
+            if (VoskRuntime.isCurrent(model)) VoskText.final(recognizer.finalResult) else null
         }
-
-        override fun onError(exception: Exception?) = deliverError(SpeechEnginePlan.ERROR_CLIENT)
-
-        override fun onTimeout() {
-            if (lastPartial != null) deliverFinal(lastPartial) else deliverError(SpeechEnginePlan.ERROR_SPEECH_TIMEOUT)
+        val asked = stopping
+        main.post {
+            val heard = text ?: lastPartial
+            if (heard == null && !asked) deliverError(SpeechEnginePlan.ERROR_SPEECH_TIMEOUT) else deliverFinal(heard)
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun openMic(): AudioRecord? {
+        val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (minBuffer <= 0) return null
+        val record = AudioRecord(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            maxOf(minBuffer, FRAME_SAMPLES * 2 * 8),
+        )
+        val ready = record.state == AudioRecord.STATE_INITIALIZED && runCatching { record.startRecording() }.isSuccess &&
+            record.recordingState == AudioRecord.RECORDSTATE_RECORDING
+        if (!ready) record.release()
+        return record.takeIf { ready }
+    }
+
+    private fun partial(text: String) {
+        if (done || released || text == lastPartial) return
+        lastPartial = text
+        // Vosk no da el volumen: un pulso al cambiar el texto anima la esfera.
+        callbacks.onLevel(8f)
+        callbacks.onPartial(text)
     }
 
     private fun deliverFinal(text: String?) {
         if (done || released) return
         done = true
-        release()
+        released = true
         if (text.isNullOrBlank()) callbacks.onError(SpeechEnginePlan.ERROR_NO_MATCH) else callbacks.onFinal(text)
     }
 
     private fun deliverError(code: Int) {
         if (done || released) return
         done = true
-        release()
+        released = true
         callbacks.onError(code)
     }
 
+    /** Entrega lo oído hasta ahora; el hilo termina solo en menos de una décima de segundo. */
     override fun stop() {
-        // stop() de Vosk entrega lo oído por onFinalResult.
-        val svc = service
-        if (svc == null) deliverFinal(lastPartial) else svc.stop()
+        stopping = true
     }
 
     override fun release() {
         released = true
-        service?.shutdown()
-        service = null
-        runCatching { recognizer?.close() }
-        recognizer = null
-        VoskRuntime.idle()
     }
 
     private companion object {
-        const val SAMPLE_RATE = 16_000f
-        const val NO_SPEECH_TIMEOUT_MS = 10_000
-        val LOADER = Executors.newSingleThreadExecutor()
+        const val SAMPLE_RATE = 16_000
+        const val FRAME_SAMPLES = SAMPLE_RATE / 10
+        const val NO_SPEECH_TIMEOUT_S = 10
     }
 }
 

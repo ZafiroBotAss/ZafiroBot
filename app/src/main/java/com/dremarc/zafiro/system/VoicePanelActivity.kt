@@ -53,6 +53,8 @@ class VoicePanelActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Con el panel a la vista Android vuelve a dar el micrófono a la escucha de «Zafiro».
+        runCatching { WakeWord.startIfEnabled(this) }
         if (!isLocked()) {
             unlocked.value = true
             return

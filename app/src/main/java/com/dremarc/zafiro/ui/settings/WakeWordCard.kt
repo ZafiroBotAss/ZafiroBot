@@ -103,5 +103,6 @@ private fun stateText(state: WakeState): String = when (state) {
     WakeState.Loading -> tr("Cargando Vosk…")
     WakeState.Listening -> tr("Escuchando «Zafiro».")
     WakeState.Paused -> tr("En pausa mientras usas la voz.")
+    WakeState.Muted -> tr("Android no me deja oír el micrófono. Abre Zafiro después de encender el teléfono y revisa que el micrófono no esté bloqueado.")
     is WakeState.Failed -> state.message
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,8 +48,15 @@ import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.theme.Spacing
+import com.dremarc.zafiro.wake.WakeWord
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
+
+/** Tiempo de sobra para decir la frase de prueba. */
+private const val SAMPLE_MILLIS = 10_000L
 
 /** Selector de la voz que lee las respuestas, con muestra y velocidad. */
 @Composable
@@ -73,6 +81,7 @@ internal fun VoiceOutputCard() {
         }
         onDispose {
             speaker.shutdown()
+            WakeWord.resume(speaker)
             engine = null
             created?.shutdown()
         }
@@ -87,6 +96,8 @@ internal fun VoiceOutputCard() {
     var cloudPrivate by remember { mutableStateOf(voice.cloudPrivate) }
     var elevenKey by remember { mutableStateOf("") }
     var hasElevenKey by remember { mutableStateOf(container.voiceKeys.elevenLabsKey.isNotBlank()) }
+    val scope = rememberCoroutineScope()
+    var pauseWake by remember { mutableStateOf<Job?>(null) }
     var sampleFailed by remember { mutableStateOf(false) }
     val hasKey = when (source) {
         TtsEngine.SYSTEM, TtsEngine.LOCAL -> true
@@ -99,6 +110,13 @@ internal fun VoiceOutputCard() {
         if (voice.apply(tts, language) != null) tts.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "zafiro-sample")
     }
     fun playSample() {
+        // La frase de prueba dice «soy Zafiro»: no debe despertar la escucha.
+        pauseWake?.cancel()
+        pauseWake = scope.launch {
+            WakeWord.pause(speaker)
+            delay(SAMPLE_MILLIS)
+            WakeWord.resume(speaker)
+        }
         sampleFailed = false
         engine?.stop()
         val handled = speaker.speak(sample, language, private = false, onDone = {}, onFallback = {

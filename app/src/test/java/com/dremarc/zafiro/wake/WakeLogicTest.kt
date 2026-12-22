@@ -100,4 +100,39 @@ class WakeLogicTest {
         assertEquals(HandsFreeStep.WAIT, HandsFree.step(VoiceStatus.Idle, "", hasError = false, pending = true, quietForMs = 1_000))
         assertEquals(HandsFreeStep.CLOSE, HandsFree.step(VoiceStatus.Idle, "", hasError = false, pending = true, quietForMs = 5_000))
     }
+
+    @Test
+    fun mutedMicNeedsSecondsOfDigitalSilence() {
+        val detector = MutedMicDetector(neededSamples = 300)
+        val zeros = ShortArray(100)
+        assertFalse(detector.feed(zeros))
+        assertFalse(detector.feed(zeros))
+        assertTrue(detector.onlyZeros)
+        assertTrue(detector.feed(zeros))
+        assertTrue(detector.feed(zeros))
+    }
+
+    @Test
+    fun aQuietRoomIsNotAMutedMic() {
+        val detector = MutedMicDetector(neededSamples = 300)
+        val quiet = ShortArray(100).also { it[99] = 1 }
+        repeat(2) { detector.feed(ShortArray(100)) }
+        assertFalse(detector.feed(quiet))
+        assertFalse(detector.onlyZeros)
+        repeat(2) { assertFalse(detector.feed(ShortArray(100))) }
+    }
+
+    @Test
+    fun listeningResumesOnlyWhenEveryoneFinished() {
+        val dictation = Any()
+        val reading = Any()
+        WakeWord.pause(dictation)
+        WakeWord.pause(dictation)
+        WakeWord.pause(reading)
+        WakeWord.resume(dictation)
+        assertEquals(setOf(reading), WakeWord.pauses.value)
+        WakeWord.resume(reading)
+        WakeWord.resume(reading)
+        assertTrue(WakeWord.pauses.value.isEmpty())
+    }
 }

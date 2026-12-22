@@ -32,6 +32,7 @@ class SpokenAlertService : Service() {
     private var tts: TtsController? = null
     private var focus: AudioFocusRequest? = null
     private var turn = 0L
+    private var lastStart = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -41,14 +42,16 @@ class SpokenAlertService : Service() {
         startForeground(NOTIFICATION_ID, foregroundNotification())
         scope.launch {
             while (true) {
-                val next = withTimeoutOrNull(IDLE_MILLIS) { queue.receive() } ?: break
-                say(next.first, next.second)
+                val next = withTimeoutOrNull(IDLE_MILLIS) { queue.receive() }
+                if (next != null) say(next.first, next.second)
+                // Si justo llegó otro aviso, el servicio sigue para leerlo.
+                else if (stopSelfResult(lastStart)) break
             }
-            stopSelf()
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         val text = intent?.getStringExtra(EXTRA_TEXT).orEmpty()
         val requested = intent?.getBooleanExtra(EXTRA_REQUESTED, false) ?: false
         if (text.isNotBlank()) queue.trySend(text to requested)
