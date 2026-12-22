@@ -22,8 +22,8 @@ data class AppStep(
     val submit: Boolean = false,
 )
 
-/** Respuesta del usuario a un paso: hacerlo o parar todo. */
-enum class StepAnswer { YES, STOP }
+/** Respuesta del usuario a un paso: hacerlo, parar todo o no contestar a tiempo. */
+enum class StepAnswer { YES, STOP, TIMEOUT }
 
 /** Quien pregunta cada paso (en el teléfono: una tarjeta flotante con voz). */
 interface StepConfirmer {
@@ -54,24 +54,59 @@ object TapMatcher {
         listOf(text, description).map { it.replace(SPACES, " ").trim() }.filter { it.isNotEmpty() }
             .distinctBy(::norm).joinToString(" · ")
 
+    /**
+     * Nombre exacto, luego palabras completas y, si no hay nada, un sinónimo (buscar/search…).
+     * Si hay dos botones distintos que encajan no se adivina. El usuario confirma el nombre real.
+     */
     fun choose(target: String, nodes: List<NodeLabel>): StepTarget? {
         val wanted = norm(target)
         if (wanted.isEmpty()) return null
-        val exact = nodes.firstOrNull { node ->
-            listOf(node.text, node.description, label(node.text, node.description)).any { norm(it) == wanted }
-        }
-        val node = exact ?: run {
-            val words = TextNormalizer.tokens(wanted)
-            if (words.isEmpty()) return null
-            val partial = nodes.filter { n ->
-                listOf(n.text, n.description).any { TextNormalizer.tokens(it).windowed(words.size).contains(words) }
+        var found = candidates(wanted, nodes)
+        if (found.isEmpty()) {
+            for (alternative in synonyms(wanted)) {
+                found = candidates(alternative, nodes)
+                if (found.isNotEmpty()) break
             }
-            // Dos nombres distintos: no se adivina.
-            if (partial.distinctBy { norm(label(it.text, it.description)) }.size != 1) return null
-            partial.first()
         }
+        if (found.distinctBy { norm(label(it.text, it.description)) }.size != 1) return null
+        val node = found.first()
         return StepTarget(label(node.text, node.description), node.key, node.other)
     }
+
+    private fun candidates(wanted: String, nodes: List<NodeLabel>): List<NodeLabel> {
+        nodes.firstOrNull { node ->
+            listOf(node.text, node.description, label(node.text, node.description)).any { norm(it) == wanted }
+        }?.let { return listOf(it) }
+        val words = TextNormalizer.tokens(wanted)
+        if (words.isEmpty()) return emptyList()
+        return nodes.filter { n ->
+            listOf(n.text, n.description).any { TextNormalizer.tokens(it).windowed(words.size).contains(words) }
+        }
+    }
+
+    /** Otros nombres del mismo botón en es/en/pt/fr; solo para una palabra suelta. */
+    internal fun synonyms(wanted: String): List<String> {
+        val words = TextNormalizer.tokens(wanted)
+        if (words.size != 1) return emptyList()
+        return SYNONYMS.firstOrNull { words[0] in it }?.filter { it != words[0] }.orEmpty()
+    }
+
+    private val SYNONYMS = listOf(
+        listOf("buscar", "busca", "busqueda", "search", "pesquisar", "pesquisa", "rechercher", "recherche"),
+        listOf("atras", "volver", "back", "voltar", "retour"),
+        listOf("siguiente", "next", "proximo", "suivant"),
+        listOf("cancelar", "cancel", "annuler"),
+        listOf("cerrar", "close", "fechar", "fermer"),
+        listOf("inicio", "home", "accueil"),
+        listOf("ajustes", "configuracion", "settings", "configuracoes", "parametres", "reglages"),
+        listOf("reproducir", "play", "reproduzir", "lire"),
+        listOf("pausa", "pausar", "pause"),
+        listOf("perfil", "profile", "profil"),
+        listOf("biblioteca", "library", "bibliotheque"),
+        listOf("guardar", "save", "salvar", "enregistrer"),
+        listOf("compartir", "share", "compartilhar", "partager"),
+        listOf("mas", "more", "plus"),
+    )
 }
 
 /** La pantalla del teléfono vista por el control de apps. */
@@ -192,13 +227,15 @@ class AppControlRunner(
                         return stopped(tr("No escribo en campos de contraseña y me detuve."), done)
                     }
                 }
-                if (confirmer.ask(AppControlPlan.describe(step, app, target), AppControlPlan.warning(step, target)) != StepAnswer.YES) {
-                    return stopped(tr("Me detengo."), done, ok = true)
+                when (confirmer.ask(AppControlPlan.describe(step, app, target), AppControlPlan.warning(step, target))) {
+                    StepAnswer.YES -> Unit
+                    StepAnswer.STOP -> return stopped(tr("Me detengo."), done, ok = true)
+                    StepAnswer.TIMEOUT -> return stopped(tr("No respondiste a tiempo y me detuve."), done, ok = true)
                 }
                 // Mientras se preguntaba el usuario pudo cambiar de app: se comprueba otra vez.
                 if (clock() - start > timeLimitMs) return stopped(tr("Se acabó el tiempo y me detuve."), done)
                 problem(app, packageName)?.let { return stopped(it, done) }
-                if (!screen.perform(step, target)) return stopped(failure(step), done)
+                if (!screen.perform(step, target) && !retry(app, packageName, step, target)) return stopped(failure(step), done)
                 done++
                 delay(settleMs)
             }
@@ -225,6 +262,19 @@ class AppControlRunner(
             if (clock() >= until) return false
             delay(POLL_MS)
         }
+    }
+
+    /**
+     * Un toque o texto que falló se intenta una vez más tras esperar, solo si el mismo nodo que se
+     * confirmó sigue en pantalla y la app sigue permitida.
+     */
+    private suspend fun retry(app: String, packageName: String, step: AppStep, target: StepTarget?): Boolean {
+        if (target == null) return false
+        delay(settleMs)
+        if (problem(app, packageName) != null) return false
+        val again = screen.locate(step) ?: return false
+        if (again.key != target.key || again.password) return false
+        return screen.perform(step, target)
     }
 
     /** La app puede estar cargando: se busca durante unos segundos. */

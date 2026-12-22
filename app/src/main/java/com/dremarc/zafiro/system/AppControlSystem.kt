@@ -105,7 +105,7 @@ private class AppControlOverlay(private val service: AccessibilityService) : Ste
             }
         }
         hide()
-        answer ?: StepAnswer.STOP
+        answer ?: StepAnswer.TIMEOUT
     }
 
     override fun close() {

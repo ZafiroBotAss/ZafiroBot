@@ -283,4 +283,77 @@ class AppControlTest {
     private companion object {
         const val PKG = "com.google.android.youtube"
     }
+
+    @Test
+    fun synonymsFindTheButtonInAnotherLanguage() {
+        val nodes = listOf(NodeLabel("Search", "", "s"), NodeLabel("Library", "", "l"))
+        assertEquals("s", TapMatcher.choose("Buscar", nodes)?.key)
+        assertEquals("Search", TapMatcher.choose("búsqueda", nodes)?.label)
+        assertEquals("l", TapMatcher.choose("biblioteca", nodes)?.key)
+        assertEquals("s", TapMatcher.choose("RECHERCHER", nodes)?.key)
+        // Solo para una palabra suelta y sin adivinar entre dos.
+        assertNull(TapMatcher.choose("buscar canciones", nodes))
+        assertNull(TapMatcher.choose("buscar", listOf(NodeLabel("Search people", "", "a"), NodeLabel("Search places", "", "b"))))
+    }
+
+    @Test
+    fun anExactNameWinsOverASynonym() {
+        val nodes = listOf(NodeLabel("Search", "", "en"), NodeLabel("Buscar", "", "es"))
+        assertEquals("es", TapMatcher.choose("buscar", nodes)?.key)
+    }
+
+    @Test
+    fun synonymMatchStillWarnsOnTheRealLabel() {
+        val target = TapMatcher.choose("compartir", listOf(NodeLabel("Share", "", "k")))!!
+        assertEquals("Share", target.label)
+        assertNotNull(AppControlPlan.warning(AppStep(AppStepKind.TAP, "compartir"), target))
+    }
+
+    @Test
+    fun noAnswerSaysSoAndDoesNothing() = runBlocking {
+        val screen = FakeScreen()
+        val confirmer = FakeConfirmer(listOf(StepAnswer.TIMEOUT))
+        val result = runner(screen, confirmer).run("YouTube", PKG, plan)
+        assertTrue(screen.done.isEmpty())
+        assertTrue(result.message.startsWith("No respondiste a tiempo"))
+        assertTrue(confirmer.closed)
+    }
+
+    @Test
+    fun aFailedTapIsRetriedOnceOnTheSameNode() = runBlocking {
+        var failures = 1
+        val screen = object : AppScreen {
+            val done = mutableListOf<AppStep>()
+            override fun activePackage(): String? = PKG
+            override fun access(packageName: String?) = AppAccess.ALLOWED
+            override suspend fun locate(step: AppStep) = StepTarget(step.target, "nodo")
+            override suspend fun perform(step: AppStep, target: StepTarget?): Boolean {
+                if (failures-- > 0) return false
+                done += step
+                return true
+            }
+        }
+        val step = AppStep(AppStepKind.TAP, "Buscar")
+        val result = runner(screen, FakeConfirmer(listOf(StepAnswer.YES))).run("YouTube", PKG, listOf(step))
+        assertTrue(result.ok)
+        assertEquals(listOf(step), screen.done)
+    }
+
+    @Test
+    fun noRetryWhenTheConfirmedNodeChanged() = runBlocking {
+        var calls = 0
+        val screen = object : AppScreen {
+            var performed = 0
+            override fun activePackage(): String? = PKG
+            override fun access(packageName: String?) = AppAccess.ALLOWED
+            override suspend fun locate(step: AppStep) = StepTarget(step.target, "nodo-${calls++}")
+            override suspend fun perform(step: AppStep, target: StepTarget?): Boolean {
+                performed++
+                return false
+            }
+        }
+        val result = runner(screen, FakeConfirmer(listOf(StepAnswer.YES))).run("YouTube", PKG, listOf(AppStep(AppStepKind.TAP, "Buscar")))
+        assertFalse(result.ok)
+        assertEquals(1, screen.performed)
+    }
 }

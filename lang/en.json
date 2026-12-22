@@ -1163,5 +1163,6 @@
  "Hace falta para el control de apps. Si estaba activada, el sistema la apagó al cerrar a Zafiro.": "Needed for app control. If it was on, the system turned it off when it closed Zafiro.",
  "Zafiro no es el asistente predeterminado": "Zafiro isn't the default assistant",
  "Opcional: para abrirlo con el gesto o el botón de encendido.": "Optional: to open it with the gesture or the power button.",
- "Tono: {0}": "Pitch: {0}"
+ "Tono: {0}": "Pitch: {0}",
+ "No respondiste a tiempo y me detuve.": "You didn't answer in time, so I stopped."
 }
