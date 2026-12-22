@@ -20,3 +20,8 @@ local.properties
 *.keystore
 keystore.properties
 .kotlin/
+
+# Servidor de voz: modelos y entorno local (nunca se versionan)
+/server/models/
+/server/.venv/
+/server/**/__pycache__/
