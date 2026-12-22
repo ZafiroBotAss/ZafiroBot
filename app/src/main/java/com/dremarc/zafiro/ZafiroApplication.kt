@@ -21,6 +21,8 @@ class ZafiroApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         ReminderPlanner.schedule(this)
+        // Si activaste «Despertar con Zafiro», vuelve a escuchar al abrirse la app.
+        runCatching { com.dremarc.zafiro.wake.WakeWord.startIfEnabled(this) }
         val system = SystemPhoneControl(this)
         // El asistente usa el control real solo mientras el usuario mantiene concedido algún acceso.
         appScope.launch {

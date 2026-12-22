@@ -242,7 +242,9 @@ object VoskRuntime {
     private val main = Handler(Looper.getMainLooper())
     private var loaded: org.vosk.Model? = null
     private var libraryLoaded = false
-    private val unloadTask = Runnable { unload() }
+    /** Quién necesita el modelo cargado todo el rato (la palabra de activación «Zafiro»). */
+    private var holds = 0
+    private val unloadTask = Runnable { if (holds == 0) unload() }
 
     /** Lento (segundos): llamar fuera del hilo principal. */
     @Synchronized
@@ -255,6 +257,25 @@ object VoskRuntime {
         return model
     }
 
+    /** Carga el modelo y lo mantiene en memoria hasta [release]. Lento: fuera del hilo principal. */
+    @Synchronized
+    fun hold(context: Context): org.vosk.Model {
+        val model = model(context)
+        holds++
+        return model
+    }
+
+    /** ¿[model] sigue cargado? Llamar dentro de `synchronized(VoskRuntime)` antes de usarlo. */
+    @Synchronized
+    fun isCurrent(model: org.vosk.Model?): Boolean = model != null && model === loaded
+
+    /** Ya no hace falta tenerlo siempre cargado: se suelta tras el rato normal sin uso. */
+    @Synchronized
+    fun release() {
+        if (holds > 0) holds--
+        if (holds == 0) idle()
+    }
+
     /** La sesión terminó: si nadie lo vuelve a pedir pronto, se libera la memoria. */
     fun idle() {
         main.removeCallbacks(unloadTask)
@@ -264,6 +285,7 @@ object VoskRuntime {
     @Synchronized
     fun unload() {
         main.removeCallbacks(unloadTask)
+        holds = 0
         runCatching { loaded?.close() }
         loaded = null
     }

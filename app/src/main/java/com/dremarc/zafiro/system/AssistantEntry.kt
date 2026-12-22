@@ -7,10 +7,14 @@ import android.content.Intent
 object AssistantEntry {
     const val EXTRA_OPEN_VOICE = "open_voice"
 
-    fun openVoiceIntent(context: Context): Intent =
+    /** Abierto al decir «Zafiro»: conversación manos libres que se cierra sola tras 5 s sin voz. */
+    const val EXTRA_HANDS_FREE = "hands_free"
+
+    fun openVoiceIntent(context: Context, handsFree: Boolean = false): Intent =
         Intent(context, VoicePanelActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_OPEN_VOICE, true)
+            .putExtra(EXTRA_HANDS_FREE, handsFree)
 
     /** Verdadero si el intent pide la pantalla de voz (extra propio o ACTION_ASSIST del sistema). */
     fun isVoiceRequest(intent: Intent?): Boolean =

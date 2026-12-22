@@ -74,7 +74,7 @@ private const val TEXT_HEIGHT_FRACTION = 0.4f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
+fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Boolean = false) {
     val ui = controller.state.collectAsStateWithLifecycle()
     val status by remember { derivedStateOf { ui.value.status } }
     val amplitude = remember { derivedStateOf { ui.value.amplitude } }
@@ -134,6 +134,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit) {
         controller.stopListening()
         onDismiss()
     }
+    if (handsFree) HandsFreeEffect(controller, close)
 
     ModalBottomSheet(
         onDismissRequest = close,

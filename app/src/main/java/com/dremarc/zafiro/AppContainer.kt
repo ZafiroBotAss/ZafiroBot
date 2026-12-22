@@ -193,8 +193,12 @@ class AppContainer(context: Context) {
     @Volatile var phoneControl: PhoneControl = NoOpPhoneControl
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
-    val voice: VoiceController by lazy {
+    private val voiceLazy = lazy {
         VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker)
     }
+    val voice: VoiceController by voiceLazy
+
+    /** El asistente de voz si ya existe, sin crearlo (crearlo debe hacerse en el hilo principal). */
+    fun voiceIfCreated(): VoiceController? = if (voiceLazy.isInitialized()) voiceLazy.value else null
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }

@@ -108,6 +108,8 @@ internal fun VoiceAssistantSection() {
 
     SpeechEngineCard()
 
+    WakeWordCard(refresh)
+
     PermissionCard(
         title = tr("Micrófono"),
         icon = ZIcons.Mic,
