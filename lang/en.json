@@ -1253,5 +1253,21 @@
  "Texto tal cual": "Raw text",
  "Transcripción": "Transcription",
  "Zafiro quita «eh» y palabras repetidas, escribe las horas y cantidades con números y, en los dictados, pone mayúscula y punto. Tus nombres, apps y correcciones ayudan al reconocedor. Todo se queda en el teléfono.": "Zafiro removes “uh” and repeated words, writes times and amounts as numbers and, in dictations, adds a capital letter and a period. Your names, apps and corrections help the recognizer. Everything stays on the phone.",
- "{0} guardadas (máximo 200).": "{0} saved (200 at most)."
+ "{0} guardadas (máximo 200).": "{0} saved (200 at most).",
+ "Mostrar sobre otras apps": "Show over other apps",
+ "Permite que Zafiro muestre un orbe pequeño sobre la app que estás usando al decir «Zafiro», sin ocupar toda la pantalla.": "Lets Zafiro show a small orb over the app you are using when you say “Zafiro”, without taking over the screen.",
+ "Abrir permiso de superposición": "Open overlay permission",
+ "Mostrar el orbe sobre otras apps": "Show the orb over other apps",
+ "El orbe solo aparece si das el permiso de arriba; sin él se abre el panel de voz.": "The orb only appears if you grant the permission above; without it the voice panel opens instead.",
+ "En Xiaomi o HyperOS, en los permisos de la app activa también «Mostrar ventanas emergentes mientras se ejecuta en segundo plano» e «Inicio automático».": "On Xiaomi or HyperOS, also enable “Display pop-up windows while running in the background” and “Autostart” in the app's permissions.",
+ "Abrir ficha de la app": "Open app details",
+ "Escuchando «Zafiro»": "Listening for “Zafiro”",
+ "Escucha en pausa": "Listening paused",
+ "Zafiro no puede abrir el micrófono": "Zafiro can't open the microphone",
+ "Reintento con calma. Revisa que otra app no lo esté usando.": "Retrying calmly. Check that no other app is using it.",
+ "Otra app está usando el micrófono. Sigo cuando lo suelte.": "Another app is using the microphone. I'll resume when it lets go.",
+ "Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.": "Zafiro is using the microphone; I'll listen again as soon as it finishes.",
+ "No puedo abrir el micrófono; reintento con calma.": "I can't open the microphone; retrying calmly.",
+ "Otra app está usando el micrófono; sigo cuando lo suelte.": "Another app is using the microphone; I'll resume when it lets go.",
+ "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "If the phone plays loud sound (a video or music), use headphones or lower the volume: the speaker mixes with your voice and can't be fully separated."
 }

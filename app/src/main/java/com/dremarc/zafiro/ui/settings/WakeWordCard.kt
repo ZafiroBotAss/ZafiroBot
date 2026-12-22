@@ -75,6 +75,7 @@ internal fun WakeWordCard(refresh: Int) {
                 enabled -> MutedText(stateText(wakeState))
             }
             if (enabled) {
+                MutedText(tr("Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo."))
                 MutedText(tr("Gasta algo de batería: el micrófono queda encendido con una notificación fija. Puedes apagarlo desde esa notificación."))
                 if (!canOpen) {
                     MutedText(
@@ -103,6 +104,8 @@ private fun stateText(state: WakeState): String = when (state) {
     WakeState.Loading -> tr("Cargando Vosk…")
     WakeState.Listening -> tr("Escuchando «Zafiro».")
     WakeState.Paused -> tr("En pausa mientras usas la voz.")
+    WakeState.Retrying -> tr("No puedo abrir el micrófono; reintento con calma.")
+    WakeState.Suspended -> tr("Otra app está usando el micrófono; sigo cuando lo suelte.")
     WakeState.Muted -> tr("Android no me deja oír el micrófono. Abre Zafiro después de encender el teléfono y revisa que el micrófono no esté bloqueado.")
     is WakeState.Failed -> state.message
 }

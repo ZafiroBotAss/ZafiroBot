@@ -1253,5 +1253,21 @@
  "Texto tal cual": "Texte brut",
  "Transcripción": "Transcription",
  "Zafiro quita «eh» y palabras repetidas, escribe las horas y cantidades con números y, en los dictados, pone mayúscula y punto. Tus nombres, apps y correcciones ayudan al reconocedor. Todo se queda en el teléfono.": "Zafiro retire les « euh » et les mots répétés, écrit les heures et quantités en chiffres et, dans les dictées, met une majuscule et un point. Tes noms, apps et corrections aident le reconnaisseur. Tout reste sur le téléphone.",
- "{0} guardadas (máximo 200).": "{0} enregistrées (200 au maximum)."
+ "{0} guardadas (máximo 200).": "{0} enregistrées (200 au maximum).",
+ "Mostrar sobre otras apps": "Afficher par-dessus d'autres applis",
+ "Permite que Zafiro muestre un orbe pequeño sobre la app que estás usando al decir «Zafiro», sin ocupar toda la pantalla.": "Permet à Zafiro d'afficher une petite bulle par-dessus l'appli que vous utilisez quand vous dites « Zafiro », sans prendre tout l'écran.",
+ "Abrir permiso de superposición": "Ouvrir l'autorisation d'affichage",
+ "Mostrar el orbe sobre otras apps": "Afficher la bulle par-dessus d'autres applis",
+ "El orbe solo aparece si das el permiso de arriba; sin él se abre el panel de voz.": "La bulle n'apparaît que si vous accordez l'autorisation ci-dessus ; sinon le panneau vocal s'ouvre.",
+ "En Xiaomi o HyperOS, en los permisos de la app activa también «Mostrar ventanas emergentes mientras se ejecuta en segundo plano» e «Inicio automático».": "Sur Xiaomi ou HyperOS, activez aussi « Afficher les fenêtres pop-up en arrière-plan » et « Démarrage automatique » dans les autorisations de l'appli.",
+ "Abrir ficha de la app": "Ouvrir la fiche de l'appli",
+ "Escuchando «Zafiro»": "Écoute de « Zafiro »",
+ "Escucha en pausa": "Écoute en pause",
+ "Zafiro no puede abrir el micrófono": "Zafiro ne peut pas ouvrir le micro",
+ "Reintento con calma. Revisa que otra app no lo esté usando.": "Nouvel essai en douceur. Vérifiez qu'aucune autre appli ne l'utilise.",
+ "Otra app está usando el micrófono. Sigo cuando lo suelte.": "Une autre appli utilise le micro. Je reprends dès qu'elle le libère.",
+ "Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.": "Zafiro utilise le micro ; je réécoute dès qu'il a fini.",
+ "No puedo abrir el micrófono; reintento con calma.": "Je ne peux pas ouvrir le micro ; nouvel essai en douceur.",
+ "Otra app está usando el micrófono; sigo cuando lo suelte.": "Une autre appli utilise le micro ; je reprends dès qu'elle le libère.",
+ "Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo.": "Si le téléphone joue fort (une vidéo ou de la musique), utilisez un casque ou baissez le volume : le haut-parleur se mélange à votre voix et ne peut pas être totalement séparé."
 }

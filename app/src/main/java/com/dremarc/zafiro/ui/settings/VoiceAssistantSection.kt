@@ -148,6 +148,8 @@ internal fun VoiceAssistantSection() {
         },
     )
 
+    OverlayOrbCard(refresh)
+
     QuickAccessSection(refresh)
 
     BridgeSection()
