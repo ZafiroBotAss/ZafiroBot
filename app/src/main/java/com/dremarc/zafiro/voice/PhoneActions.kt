@@ -85,6 +85,7 @@ class PhoneActions(
         is VoiceCommand.WebSearch -> webSearch(command.query)
         is VoiceCommand.PlayMusic -> playMusic(command)
         is VoiceCommand.PlayVideo -> playVideo(command)
+        is VoiceCommand.MediaControl -> mediaControl(command)
         VoiceCommand.ListApps -> listApps()
         VoiceCommand.ReadNotifications -> readNotifications()
         is VoiceCommand.AddReminder -> addReminder(command)
@@ -265,6 +266,10 @@ class PhoneActions(
         return if (ok) ActionResult(true, tr("Buscando {0}.", query))
         else ActionResult(false, tr("No hay navegador disponible."))
     }
+
+    /** Pendiente: lo implementa MediaControl.kt. */
+    private fun mediaControl(command: VoiceCommand.MediaControl): ActionResult =
+        ActionResult(false, tr("Todavía no sé hacer eso con la música."))
 
     private suspend fun playMusic(command: VoiceCommand.PlayMusic): ActionResult {
         val apps = launcherApps()

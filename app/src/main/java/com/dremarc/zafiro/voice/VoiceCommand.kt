@@ -2,6 +2,9 @@ package com.dremarc.zafiro.voice
 
 enum class MessageChannel { WHATSAPP, SMS }
 
+/** Controles de lo que ya suena: sin confirmación, no mandan nada a nadie. */
+enum class MediaAction { PAUSE, RESUME, NEXT, PREVIOUS, STOP, RESTART, VOLUME_UP, VOLUME_DOWN, MUTE, UNMUTE, WHAT_PLAYING }
+
 /** Acción que Zafiro entiende a partir de la voz. */
 sealed interface VoiceCommand {
     data class OpenApp(val name: String) : VoiceCommand
@@ -23,6 +26,7 @@ sealed interface VoiceCommand {
     data class Navigate(val destination: String) : VoiceCommand
     data class WebSearch(val query: String) : VoiceCommand
     data class PlayMusic(val query: String, val app: String = "") : VoiceCommand
+    data class MediaControl(val action: MediaAction) : VoiceCommand
     data class PlayVideo(val channel: String, val query: String = "", val latest: Boolean = true) : VoiceCommand
     data object ListApps : VoiceCommand
     data object ReadNotifications : VoiceCommand
@@ -50,7 +54,7 @@ fun VoiceCommand.requiresConfirmation(): Boolean =
  */
 fun VoiceCommand.speaksPrivateText(): Boolean = when (this) {
     is VoiceCommand.Reply, is VoiceCommand.OpenApp, is VoiceCommand.OpenUrl, is VoiceCommand.WebSearch,
-    is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.Navigate,
+    is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.Navigate, is VoiceCommand.MediaControl,
     is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer,
     -> false
     is VoiceCommand.ModMacro -> modId != AiActionParser.AI_PLAN || steps.any { it.speaksPrivateText() }

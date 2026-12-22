@@ -40,7 +40,7 @@ class VoiceMemory(private val clock: () -> Long = { System.nanoTime() / 1_000_00
     // Lista cerrada: una orden nueva no entra en el historial hasta que se decida aquí.
     private fun safe(command: VoiceCommand): Boolean = when (command) {
         is VoiceCommand.Reply, is VoiceCommand.OpenApp, is VoiceCommand.OpenUrl, is VoiceCommand.WebSearch,
-        is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.Navigate,
+        is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.MediaControl, is VoiceCommand.Navigate,
         is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer,
         -> true
         // Las macros de mods pueden leer notificaciones: solo se guarda el plan de la IA.
