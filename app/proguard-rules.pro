@@ -19,3 +19,9 @@
 -keepclasseswithmembernames class * {
     native <methods>;
 }
+
+# Vosk y JNA: JNA enlaza los métodos nativos de org.vosk.LibVosk por nombre y reflexión.
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class org.vosk.** { *; }
+-dontwarn java.awt.**

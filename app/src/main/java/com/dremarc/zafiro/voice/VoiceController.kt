@@ -2,19 +2,19 @@ package com.dremarc.zafiro.voice
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.voice.VoiceSpeaker
+import com.dremarc.zafiro.data.voice.SpeechCallbacks
+import com.dremarc.zafiro.data.voice.SpeechEngines
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
+import com.dremarc.zafiro.data.voice.SpeechRequest
+import com.dremarc.zafiro.data.voice.SpeechSession
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
@@ -87,7 +87,7 @@ class VoiceController(
     private val _state = MutableStateFlow(VoiceUiState())
     val state: StateFlow<VoiceUiState> = _state.asStateFlow()
 
-    private var recognizer: SpeechRecognizer? = null
+    private var recognizer: SpeechSession? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val voice = SpeechVoice(app)
@@ -112,7 +112,8 @@ class VoiceController(
 
     fun hasContactsPermission(): Boolean = contacts.hasPermission()
 
-    fun isRecognitionAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(app)
+    /** Sistema, teléfono sin conexión o Vosk: basta con uno (ver Ajustes → Reconocimiento de voz). */
+    fun isRecognitionAvailable(): Boolean = SpeechEngines.available(app)
 
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
@@ -122,20 +123,15 @@ class VoiceController(
         panelClosed = false
         stopSpeaking()
         releaseRecognizer()
-        val (created, explicit) = SpeechRecognizers.create(app, forceExplicitRecognizer)
-        usingExplicitRecognizer = explicit
-        created.setRecognitionListener(listener)
-        recognizer = created
         _state.update { it.copy(status = VoiceStatus.Listening, transcript = "", amplitude = 0f, error = null) }
-        created.startListening(
-            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale().toLanguageTag())
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
-            },
+        // Motor elegido en Ajustes (sistema, teléfono sin conexión o Vosk), con el del sistema de respaldo.
+        val session = SpeechEngines.start(
+            app,
+            SpeechRequest(locale().toLanguageTag(), completeSilenceMs = 1500L, forceExplicitSystem = forceExplicitRecognizer),
+            listener,
         )
+        recognizer = session
+        usingExplicitRecognizer = session.explicit
     }
 
     fun stopListening() {
@@ -189,29 +185,23 @@ class VoiceController(
         scope.cancel()
     }
 
-    private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {}
-        override fun onBeginningOfSpeech() {}
-        override fun onBufferReceived(buffer: ByteArray?) {}
-        override fun onEndOfSpeech() {}
-        override fun onEvent(eventType: Int, params: Bundle?) {}
-
-        override fun onRmsChanged(rmsdB: Float) {
+    private val listener = object : SpeechCallbacks {
+        override fun onLevel(rmsdB: Float) {
             val level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
             _state.update { it.copy(amplitude = level) }
         }
 
-        override fun onPartialResults(partialResults: Bundle?) {
-            partialResults.first()?.let { text -> _state.update { it.copy(transcript = text) } }
+        override fun onPartial(text: String) {
+            _state.update { it.copy(transcript = text) }
         }
 
-        override fun onResults(results: Bundle?) {
+        override fun onFinal(text: String?) {
             releaseRecognizer()
-            val text = results.first()
             if (text == null) _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) } else process(text)
         }
 
-        override fun onError(error: Int) {
+        override fun onError(code: Int) {
+            val error = code
             releaseRecognizer()
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
@@ -235,11 +225,8 @@ class VoiceController(
         }
     }
 
-    private fun Bundle?.first(): String? =
-        this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
-
     private fun releaseRecognizer() {
-        recognizer?.destroy()
+        recognizer?.release()
         recognizer = null
     }
 
