@@ -177,6 +177,18 @@
             android:label="${appLabel}"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
 
+        <!-- Acceso rápido: mosaico de Ajustes rápidos que abre el panel de voz. -->
+        <service
+            android:name=".system.ZafiroTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_z_mic"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Enlaces zafiro:// del servidor MCP del portátil (adb). Exigen la clave de Ajustes y activar el puente. -->
         <activity
             android:name=".system.BridgeActivity"
