@@ -49,6 +49,18 @@ enum class VoiceStatus { Idle, Listening, Thinking, Speaking, Error }
 
 data class HistoryEntry(val heard: String, val outcome: String, val ok: Boolean)
 
+/** Reglas sobre el micrófono cuando el panel se cierra, sin Android para poder probarlas. */
+internal object VoiceSession {
+    fun canListen(panelClosed: Boolean): Boolean = !panelClosed
+
+    fun canArmBargeIn(listenAfter: Boolean, panelClosed: Boolean, available: Boolean): Boolean =
+        !listenAfter && !panelClosed && available
+
+    /** Escuchando o en error no queda nada en marcha: debe quedar libre para la palabra «Zafiro». */
+    fun statusOnClose(status: VoiceStatus): VoiceStatus =
+        if (status == VoiceStatus.Listening || status == VoiceStatus.Error) VoiceStatus.Idle else status
+}
+
 /** Orden a la espera de confirmación, con el texto que se muestra y se lee. */
 data class PendingConfirmation(val command: VoiceCommand, val prompt: String)
 
@@ -123,9 +135,21 @@ class VoiceController(
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
     fun startListening() {
+        panelClosed = false
+        listen()
+    }
+
+    /** Vuelve a escuchar solo si el panel sigue abierto: nunca se abre el micrófono sin él. */
+    private fun listenAgain() {
+        if (!VoiceSession.canListen(panelClosed)) return settle()
+        listen()
+    }
+
+    private fun listen() {
         if (!hasAudioPermission()) return fail(tr("Permiso de micrófono denegado"))
         if (!isRecognitionAvailable()) return fail(tr("Reconocimiento de voz no disponible en este dispositivo"))
-        panelClosed = false
+        // Si la orden anterior ya terminó, cerrar el panel debe cortar todo.
+        if (work?.isActive != true && macroJob?.isActive != true) finishing = false
         stopSpeaking()
         releaseRecognizer()
         _state.update { it.copy(status = VoiceStatus.Listening, transcript = "", amplitude = 0f, error = null) }
@@ -162,9 +186,20 @@ class VoiceController(
             _state.update { it.copy(pending = null) }
             return
         }
+        bargeIn.stop()
         releaseRecognizer()
         listenAfterSpeech = false
         macroAnswer?.complete(false)
+        _state.update { it.copy(status = VoiceSession.statusOnClose(it.status), pending = null, amplitude = 0f) }
+    }
+
+    /** Sin panel no queda nada por escuchar ni confirmar. */
+    private fun settle() {
+        gate.cancel()
+        awaitingBodyFor = null
+        listenAfterSpeech = false
+        finishing = false
+        _state.update { it.copy(status = VoiceStatus.Idle, pending = null, amplitude = 0f) }
     }
 
     /**
@@ -173,7 +208,7 @@ class VoiceController(
      */
     fun interrupt() {
         if (_state.value.status != VoiceStatus.Speaking) return
-        startListening()
+        listenAgain()
     }
 
     /** Botón Confirmar: ejecuta la orden pendiente. */
@@ -228,7 +263,7 @@ class VoiceController(
                 SpeechRecognizer.ERROR_CLIENT -> {
                     if (!usingExplicitRecognizer && !forceExplicitRecognizer && SpeechRecognizers.real(app) != null) {
                         forceExplicitRecognizer = true
-                        main.post { startListening() }
+                        main.post { listenAgain() }
                     } else {
                         val message = tr("El reconocimiento de voz del sistema no respondió. Instala o activa la app de Google o Speech Services de Google y vuelve a intentarlo.")
                         fail(message)
@@ -476,7 +511,7 @@ class VoiceController(
      * hablar ya va a escuchar (preguntas como "¿Confirmas?"), para no comerse tu "sí".
      */
     private fun armBargeIn(listenAfter: Boolean) {
-        if (listenAfter || !bargeInPrefs.enabled || !hasAudioPermission()) {
+        if (!VoiceSession.canArmBargeIn(listenAfter, panelClosed, bargeInPrefs.enabled && hasAudioPermission())) {
             bargeIn.stop()
             return
         }
@@ -536,7 +571,7 @@ class VoiceController(
         if (_state.value.status != VoiceStatus.Speaking) return
         if (listenAfterSpeech) {
             listenAfterSpeech = false
-            startListening()
+            listenAgain()
         } else {
             finishing = false
             _state.update { it.copy(status = VoiceStatus.Idle) }
