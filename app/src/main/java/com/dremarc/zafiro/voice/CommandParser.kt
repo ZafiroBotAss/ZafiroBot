@@ -144,33 +144,39 @@ object CommandParser {
     /** Verbo que solo es control con objeto: "sube el volumen", pero no "sube" a secas. */
     private fun mediaNoun(core: String) = Regex("""$MEDIA_PREFIX(?:$core)\s+(?:$MEDIA_WORDS\s+)*$MEDIA_NOUN$MEDIA_TAIL""")
 
+    // Palabras que también responden a una pregunta ("sigue", "repite", "stop"): solo con objeto.
     private val MEDIA_RULES: List<Pair<MediaAction, Regex>> = listOf(
         MediaAction.PAUSE to media(
             "pausa(?:r|la|lo|me)?|pause|pausar|put (?:it )?on pause|(?:pon|pone|poner|mets?|met)(?:me|la|lo|le)? en paus[ae]|mets? (?:la |le )?en pause",
         ),
-        MediaAction.STOP to media(
-            "deten(?:er|te|la|lo|me)?|parala|paralo|parar|stop|arrete|para de (?:sonar|tocar|reproducir)|pare de (?:sonar|tocar)",
-        ),
-        // "para" a secas es una palabra común: solo vale con objeto.
-        MediaAction.STOP to mediaNoun("para|pare"),
+        MediaAction.STOP to media("parala|paralo|deten(?:la|lo)|para de (?:sonar|tocar|reproducir)|pare de (?:sonar|tocar)"),
+        MediaAction.STOP to mediaNoun("para|pare|deten(?:er|te|me)?|parar|stop|arrete"),
         MediaAction.RESUME to media(
-            "continua(?:r|la|lo)?|continue|reanuda(?:r|la|lo)?|reanudar|resume|retoma(?:r|la|lo)?|retomar|sigue|seguir|" +
-                "keep (?:playing|going)|quita(?:r|le|lo)?(?: la| el)? pausa|dale play|unpause|reprends|reprendre",
+            "continua(?:la|lo)|reanuda(?:r|la|lo)?|reanudar|resume|retoma(?:la|lo)|keep playing|" +
+                "quita(?:r|le|lo)?(?: la| el)? pausa|dale play|unpause|reprends|reprendre",
         ),
+        MediaAction.RESUME to mediaNoun("continua(?:r)?|continue|retoma(?:r)?|sigue|seguir|keep going"),
         MediaAction.NEXT to media(
-            "(?:la )?siguiente|(?:pon|pone|poner)(?:me|la|lo)? (?:la )?siguiente|pasa(?:me)? (?:a )?(?:la )?siguiente|" +
-                "salta(?:r|la|lo)?|saltar|skip|next|cambia(?:r)? de (?:cancion|musica|tema)|(?:pon(?:me)? )?otra (?:cancion|musica|tema)|" +
-                "proxima|pass?a(?:r)?(?: para)?(?: a)? proxima|pula|pule|(?:la |chanson |piste |musique )?suivante|passe(?: a)? (?:la )?suivante",
+            "(?:pon|pone|poner)(?:me|la|lo)? (?:la )?siguiente|cambia(?:r)? de (?:cancion|musica|tema)|" +
+                "(?:pon(?:me)? )?otra (?:cancion|musica|tema)|(?:chanson |piste |musique )suivante",
+        ),
+        MediaAction.NEXT to mediaNoun(
+            "(?:la )?siguiente|pasa(?:me)? (?:a )?(?:la )?siguiente|salta(?:r|la|lo)?|skip|next|proxima|" +
+                "pass?a(?:r)?(?: para)?(?: a)? proxima|pula|pule|(?:la )?suivante|passe(?: a)? (?:la )?suivante",
         ),
         MediaAction.PREVIOUS to media(
-            "(?:la |cancion |musica |tema )?anterior|regresa(?:r)?(?: a)?(?: la)?(?: (?:cancion|musica|tema))?(?: anterior)?|" +
-                "vuelve(?: a)?(?: la)?(?: (?:cancion|musica))? anterior|pon(?:me)? (?:la )?anterior|previous|go back|" +
-                "(?:la |le )?precedente?|reviens(?: a)?(?: la)? precedente?|volta(?: para)?(?: a)?(?: (?:musica|cancao))? anterior|volta",
+            "(?:cancion |musica |tema )anterior|(?:regresa(?:r)?|vuelve)(?: a)?(?: la)? (?:cancion|musica|tema) anterior|" +
+                "pon(?:me)? (?:la )?anterior|volta(?: para)?(?: a)? (?:musica|cancao) anterior|(?:chanson |musique )precedente?",
         ),
-        MediaAction.RESTART to media(
-            "repite|repetir|repeat|replay|restart|start over|play it again|empieza(?: de nuevo| otra vez| desde el inicio)?|" +
+        MediaAction.PREVIOUS to mediaNoun(
+            "(?:la )?anterior|regresa(?:r)?|vuelve(?: a)?(?: la)? anterior|previous|go back|(?:la |le )?precedente?|" +
+                "reviens(?: a)?(?: la)? precedente?|volta(?: para)?(?: a)?(?: anterior)?",
+        ),
+        MediaAction.RESTART to media("play it again|replay|rejoue(?:r)?"),
+        MediaAction.RESTART to mediaNoun(
+            "repite|repetir|repeat|restart|start over|empieza(?: de nuevo| otra vez| desde el inicio)?|" +
                 "empezar de nuevo|desde el (?:inicio|principio)|del principio|desde el comienzo|from the beginning|recomeca(?:r)?|" +
-                "volta ao inicio|desde o inicio|do inicio|depuis le debut|recommence(?:r)?|rejoue(?:r)?|repete",
+                "volta ao inicio|desde o inicio|do inicio|depuis le debut|recommence(?:r)?|repete",
         ),
         MediaAction.VOLUME_UP to media(
             "subele|subelo|subela|mas volumen|mas fuerte|mas alto|plus fort|plus haut|plus de volume|mais alto|mais forte|" +
@@ -185,10 +191,11 @@ object CommandParser {
             "baja|bajar|abaixa(?:r)?|abaixe|diminui(?:r)?|diminua|diminue|baisse|turn down|lower|reduce|reduis",
         ),
         MediaAction.MUTE to media(
-            "silencia(?:r|la|lo)?|silencie|silencio|silence|mutea(?:r|la|lo)?|mute|muta(?:r|la|lo)?|sin sonido|sem som|mudo|" +
+            "silencia(?:r|la|lo)?|silencie|mutea(?:r|la|lo)?|mute|muta(?:r|la|lo)?|sin sonido|sem som|" +
                 "sourdine|en sourdine|mets? en sourdine|mets? en muet|coupe le (?:son|volume)|pon(?:me|lo|la)? (?:en |el )?silencio|" +
-                "pon(?:lo|la)? en mudo|poe no mudo|pon(?:lo|la)? no mudo|quita(?:le|lo)? el sonido|silenciado",
+                "pon(?:lo|la)? en mudo|poe no mudo|pon(?:lo|la)? no mudo|quita(?:le|lo)? el sonido",
         ),
+        MediaAction.MUTE to mediaNoun("silencio|silence|silenciado|mudo"),
         MediaAction.UNMUTE to media(
             "quita(?:le|lo|r)?(?: el| la)? (?:silencio|mute|mudo)|desilencia(?:r)?|desmutea(?:r)?|desmuta(?:r)?|desmute|unmute|" +
                 "pon(?:me)?(?: el)? sonido|activa(?:r)?(?: el| la)? (?:sonido|audio|mute|silencio)|turn (?:the )?sound on|" +

@@ -23,36 +23,34 @@ class MediaControlParserTest {
 
     @Test fun stop() = assertControl(
         MediaAction.STOP,
-        "detén", "detén la canción", "párala", "para la música", "para la canción", "detente", "para de sonar",
-        "stop", "stop the music", "stop music", "para a música", "para de tocar", "arrête", "arrête la musique",
+        "detén la canción", "párala", "para la música", "para la canción", "detente la música", "para de sonar",
+        "stop the music", "stop music", "para a música", "para de tocar", "arrête la musique",
     )
 
     @Test fun resume() = assertControl(
         MediaAction.RESUME,
-        "continúa", "continua", "continúa la canción", "dale a continuar a la canción", "dale continuar",
-        "reanuda", "reanudar", "sigue", "sigue la música", "dale play", "dale play a la canción", "quita la pausa",
-        "resume", "resume music", "continue", "unpause", "continua a música", "reprends", "reprends la musique",
+        "continúa la canción", "dale a continuar a la canción", "continúala", "continue the music",
+        "reanuda", "reanudar", "sigue la música", "dale play", "dale play a la canción", "quita la pausa",
+        "resume", "resume music", "unpause", "continua a música", "reprends", "reprends la musique",
     )
 
     @Test fun next() = assertControl(
         MediaAction.NEXT,
-        "siguiente", "siguiente canción", "la siguiente", "pasa a la siguiente", "salta", "saltar canción",
-        "cambia de canción", "otra canción", "pon la siguiente", "next", "next song", "skip", "skip this song",
-        "próxima", "próxima música", "passa para a próxima", "suivante", "passe à la suivante", "chanson suivante",
+        "siguiente canción", "la siguiente canción", "pasa a la siguiente canción", "saltar canción",
+        "cambia de canción", "otra canción", "pon la siguiente", "next song", "skip this song",
+        "próxima música", "passa para a próxima música", "chanson suivante",
     )
 
     @Test fun previous() = assertControl(
         MediaAction.PREVIOUS,
-        "anterior", "canción anterior", "la anterior", "regresa", "vuelve a la anterior", "pon la anterior",
-        "previous", "previous song", "go back", "volta", "volta à anterior", "música anterior",
-        "précédent", "la précédente", "reviens à la précédente",
+        "canción anterior", "regresa a la canción anterior", "vuelve a la canción anterior", "pon la anterior",
+        "previous song", "música anterior", "volta à música anterior", "chanson précédente",
     )
 
     @Test fun restart() = assertControl(
         MediaAction.RESTART,
-        "repite la canción", "repite", "desde el inicio", "empieza de nuevo", "restart", "play it again",
-        "from the beginning", "repeat this song", "repete a música", "recomeça", "recommence", "rejoue la chanson",
-        "depuis le début",
+        "repite la canción", "empieza de nuevo la canción", "restart the song", "play it again",
+        "repeat this song", "repete a música", "recommence la chanson", "rejoue la chanson",
     )
 
     @Test fun volumeUp() = assertControl(
@@ -106,6 +104,17 @@ class MediaControlParserTest {
         assertNull(CommandParser.parse("sube"))
         assertNull(CommandParser.parse("baja"))
         assertNull(CommandParser.parse("dale"))
+    }
+
+    /** Respuestas a una pregunta de Zafiro: no deben tocar la música. */
+    @Test fun ambiguousBareWordsAreNotControls() {
+        for (phrase in listOf(
+            "continúa", "continua", "sigue", "dale continuar", "repite", "empieza", "empieza de nuevo", "desde el inicio",
+            "silencio", "volta", "stop", "next", "skip", "siguiente", "la siguiente", "anterior", "la anterior",
+            "regresa", "detente", "detén", "continue", "go back", "restart", "salta", "próxima", "suivante", "arrête",
+        )) {
+            assertFalse(phrase, CommandParser.parse(phrase) is VoiceCommand.MediaControl)
+        }
     }
 
     @Test fun mediaControlNeedsNoConfirmation() =
