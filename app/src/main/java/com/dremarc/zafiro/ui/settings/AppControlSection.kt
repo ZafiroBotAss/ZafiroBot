@@ -2,6 +2,13 @@ package com.dremarc.zafiro.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import com.dremarc.zafiro.voice.ConfirmationLevel
+import com.dremarc.zafiro.voice.ConfirmationPolicy
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
@@ -47,7 +54,7 @@ internal fun AppControlSection() {
     SectionCard(title = tr("Control de apps"), icon = ZIcons.Apps) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(
-                tr("Zafiro solo toca las apps que actives aquí. Antes de cada paso te muestra y te dice lo que va a hacer, y espera tu sí. Bancos, contraseñas y apps con tus datos personales nunca se pueden activar."),
+                tr("Zafiro solo toca las apps que actives aquí. Te muestra y te dice lo que va a hacer; cuánto te pregunta lo eliges en «Nivel de confirmación». Bancos, contraseñas y apps con tus datos personales nunca se pueden activar."),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!accessibility) {
@@ -64,6 +71,8 @@ internal fun AppControlSection() {
             )
         }
     }
+
+    ConfirmationLevelCard(store)
 
     SectionCard(title = tr("Apps permitidas")) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -105,6 +114,48 @@ internal fun AppControlSection() {
                     Text(tr("Quitar todas"))
                 }
             }
+        }
+    }
+}
+
+/** Cuánto pregunta Zafiro al controlar una app. Las protecciones fijas no dependen de esto. */
+@Composable
+private fun ConfirmationLevelCard(store: AllowedAppsStore) {
+    var level by remember { mutableStateOf(store.level) }
+    SectionCard(title = tr("Nivel de confirmación")) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            ConfirmationLevel.entries.forEach { option ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = level == option,
+                            role = Role.RadioButton,
+                            onClick = {
+                                level = option
+                                store.level = option
+                            },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    RadioButton(selected = level == option, onClick = null)
+                    Column(Modifier.weight(1f)) {
+                        Text(ConfirmationPolicy.title(option), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            ConfirmationPolicy.explain(option),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Text(
+                tr("En todos los niveles: solo apps de tu lista, nunca bancos, contraseñas ni navegadores, nada con la pantalla bloqueada, como mucho 8 pasos y 2 minutos, y paro si cambias de app. Lo que parezca enviar, pagar o borrar siempre te lo pregunto con botón."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

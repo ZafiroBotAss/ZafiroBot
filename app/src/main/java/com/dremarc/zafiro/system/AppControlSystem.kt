@@ -20,7 +20,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.dremarc.zafiro.i18n.I18n
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.agent.ActionRisk
+import com.dremarc.zafiro.agent.AuditEntry
+import com.dremarc.zafiro.agent.AuditEvent
+import com.dremarc.zafiro.agent.ConnectionLevel
+import com.dremarc.zafiro.agent.FileAuditLog
+import com.dremarc.zafiro.agent.RunMode
 import com.dremarc.zafiro.voice.ActionResult
+import com.dremarc.zafiro.voice.AppControlReport
+import com.dremarc.zafiro.voice.ConfirmationPolicy
+import com.dremarc.zafiro.voice.StepRisk
 import com.dremarc.zafiro.voice.AppControlRunner
 import com.dremarc.zafiro.voice.AppScreen
 import com.dremarc.zafiro.voice.AppStep
@@ -32,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
 
@@ -41,8 +51,23 @@ object SystemAppControl {
         val service = SystemBridge.overlayService()
             ?: return ActionResult(false, tr("Activa la accesibilidad de Zafiro para controlar apps."))
         val store = AllowedAppsStore.get(context)
-        return AppControlRunner(BridgeAppScreen(store), AppControlOverlay(service)).run(app, packageName, steps)
+        val audit = FileAuditLog(File(context.filesDir, "agent/audit.jsonl"))
+        return AppControlRunner(BridgeAppScreen(store), AppControlOverlay(service), level = store.level) { report ->
+            runCatching { audit.append(auditEntry(packageName, report)) }
+        }.run(app, packageName, steps)
     }
+
+    /** Solo paquete, nivel y cuentas: nada de lo que había en pantalla. */
+    internal fun auditEntry(packageName: String, report: AppControlReport, now: Long = System.currentTimeMillis()) = AuditEntry(
+        timestamp = now,
+        event = if (report.ok) AuditEvent.EXECUTED else AuditEvent.INTERRUPTED,
+        action = "app_control",
+        fingerprint = packageName,
+        risk = ActionRisk.WRITE_INTERNAL,
+        level = ConnectionLevel.SAFE,
+        mode = RunMode.GATED,
+        detail = "nivel=${report.level.name} pasos=${report.done}/${report.total} sin_preguntar=${report.skipped}",
+    )
 }
 
 /** Pasos hechos con el servicio de accesibilidad, solo si la app sigue permitida. */
@@ -93,11 +118,13 @@ private class AppControlOverlay(private val service: AccessibilityService) : Ste
     private var ttsReady = false
     private var pendingSpeech: String? = null
 
-    override suspend fun ask(prompt: String, warning: String?): StepAnswer = withContext(Dispatchers.Main) {
+    override suspend fun ask(prompt: String, warning: String?): StepAnswer = ask(prompt, warning, StepRisk.MEDIUM)
+
+    override suspend fun ask(prompt: String, warning: String?, risk: StepRisk): StepAnswer = withContext(Dispatchers.Main) {
         speak(listOfNotNull(prompt, warning).joinToString(" "))
         val answer = withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
             suspendCancellableCoroutine<StepAnswer> { cont ->
-                show(prompt, warning) { choice ->
+                show(prompt, warning, risk) { choice ->
                     hide()
                     if (cont.isActive) cont.resume(choice)
                 }
@@ -106,6 +133,10 @@ private class AppControlOverlay(private val service: AccessibilityService) : Ste
         }
         hide()
         answer ?: StepAnswer.STOP
+    }
+
+    override fun inform(text: String) {
+        main.post { speak(text) }
     }
 
     override fun close() {
@@ -134,7 +165,7 @@ private class AppControlOverlay(private val service: AccessibilityService) : Ste
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE)
     }
 
-    private fun show(prompt: String, warning: String?, onAnswer: (StepAnswer) -> Unit) {
+    private fun show(prompt: String, warning: String?, risk: StepRisk, onAnswer: (StepAnswer) -> Unit) {
         hide()
         val card = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
@@ -145,7 +176,7 @@ private class AppControlOverlay(private val service: AccessibilityService) : Ste
             }
             elevation = dp(8).toFloat()
         }
-        card.addView(label("Zafiro", 13f, MUTED, bold = true))
+        card.addView(label("Zafiro · " + ConfirmationPolicy.label(risk), 13f, if (risk == StepRisk.HIGH) WARNING else MUTED, bold = true))
         card.addView(label(prompt, 17f, Color.WHITE).apply { setPadding(0, dp(6), 0, 0) })
         if (warning != null) card.addView(label(warning, 14f, WARNING).apply { setPadding(0, dp(8), 0, 0) })
         val row = LinearLayout(service).apply {

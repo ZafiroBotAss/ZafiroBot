@@ -55,9 +55,9 @@ object AiActionParser {
     """.trimIndent()
 
     /** Ajustes para consultar la IA: sin herramientas, y con un proveedor gratis si hay clave. */
-    fun plannerSettings(settings: AppSettings, modTools: String = ""): AppSettings {
+    fun plannerSettings(settings: AppSettings, modTools: String = "", persona: String = ""): AppSettings {
         val base = settings.copy(
-            systemPrompt = plannerPrompt(modTools),
+            systemPrompt = plannerPrompt(modTools, persona),
             webSearchEnabled = false,
             googleEnabled = false,
             extensionsEnabled = false,
@@ -100,11 +100,13 @@ object AiActionParser {
 
     const val MAX_MOD_TOOLS_CHARS = 2_000
 
-    fun plannerPrompt(modTools: String): String {
+    /** [persona]: estilo de voz ([VoicePersona.prompt]); va al final para no tapar las reglas del JSON. */
+    fun plannerPrompt(modTools: String, persona: String = ""): String {
         val extra = modTools.trim().take(MAX_MOD_TOOLS_CHARS)
-        if (extra.isEmpty()) return SYSTEM_PROMPT
-        return SYSTEM_PROMPT + "\n" +
+        val withMods = if (extra.isEmpty()) SYSTEM_PROMPT else SYSTEM_PROMPT + "\n" +
             "Extra actions from installed mods (same JSON format, use them only when the request clearly fits):\n" + extra
+        val style = persona.trim()
+        return if (style.isEmpty()) withMods else withMods + "\n" + style
     }
 
     private fun plannerProvider(settings: AppSettings): ChatProvider? =

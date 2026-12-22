@@ -17,6 +17,7 @@ import com.dremarc.zafiro.data.voice.SpeechEngines
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.data.voice.SpeechRequest
 import com.dremarc.zafiro.data.voice.SpeechSession
+import com.dremarc.zafiro.system.AllowedAppsStore
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
@@ -123,6 +124,7 @@ class VoiceController(
     /** Escucha si hablas mientras Zafiro habla, para callarse (se activa en Ajustes). */
     private val bargeIn = BargeInDetector(app)
     private val bargeInPrefs = BargeInPrefs(app)
+    private val styleStore = VoiceStyleStore(app)
 
     fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -435,12 +437,13 @@ class VoiceController(
 
     private fun finish(
         heard: String,
-        message: String,
+        plain: String,
         ok: Boolean,
         speak: Boolean,
         command: VoiceCommand? = null,
         private: Boolean = command?.speaksPrivateText() ?: true,
     ) {
+        val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro)
         if (command != null && !panelClosed) memory.remember(heard, command, message)
         _state.update {
             it.copy(
@@ -460,7 +463,7 @@ class VoiceController(
             val via = if (command.channel == MessageChannel.SMS) "SMS" else "WhatsApp"
             tr("¿Envío por {0} a {1}: «{2}»?", via, command.displayName ?: command.contact, command.text)
         }
-        is VoiceCommand.AppControl -> AppControlPlan.summary(command.app, command.steps)
+        is VoiceCommand.AppControl -> AppControlPlan.summary(command.app, command.steps, AllowedAppsStore.get(app).level)
         else -> tr("¿Confirmas?")
     }
 
@@ -469,7 +472,8 @@ class VoiceController(
         val context = memory.history()
         val previous = context.lastOrNull { it.role == Role.USER }?.text.orEmpty()
         val data = phoneContext?.snapshot(heard, previous) ?: PhoneSnapshot.EMPTY
-        val planner = data.attach(AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools()))
+        val persona = VoicePersona.prompt(styleStore.style, phoneContext?.userName())
+        val planner = data.attach(AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools(), persona))
         val raw = try {
             withTimeoutOrNull(AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
