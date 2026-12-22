@@ -46,6 +46,7 @@ internal fun WakeWordCard(refresh: Int) {
     val voskState by remember { VoskDownloader.shared(context) }.state.collectAsState()
     val wakeState by WakeWord.state.collectAsState()
     var enabled by remember { mutableStateOf(WakeWord.isEnabled(context)) }
+    var keepGoing by remember { mutableStateOf(WakeWord.keepConversation(context)) }
     val hasMic = remember(refresh) { WakeWord.hasMic(context) }
     val canOpen = remember(refresh) { QuickAccess.isAssistant(context) || Settings.canDrawOverlays(context) }
     val ready = voskState == VoskState.Ready && hasMic
@@ -53,7 +54,7 @@ internal fun WakeWordCard(refresh: Int) {
     SectionCard(title = tr("Despertar con «Zafiro»"), icon = ZIcons.Wave) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             MutedText(
-                tr("Di «Zafiro» y se abre el panel de voz. En reposo solo reconoce esa palabra, sin internet y sin enviar audio a la IA. Si pasan 5 segundos sin que le hables, vuelve a reposo."),
+                tr("Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha."),
             )
             Row(
                 modifier = Modifier
@@ -75,6 +76,21 @@ internal fun WakeWordCard(refresh: Int) {
                 enabled -> MutedText(stateText(wakeState))
             }
             if (enabled) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(value = keepGoing, role = Role.Switch) { on ->
+                            keepGoing = on
+                            WakeWord.setKeepConversation(context, on)
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(tr("Seguir conversando sin decir «Zafiro»"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = keepGoing, onCheckedChange = null)
+                }
+                MutedText(tr("Apagado es más estricto: cada orden empieza con «Zafiro». Encendido, tras cada respuesta te sigue escuchando unos segundos, y puede tomar lo que dices a otra persona."))
                 MutedText(tr("Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo."))
                 MutedText(tr("Gasta algo de batería: el micrófono queda encendido con una notificación fija. Puedes apagarlo desde esa notificación."))
                 if (!canOpen) {
@@ -106,6 +122,7 @@ private fun stateText(state: WakeState): String = when (state) {
     WakeState.Paused -> tr("En pausa mientras usas la voz.")
     WakeState.Retrying -> tr("No puedo abrir el micrófono; reintento con calma.")
     WakeState.Suspended -> tr("Otra app está usando el micrófono; sigo cuando lo suelte.")
+    WakeState.InCall -> tr("En pausa durante la llamada; vuelvo a escuchar al colgar.")
     WakeState.Muted -> tr("Android no me deja oír el micrófono. Abre Zafiro después de encender el teléfono y revisa que el micrófono no esté bloqueado.")
     is WakeState.Failed -> state.message
 }

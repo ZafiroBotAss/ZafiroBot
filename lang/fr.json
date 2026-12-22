@@ -1343,5 +1343,10 @@
  "Escucha más estable y que ignora mejor el sonido de videos y música (ajuste «Cuando suena música o un video»)": "Écoute plus stable qui ignore mieux le son des vidéos et de la musique (réglage « Quand de la musique ou une vidéo joue »)",
  "Voz de la nube por frases, con estilo cálido, y el texto aparece al ritmo de la voz": "Voix du cloud phrase par phrase, avec un style chaleureux, et le texte apparaît au rythme de la voix",
  "Órdenes de voz que entienden mejor «wasap», «yutub», números hablados y apps con nombres parecidos": "Commandes vocales qui comprennent mieux « wasap », « yutub », les nombres dits à voix haute et les applis aux noms proches",
- "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "Notification de « nouvelle mise à jour » et serveur vocal personnel optionnel (dossier server/)"
+ "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "Notification de « nouvelle mise à jour » et serveur vocal personnel optionnel (dossier server/)",
+ "Estás en una llamada: no escucho «Zafiro» hasta que cuelgues.": "Vous êtes en appel : je n’écoute pas « Zafiro » avant que vous raccrochiez.",
+ "Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha.": "Dites « Zafiro » et il écoute une commande, puis attend à nouveau le mot. Au repos, il ne reconnaît « Zafiro » qu’en début de phrase, hors ligne et sans envoyer d’audio à l’IA. Il n’écoute pas pendant un appel.",
+ "Seguir conversando sin decir «Zafiro»": "Continuer à parler sans dire « Zafiro »",
+ "Apagado es más estricto: cada orden empieza con «Zafiro». Encendido, tras cada respuesta te sigue escuchando unos segundos, y puede tomar lo que dices a otra persona.": "Désactivé, c’est plus strict : chaque commande commence par « Zafiro ». Activé, il continue d’écouter quelques secondes après chaque réponse et peut capter ce que vous dites à quelqu’un d’autre.",
+ "En pausa durante la llamada; vuelvo a escuchar al colgar.": "En pause pendant l’appel ; je réécoute quand vous raccrochez."
 }

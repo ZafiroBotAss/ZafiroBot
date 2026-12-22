@@ -7,6 +7,13 @@ import org.junit.Test
 
 class WakeRouteTest {
     @Test
+    fun orbWaitsForTheFirstListenBeforeClosing() {
+        assertEquals(OrbStep.WAIT, OrbSession.step(VoiceStatus.Idle, "", false, false, 300, started = false))
+        assertEquals(OrbStep.CLOSE, OrbSession.step(VoiceStatus.Idle, "", false, false, WakeSpec.SILENCE_CLOSE_MS, started = false))
+        assertEquals(OrbStep.CLOSE, OrbSession.step(VoiceStatus.Error, "", true, false, 0, started = false))
+    }
+
+    @Test
     fun orbOnlyWithPermissionAndSwitch() {
         assertEquals(WakeRoute.ORB, WakeRouting.route(true, true, true))
         assertEquals(WakeRoute.ASSISTANT_PANEL, WakeRouting.route(true, false, true))
@@ -38,7 +45,8 @@ class WakeRouteTest {
     fun orbHandsOverConfirmationsToThePanel() {
         assertEquals(OrbStep.HAND_OVER, OrbSession.step(VoiceStatus.Idle, "", false, true, 0))
         assertEquals(OrbStep.WAIT, OrbSession.step(VoiceStatus.Speaking, "x", false, false, 0))
-        assertEquals(OrbStep.LISTEN_AGAIN, OrbSession.step(VoiceStatus.Idle, "x", false, false, 0))
+        assertEquals(OrbStep.CLOSE, OrbSession.step(VoiceStatus.Idle, "x", false, false, 0))
+        assertEquals(OrbStep.LISTEN_AGAIN, OrbSession.step(VoiceStatus.Idle, "x", false, false, 0, keepGoing = true))
         assertEquals(OrbStep.CLOSE, OrbSession.step(VoiceStatus.Listening, "", false, false, 6_000))
         assertEquals(OrbStep.CLOSE, OrbSession.step(VoiceStatus.Error, "", true, false, 0))
     }

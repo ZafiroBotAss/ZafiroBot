@@ -82,6 +82,7 @@ class WakeLogicTest {
     fun grammarOnlyHasTheWakePhrases() {
         assertTrue(WakeSpec.GRAMMAR.contains("\"zafiro\""))
         assertTrue(WakeSpec.GRAMMAR.contains("[unk]"))
+        assertTrue("con señuelos", WakeSpec.GRAMMAR.contains("\"safari\""))
         assertEquals(1600, WakeSpec.FRAME_SAMPLES)
     }
 
@@ -93,8 +94,14 @@ class WakeLogicTest {
     }
 
     @Test
-    fun handsFreeKeepsTheConversationGoing() {
-        assertEquals(HandsFreeStep.LISTEN_AGAIN, HandsFree.step(VoiceStatus.Idle, "", hasError = false, pending = false, quietForMs = 0))
+    fun handsFreeClosesAfterTheAnswerByDefault() {
+        assertEquals(HandsFreeStep.CLOSE, HandsFree.step(VoiceStatus.Idle, "", hasError = false, pending = false, quietForMs = 0))
+        assertEquals(HandsFreeStep.WAIT, HandsFree.step(VoiceStatus.Speaking, "", false, false, 60_000))
+    }
+
+    @Test
+    fun handsFreeKeepsTheConversationGoingWhenAsked() {
+        assertEquals(HandsFreeStep.LISTEN_AGAIN, HandsFree.step(VoiceStatus.Idle, "", hasError = false, pending = false, quietForMs = 0, keepGoing = true))
         assertEquals(HandsFreeStep.WAIT, HandsFree.step(VoiceStatus.Speaking, "", false, false, 60_000))
         assertEquals(HandsFreeStep.WAIT, HandsFree.step(VoiceStatus.Thinking, "", false, false, 60_000))
     }

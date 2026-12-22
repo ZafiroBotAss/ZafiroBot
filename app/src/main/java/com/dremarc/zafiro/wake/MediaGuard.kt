@@ -1,20 +1,56 @@
 package com.dremarc.zafiro.wake
 
+import android.media.AudioAttributes
+import android.media.AudioManager
 import com.dremarc.zafiro.data.voice.AudioTuning
 import java.text.Normalizer
 
 object GrammarMatch {
     private val phrases = setOf("zafiro", "oye zafiro", "hola zafiro")
 
+    private fun plain(text: String): String = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .replace(Regex("[^a-z ]+"), " ")
+        .trim()
+        .replace(Regex(" +"), " ")
+
+    /** La frase es solo «Zafiro», «oye Zafiro» u «hola Zafiro», sin nada más. */
     fun exact(text: String?): Boolean {
         if (text.isNullOrBlank()) return false
-        val plain = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "")
-            .replace(Regex("[^a-z ]+"), " ")
-            .trim()
-            .replace(Regex(" +"), " ")
-        return plain in phrases
+        return plain(text) in phrases
     }
+
+    /** La frase EMPIEZA con «Zafiro» (o «oye/hola Zafiro»): «Zafiro, pon música» sí; «le dije a Zafiro» no. */
+    fun leads(text: String?): Boolean {
+        if (text.isNullOrBlank()) return false
+        val words = plain(text).split(' ')
+        return words.firstOrNull() == "zafiro" ||
+            (words.size >= 2 && words[0] in setOf("oye", "hola") && words[1] == "zafiro")
+    }
+}
+
+/**
+ * ¿Hay una llamada (de teléfono, WhatsApp, Meet, un chat de voz…) o suena el timbre? Entonces la
+ * escucha de «Zafiro» se pausa y suelta el micrófono: lo que dices en una llamada no es para Zafiro.
+ * Recibe datos sueltos para poder probarse sin Android.
+ */
+object CallGuard {
+    private val callModes = setOf(
+        AudioManager.MODE_RINGTONE,
+        AudioManager.MODE_IN_CALL,
+        AudioManager.MODE_IN_COMMUNICATION,
+        MODE_CALL_SCREENING,
+        MODE_CALL_REDIRECT,
+        MODE_COMMUNICATION_REDIRECT,
+    )
+
+    fun inCall(mode: Int, playbackUsages: Collection<Int>): Boolean =
+        mode in callModes || AudioAttributes.USAGE_VOICE_COMMUNICATION in playbackUsages
+
+    // Modos de Android 11 y 13 (sus valores no cambian; así compila con cualquier versión).
+    private const val MODE_CALL_SCREENING = 4
+    private const val MODE_CALL_REDIRECT = 5
+    private const val MODE_COMMUNICATION_REDIRECT = 6
 }
 
 class MediaGuard {
@@ -32,11 +68,25 @@ class MediaGuard {
 
     fun extraStartMs(media: Boolean): Int = if (media) MEDIA_EXTRA_START_MS else 0
 
+    /**
+     * ¿Despierta? Siempre pide un resultado final de Vosk ([isFinal]), con buena seguridad
+     * ([confident]) y que la frase empiece con «Zafiro» ([leads]). Si suena un vídeo o música,
+     * además la frase debe ser solo «Zafiro» ([exactGrammar]) y empezar con voz nueva ([onset]).
+     */
     @Synchronized
-    fun accept(media: Boolean, exactGrammar: Boolean, onset: Boolean, isFinal: Boolean, now: Long): Boolean {
+    fun accept(
+        media: Boolean,
+        exactGrammar: Boolean,
+        onset: Boolean,
+        isFinal: Boolean,
+        now: Long,
+        leads: Boolean = exactGrammar,
+        confident: Boolean = true,
+    ): Boolean {
         if (now < blockedUntil) return false
+        if (!isFinal || !confident || !leads) return false
         if (!media) return true
-        return exactGrammar && onset && isFinal
+        return exactGrammar && onset
     }
 
     @Synchronized

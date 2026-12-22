@@ -20,6 +20,9 @@ sealed interface WakeState {
     data object Retrying : WakeState
     data object Suspended : WakeState
 
+    /** Hay una llamada o suena el timbre: la escucha suelta el micrófono hasta que termine. */
+    data object InCall : WakeState
+
     /** El servicio corre, pero Android solo entrega silencio: no puede oírte. */
     data object Muted : WakeState
     data class Failed(val message: String) : WakeState
@@ -32,6 +35,7 @@ sealed interface WakeState {
 object WakeWord {
     private const val PREFS = "wake_word"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_KEEP_GOING = "keep_conversation"
 
     private val _state = MutableStateFlow<WakeState>(WakeState.Off)
     val state: StateFlow<WakeState> = _state.asStateFlow()
@@ -46,6 +50,17 @@ object WakeWord {
 
     fun isEnabled(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+
+    /**
+     * «Seguir conversando sin decir Zafiro». Apagado por defecto: cada «Zafiro» vale para una orden
+     * y luego vuelve a esperar la palabra, así no toma como orden lo que hablas con otra persona.
+     */
+    fun keepConversation(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_KEEP_GOING, false)
+
+    fun setKeepConversation(context: Context, on: Boolean) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_KEEP_GOING, on).apply()
+    }
 
     fun hasMic(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

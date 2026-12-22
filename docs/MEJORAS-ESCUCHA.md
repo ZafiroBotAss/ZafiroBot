@@ -4,6 +4,14 @@ Pedido de DREMARC (llamada del 22 dic 2026): que Zafiro esté "dormido" y solo d
 
 Este archivo son **pistas para Claude Code**, archivo por archivo. No cambia código. Revisado contra `main` en la versión 1.31.0 (commit e1498d6).
 
+## Estado (22 dic 2026, noche)
+Ya programado en la rama `claude/project-thread-1fpcp1` (pasa a `main` solo con `build.yml` en verde). Falta probarlo en el Redmi.
+- **Punto 1 hecho:** tras cada respuesta, el panel y la burbuja se cierran y vuelven a esperar «Zafiro». Interruptor nuevo «Seguir conversando sin decir «Zafiro»», apagado por defecto (`WakeWord.keepConversation`).
+- **Punto 2 hecho:** durante una llamada o con el timbre sonando, la escucha se pausa y suelta el micrófono (`CallGuard`, estado `WakeState.InCall`).
+- **Punto 3 hecho:** palabras señuelo en `WakeSpec.GRAMMAR`; solo despierta con un resultado final de Vosk que **empieza** con «Zafiro» (`GrammarMatch.leads`) y con seguridad de 0,75 o más (`WakeConfidence`, `AudioTuning.Wake.MIN_CONFIDENCE`). Si la voz termina sin que Vosk cierre la frase, se le pide el final antes de olvidarla.
+- **Punto 4 (huella de voz) pendiente.**
+- Para ver qué oye el portero: `adb logcat -s ZafiroWake` muestra cada «oído … seguridad=… -> despierta/ignorado».
+
 ## Qué se vio en el video (22 dic, 18 s)
 
 Me basé en fotogramas sacados del video, uno por segundo; no pude oír el audio.

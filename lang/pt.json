@@ -1343,5 +1343,10 @@
  "Escucha más estable y que ignora mejor el sonido de videos y música (ajuste «Cuando suena música o un video»)": "Escuta mais estável que ignora melhor o som de vídeos e música (ajuste «Quando toca música ou um vídeo»)",
  "Voz de la nube por frases, con estilo cálido, y el texto aparece al ritmo de la voz": "Voz da nuvem por frases, com estilo caloroso, e o texto aparece no ritmo da voz",
  "Órdenes de voz que entienden mejor «wasap», «yutub», números hablados y apps con nombres parecidos": "Comandos de voz que entendem melhor «wasap», «yutub», números falados e apps com nomes parecidos",
- "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "Aviso de «nova atualização» e servidor de voz próprio opcional (pasta server/)"
+ "Aviso de «actualización nueva» y servidor de voz propio opcional (carpeta server/)": "Aviso de «nova atualização» e servidor de voz próprio opcional (pasta server/)",
+ "Estás en una llamada: no escucho «Zafiro» hasta que cuelgues.": "Você está numa ligação: não escuto «Zafiro» até você desligar.",
+ "Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha.": "Diga «Zafiro» e ele escuta um comando; depois volta a esperar a palavra. Em repouso só reconhece «Zafiro» no começo da frase, sem internet e sem enviar áudio para a IA. Durante uma ligação não escuta.",
+ "Seguir conversando sin decir «Zafiro»": "Continuar conversando sem dizer «Zafiro»",
+ "Apagado es más estricto: cada orden empieza con «Zafiro». Encendido, tras cada respuesta te sigue escuchando unos segundos, y puede tomar lo que dices a otra persona.": "Desligado é mais rigoroso: cada comando começa com «Zafiro». Ligado, depois de cada resposta continua escutando alguns segundos e pode captar o que você diz a outra pessoa.",
+ "En pausa durante la llamada; vuelvo a escuchar al colgar.": "Em pausa durante a ligação; volto a escutar quando você desligar."
 }

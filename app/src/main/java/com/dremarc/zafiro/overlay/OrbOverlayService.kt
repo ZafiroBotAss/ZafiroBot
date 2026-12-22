@@ -63,6 +63,8 @@ class OrbOverlayService : Service() {
     private var controller: VoiceController? = null
     private var since = 0L
     private var heard = false
+    private var started = false
+    private var keepGoing = false
     private var closing = false
 
     private val tick = object : Runnable {
@@ -88,6 +90,7 @@ class OrbOverlayService : Service() {
         WakeWordService.panelAlive = true
         WakeWord.pause(WakePause.PANEL)
         since = SystemClock.elapsedRealtime()
+        keepGoing = WakeWord.keepConversation(this)
         voice.startListening()
         main.postDelayed(tick, TICK_MS)
         Log.d(TAG, "orbe visible")
@@ -134,6 +137,7 @@ class OrbOverlayService : Service() {
         val voice = controller ?: return
         val ui = voice.state.value
         if (ui.transcript.isNotBlank() || ui.status == VoiceStatus.Thinking || ui.status == VoiceStatus.Speaking) heard = true
+        if (ui.status != VoiceStatus.Idle) started = true
         when (
             OrbSession.step(
                 status = ui.status,
@@ -141,9 +145,11 @@ class OrbOverlayService : Service() {
                 hasError = ui.error != null,
                 pending = ui.pending != null,
                 quietForMs = SystemClock.elapsedRealtime() - since,
+                started = started,
+                keepGoing = keepGoing,
             )
         ) {
-            OrbStep.WAIT -> if (ui.status != VoiceStatus.Listening || ui.transcript.isNotBlank()) since = SystemClock.elapsedRealtime()
+            OrbStep.WAIT -> if (started && (ui.status != VoiceStatus.Listening || ui.transcript.isNotBlank())) since = SystemClock.elapsedRealtime()
             OrbStep.LISTEN_AGAIN -> {
                 since = SystemClock.elapsedRealtime()
                 voice.startListening()

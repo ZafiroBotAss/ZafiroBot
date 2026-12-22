@@ -2,6 +2,11 @@ package com.dremarc.zafiro.wake
 
 import com.dremarc.zafiro.data.voice.AudioTuning
 import com.dremarc.zafiro.voice.VoiceStatus
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import java.text.Normalizer
 import kotlin.math.log10
 import kotlin.math.sqrt
@@ -36,8 +41,12 @@ object WakeSpec {
     /** Si el panel no llegó a abrirse (el sistema lo bloqueó), se vuelve a escuchar tras esto. */
     const val PANEL_GRACE_MS = 15_000L
 
-    /** Vosk solo puede responder con estas frases o «[unk]» (cualquier otra cosa). */
-    const val GRAMMAR = """["zafiro", "oye zafiro", "hola zafiro", "[unk]"]"""
+    /**
+     * Vosk solo puede responder con estas frases o «[unk]» (cualquier otra cosa). Las palabras que
+     * suenan parecido («safari», «zafar»…) son señuelos: no despiertan nada, pero le dan a Vosk dónde
+     * poner lo que no es «Zafiro». Sin ellas, con tan pocas opciones, un sonido parecido salía como «zafiro».
+     */
+    const val GRAMMAR = """["zafiro", "oye zafiro", "hola zafiro", "safari", "zafar", "sabía", "sabido", "zapato", "suspiro", "a fin", "así", "fíjate", "sabroso", "zafra", "[unk]"]"""
 
     const val WORD = "zafiro"
 }
@@ -56,6 +65,29 @@ fun rmsDb(samples: ShortArray, count: Int = samples.size): Float {
 }
 
 const val SILENT_DB = -96f
+
+/**
+ * Seguridad que Vosk da a la palabra «zafiro» en un resultado final (con setWords(true) cada palabra
+ * trae su «conf», de 0 a 1). Devuelve la más alta, o null si el resultado no trae palabras.
+ */
+object WakeConfidence {
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    fun of(raw: String?, word: String = WakeSpec.WORD): Float? {
+        if (raw.isNullOrBlank()) return null
+        val obj = runCatching { json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: return null
+        val words = obj["result"] as? JsonArray ?: return null
+        return words.mapNotNull { item ->
+            val entry = item as? JsonObject ?: return@mapNotNull null
+            val text = runCatching { entry["word"]?.jsonPrimitive?.content }.getOrNull() ?: return@mapNotNull null
+            if (!WakeMatcher.matches(text) || text.lowercase().trim() != word) return@mapNotNull null
+            runCatching { entry["conf"]?.jsonPrimitive?.floatOrNull }.getOrNull()
+        }.maxOrNull()
+    }
+
+    /** Sin datos de seguridad no se bloquea: los demás filtros siguen en pie. */
+    fun enough(conf: Float?, min: Float = AudioTuning.Wake.MIN_CONFIDENCE): Boolean = conf == null || conf >= min
+}
 
 /** ¿Lo que entendió Vosk contiene «Zafiro»? Sin mayúsculas ni tildes. */
 object WakeMatcher {
@@ -93,8 +125,10 @@ class WakeConfirm(private val needed: Int = 2) {
 enum class HandsFreeStep { WAIT, LISTEN_AGAIN, CLOSE }
 
 /**
- * Conversación manos libres: tras cada respuesta vuelve a escuchar; si pasan
- * [WakeSpec.SILENCE_CLOSE_MS] sin que digas nada, o el reconocedor no oyó voz, se cierra.
+ * Conversación abierta con «Zafiro». Por defecto ([keepGoing] falso) es una orden por vez: tras la
+ * respuesta se cierra y Zafiro vuelve a esperar «Zafiro», así no toma como orden lo que dices a otra
+ * persona. Con «Seguir conversando» encendido, tras cada respuesta vuelve a escuchar. En los dos
+ * casos, si pasan [WakeSpec.SILENCE_CLOSE_MS] sin que digas nada, o el reconocedor no oyó voz, se cierra.
  */
 object HandsFree {
     fun step(
@@ -104,6 +138,7 @@ object HandsFree {
         pending: Boolean,
         quietForMs: Long,
         silenceMs: Long = WakeSpec.SILENCE_CLOSE_MS,
+        keepGoing: Boolean = false,
     ): HandsFreeStep = when (status) {
         VoiceStatus.Listening ->
             if (transcript.isBlank() && quietForMs >= silenceMs) HandsFreeStep.CLOSE else HandsFreeStep.WAIT
@@ -112,7 +147,8 @@ object HandsFree {
         VoiceStatus.Idle -> when {
             hasError -> HandsFreeStep.CLOSE
             pending -> if (quietForMs >= silenceMs) HandsFreeStep.CLOSE else HandsFreeStep.WAIT
-            else -> HandsFreeStep.LISTEN_AGAIN
+            keepGoing -> HandsFreeStep.LISTEN_AGAIN
+            else -> HandsFreeStep.CLOSE
         }
     }
 }

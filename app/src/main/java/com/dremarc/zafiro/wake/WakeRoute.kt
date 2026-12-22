@@ -33,15 +33,25 @@ object OrbCaption {
 enum class OrbStep { WAIT, LISTEN_AGAIN, CLOSE, HAND_OVER }
 
 object OrbSession {
+    /**
+     * [started]: ya empezó a escuchar al menos una vez. Antes de eso, un Idle es el arranque y no
+     * el final de la respuesta, así que se espera (con tope de [WakeSpec.SILENCE_CLOSE_MS]).
+     * [keepGoing]: «Seguir conversando sin decir Zafiro»; apagado, tras la respuesta se cierra.
+     */
     fun step(
         status: VoiceStatus,
         transcript: String,
         hasError: Boolean,
         pending: Boolean,
         quietForMs: Long,
+        started: Boolean = true,
+        keepGoing: Boolean = false,
     ): OrbStep {
         if (pending) return OrbStep.HAND_OVER
-        return when (HandsFree.step(status, transcript, hasError, false, quietForMs)) {
+        if (!started && status == VoiceStatus.Idle && !hasError) {
+            return if (quietForMs >= WakeSpec.SILENCE_CLOSE_MS) OrbStep.CLOSE else OrbStep.WAIT
+        }
+        return when (HandsFree.step(status, transcript, hasError, false, quietForMs, keepGoing = keepGoing)) {
             HandsFreeStep.WAIT -> OrbStep.WAIT
             HandsFreeStep.LISTEN_AGAIN -> OrbStep.LISTEN_AGAIN
             HandsFreeStep.CLOSE -> OrbStep.CLOSE

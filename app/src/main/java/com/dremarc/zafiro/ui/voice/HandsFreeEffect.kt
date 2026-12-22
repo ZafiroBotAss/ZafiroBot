@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.voice.VoiceController
 import com.dremarc.zafiro.voice.VoiceStatus
@@ -16,11 +17,14 @@ import com.dremarc.zafiro.wake.WakeWord
 import kotlinx.coroutines.delay
 
 /**
- * Panel abierto al decir «Zafiro»: tras cada respuesta vuelve a escuchar, y si pasan 5 segundos
- * sin que le hables se cierra y Zafiro vuelve a reposo (ahorra batería y consultas a la IA).
+ * Panel abierto al decir «Zafiro»: por defecto atiende una orden y se cierra, y Zafiro vuelve a
+ * esperar «Zafiro». Con «Seguir conversando» encendido, tras cada respuesta vuelve a escuchar. Si
+ * pasan 5 segundos sin que le hables se cierra (ahorra batería y consultas a la IA).
  */
 @Composable
 internal fun HandsFreeEffect(controller: VoiceController, close: () -> Unit) {
+    val context = LocalContext.current
+    val keepGoing = remember { WakeWord.keepConversation(context) }
     val ui by controller.state.collectAsStateWithLifecycle()
     var started by remember { mutableStateOf(false) }
     var heard by remember { mutableStateOf(false) }
@@ -36,6 +40,7 @@ internal fun HandsFreeEffect(controller: VoiceController, close: () -> Unit) {
                 hasError = ui.error != null,
                 pending = ui.pending != null,
                 quietForMs = SystemClock.elapsedRealtime() - since,
+                keepGoing = keepGoing,
             )
             when (step) {
                 HandsFreeStep.CLOSE -> {

@@ -39,6 +39,9 @@ object AudioTuning {
         const val COOLDOWN_MS = 10_000L
         const val SILENCE_CLOSE_MS = 5_000L
         const val PREROLL_FRAMES = 6
+
+        /** Seguridad mínima de Vosk para aceptar «zafiro» (0 a 1). Más alto = más estricto. */
+        const val MIN_CONFIDENCE = 0.75f
     }
 
     object Listen {

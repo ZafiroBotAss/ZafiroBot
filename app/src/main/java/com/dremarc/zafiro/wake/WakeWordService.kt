@@ -52,6 +52,8 @@ class WakeWordService : Service() {
     private var recordCallback: AudioManager.AudioRecordingCallback? = null
     private var mediaCheckedAt = 0L
     private var mediaPlaying = false
+    private var callCheckedAt = 0L
+    private var inCall = false
 
     /** Zafiro volvió a primer plano: se reabre el micrófono por si Android lo tenía silenciado. */
     @Volatile private var reopenMic = false
@@ -112,6 +114,8 @@ class WakeWordService : Service() {
                 tr("Otra app está usando el micrófono. Sigo cuando lo suelte.")
             WakeState.Paused -> tr("Escucha en pausa") to
                 tr("Zafiro está usando el micrófono; vuelvo a escuchar en cuanto termine.")
+            WakeState.InCall -> tr("Escucha en pausa") to
+                tr("Estás en una llamada: no escucho «Zafiro» hasta que cuelgues.")
             else -> tr("Escuchando «Zafiro»") to tr("Di «Zafiro» para hablarle. El audio no sale del teléfono.")
         }
         val notification = NotificationCompat.Builder(this, CHANNEL_LISTEN)
@@ -161,9 +165,12 @@ class WakeWordService : Service() {
         var listenFrames = 0
         val muted = MutedMicDetector()
         try {
-            recognizer = synchronized(VoskRuntime) { org.vosk.Recognizer(model, WakeSpec.SAMPLE_RATE.toFloat(), WakeSpec.GRAMMAR) }
+            recognizer = synchronized(VoskRuntime) {
+                org.vosk.Recognizer(model, WakeSpec.SAMPLE_RATE.toFloat(), WakeSpec.GRAMMAR).also { it.setWords(true) }
+            }
             while (running) {
-                val paused = WakeWord.pauses.value.isNotEmpty() || voiceBusy()
+                val calling = isInCall()
+                val paused = calling || WakeWord.pauses.value.isNotEmpty() || voiceBusy()
                 if (paused) {
                     closeMic(record)
                     record = null
@@ -172,7 +179,7 @@ class WakeWordService : Service() {
                     preroll.clear()
                     muted.reset()
                     machine.released()
-                    show(WakeState.Paused)
+                    show(if (calling) WakeState.InCall else WakeState.Paused)
                     Thread.sleep(250)
                     continue
                 }
@@ -242,11 +249,16 @@ class WakeWordService : Service() {
                     val toFeed = if (preroll.isNotEmpty()) preroll.toList().also { preroll.clear() } else listOf(chunk)
                     for (data in toFeed) {
                         val isFinal = rec.acceptWaveForm(data, data.size)
-                        val text = if (isFinal) VoskText.final(rec.result) else VoskText.partial(rec.partialResult)
-                        val candidate = if (isFinal) confirm.final(text) else confirm.partial(text)
-                        woke = candidate && guard.accept(media, GrammarMatch.exact(text), onset, isFinal, now)
+                        woke = if (isFinal) judgeFinal(rec.result, confirm, guard, media, onset, now)
+                        else {
+                            confirm.partial(VoskText.partial(rec.partialResult))
+                            false
+                        }
                         if (woke) break
                     }
+                    // Si la voz terminó sin que Vosk cerrara la frase, se le pide el final antes de olvidarla.
+                    val ending = !woke && (!open || listenFrames + 1 >= WakeSpec.LISTEN_MAX_FRAMES)
+                    if (ending) woke = judgeFinal(rec.finalResult, confirm, guard, media, onset, now)
                     woke
                 }
                 if (heard == null) {
@@ -285,6 +297,38 @@ class WakeWordService : Service() {
         }
     }
 
+    /** Un resultado final despierta solo si dice «Zafiro» al empezar, con seguridad, y pasa el guardia. */
+    private fun judgeFinal(raw: String?, confirm: WakeConfirm, guard: MediaGuard, media: Boolean, onset: Boolean, now: Long): Boolean {
+        val text = VoskText.final(raw)
+        if (!confirm.final(text)) return false
+        val conf = WakeConfidence.of(raw)
+        val ok = guard.accept(
+            media = media,
+            exactGrammar = GrammarMatch.exact(text),
+            onset = onset,
+            isFinal = true,
+            now = now,
+            leads = GrammarMatch.leads(text),
+            confident = WakeConfidence.enough(conf),
+        )
+        Log.d(TAG, "oído «$text» seguridad=$conf medios=$media -> ${if (ok) "despierta" else "ignorado"}")
+        return ok
+    }
+
+    /** ¿Hay una llamada o suena el timbre? Se revisa cada medio segundo, como los medios. */
+    private fun isInCall(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - callCheckedAt >= MEDIA_CHECK_MS) {
+            callCheckedAt = now
+            inCall = runCatching {
+                val audio = getSystemService(AudioManager::class.java)
+                val usages = audio.activePlaybackConfigurations.map { it.audioAttributes.usage }
+                CallGuard.inCall(audio.mode, usages)
+            }.getOrDefault(false)
+        }
+        return inCall
+    }
+
     private fun waitCalmly(ms: Long) {
         val end = SystemClock.elapsedRealtime() + ms
         while (running && SystemClock.elapsedRealtime() < end && WakeWord.pauses.value.isEmpty()) Thread.sleep(250)
@@ -304,6 +348,7 @@ class WakeWordService : Service() {
         WakeState.Retrying -> 2
         WakeState.Suspended -> 3
         WakeState.Paused -> 4
+        WakeState.InCall -> 5
         else -> 0
     }
 

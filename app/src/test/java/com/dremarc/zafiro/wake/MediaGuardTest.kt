@@ -34,7 +34,47 @@ class MediaGuardTest {
         assertFalse(guard.accept(true, exactGrammar = false, onset = true, isFinal = true, now = 0))
         assertFalse(guard.accept(true, exactGrammar = true, onset = false, isFinal = true, now = 0))
         assertFalse(guard.accept(true, exactGrammar = true, onset = true, isFinal = false, now = 0))
-        assertTrue(guard.accept(false, exactGrammar = false, onset = false, isFinal = false, now = 0))
+        assertFalse("sin medios también pide final", guard.accept(false, exactGrammar = true, onset = false, isFinal = false, now = 0))
+    }
+
+    @Test
+    fun withoutMediaThePhraseMustStartWithZafiroAndBeConfident() {
+        val guard = MediaGuard()
+        assertTrue(guard.accept(false, exactGrammar = false, onset = false, isFinal = true, now = 0, leads = true, confident = true))
+        assertFalse(guard.accept(false, exactGrammar = false, onset = false, isFinal = true, now = 0, leads = false, confident = true))
+        assertFalse(guard.accept(false, exactGrammar = true, onset = true, isFinal = true, now = 0, leads = true, confident = false))
+    }
+
+    @Test
+    fun leadsOnlyWhenZafiroOpensThePhrase() {
+        assertTrue(GrammarMatch.leads("zafiro"))
+        assertTrue(GrammarMatch.leads("Zafiro [unk]"))
+        assertTrue(GrammarMatch.leads("oye zafiro"))
+        assertFalse(GrammarMatch.leads("[unk] zafiro"))
+        assertFalse(GrammarMatch.leads("safari"))
+        assertFalse(GrammarMatch.leads("oye"))
+        assertFalse(GrammarMatch.leads(null))
+    }
+
+    @Test
+    fun confidenceComesFromVoskWords() {
+        val raw = """{"result":[{"conf":0.62,"word":"zafiro","start":0.1,"end":0.5},{"conf":1.0,"word":"[unk]"}],"text":"zafiro [unk]"}"""
+        assertEquals(0.62f, WakeConfidence.of(raw)!!, 0.001f)
+        assertFalse(WakeConfidence.enough(WakeConfidence.of(raw)))
+        assertTrue(WakeConfidence.enough(0.9f))
+        assertEquals(null, WakeConfidence.of("""{"text":"zafiro"}"""))
+        assertTrue("sin datos no bloquea", WakeConfidence.enough(null))
+        assertEquals(null, WakeConfidence.of("no es json"))
+    }
+
+    @Test
+    fun callsPauseTheListening() {
+        assertTrue(CallGuard.inCall(android.media.AudioManager.MODE_IN_CALL, emptyList()))
+        assertTrue(CallGuard.inCall(android.media.AudioManager.MODE_IN_COMMUNICATION, emptyList()))
+        assertTrue(CallGuard.inCall(android.media.AudioManager.MODE_RINGTONE, emptyList()))
+        assertTrue(CallGuard.inCall(android.media.AudioManager.MODE_NORMAL, listOf(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)))
+        assertFalse(CallGuard.inCall(android.media.AudioManager.MODE_NORMAL, listOf(android.media.AudioAttributes.USAGE_MEDIA)))
+        assertFalse(CallGuard.inCall(android.media.AudioManager.MODE_NORMAL, emptyList()))
     }
 
     @Test
