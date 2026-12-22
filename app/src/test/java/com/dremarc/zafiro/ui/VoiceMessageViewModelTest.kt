@@ -45,6 +45,22 @@ class VoiceMessageViewModelTest {
         repeat(100) { if (state.value == MessageState.Sent) return@runBlocking; delay(20) }
     }
 
+    @Test fun learnsOnlyWhenTheUserEditsTheDictation() {
+        val learned = CopyOnWriteArrayList<Pair<String, String>>()
+        val v = VoiceMessageViewModel(sender, settings, undoMillis = 10_000, sendScope = scope, learn = { a, b -> learned += a to b })
+        v.onListeningStarted()
+        v.onFinalSpeech("dile a Mari que ya voy")
+        assertTrue(learned.isEmpty())
+        v.undo()
+        v.onTextChange("dile a Marí que ya voy")
+        v.submit()
+        assertEquals(listOf("dile a Mari que ya voy" to "dile a Marí que ya voy"), learned.toList())
+        v.undo()
+        v.onTextChange("otra cosa escrita a mano")
+        v.submit()
+        assertEquals(1, learned.size)
+    }
+
     @Test fun leavingDuringUndoStillSendsAndNotifies() {
         val v = vm()
         v.onTextChange("hola")

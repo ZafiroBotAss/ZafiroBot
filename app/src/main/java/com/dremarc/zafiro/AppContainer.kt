@@ -102,6 +102,10 @@ class AppContainer(context: Context) {
             FileAuditLog(File(dir, "audit.jsonl")),
         )
     }
+    /** Aprende «oído → querido» de un dictado que el usuario editó. Solo en el teléfono. */
+    val learnTranscript: (String, String) -> Unit = { dictated, edited ->
+        com.dremarc.zafiro.data.voice.TranscriptStore.get(appContext).learn(dictated, edited)
+    }
     val reminders: ReminderService = ReminderRuntime.get(context.applicationContext, actionGate)
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
     val assistantRepository: AssistantRepository by lazy {

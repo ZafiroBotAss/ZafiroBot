@@ -38,6 +38,7 @@ class VoiceMessageViewModel(
     private val gate: ActionGate = ActionGate(OnceLedger(InMemoryLedgerStore()), InMemoryAuditLog()),
     private val sendScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val onOrphanResult: (String) -> Unit = {},
+    private val learn: (dictated: String, edited: String) -> Unit = { _, _ -> },
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<MessageState>(MessageState.Idle)
@@ -47,6 +48,9 @@ class VoiceMessageViewModel(
     val text: StateFlow<String> = mutableText.asStateFlow()
 
     private var pending: Job? = null
+
+    /** Último texto dictado: si el usuario lo corrige antes de enviar, se aprende la corrección. */
+    private var dictated: String? = null
 
     @Volatile
     private var released = false
@@ -75,6 +79,7 @@ class VoiceMessageViewModel(
     fun onFinalSpeech(value: String) {
         if (mutableState.value !is MessageState.Listening) return
         mutableText.value = value
+        dictated = value
         mutableState.value = MessageState.Idle
         submit()
     }
@@ -84,6 +89,12 @@ class VoiceMessageViewModel(
         if (!config.ready) {
             mutableState.update { if (MessageFlow.busy(it)) it else MessageState.Error(tr("Falta el token del bot de Telegram. Añádelo en Ajustes.")) }
             return
+        }
+        dictated?.let { heard ->
+            if (heard != mutableText.value) {
+                learn(heard, mutableText.value)
+                dictated = null
+            }
         }
         val parsed = MessageCommandParser(config.contacts, config.defaultChatId).parse(mutableText.value)
         val before = mutableState.value

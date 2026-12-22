@@ -12,6 +12,9 @@ import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.radar.RadarData
 import com.dremarc.zafiro.memory.MemoryService
+import com.dremarc.zafiro.memory.MemorySource
+import com.dremarc.zafiro.memory.MemoryStatus
+import com.dremarc.zafiro.voice.VoicePersona
 import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.system.NotificationInfo
 import com.dremarc.zafiro.system.NotificationStore
@@ -62,6 +65,25 @@ class AndroidPhoneContext(
         PendingAnswer.build(reminders.all(), data.reminders, data.items.size, System.currentTimeMillis(), ZoneId.systemDefault())
     }
 
+    @Volatile private var cachedName: Pair<Long, String?>? = null
+
+    /** Se consulta como mucho cada pocos minutos: es para la voz, no hace falta más. */
+    override suspend fun userName(): String? = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        cachedName?.let { (at, name) -> if (now - at < NAME_TTL_MS) return@withContext name }
+        val name = try {
+            if (settings.load().memory && memory.enabled()) {
+                VoicePersona.userName(memory.list().filter { it.source == MemorySource.USER && it.status == MemoryStatus.ACTIVE }.map { it.text })
+            } else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        cachedName = now to name
+        name
+    }
+
     private inline fun <T> read(fallback: T, block: () -> T): T = runCatching(block).getOrDefault(fallback)
 
     private fun notifications(): List<NotificationInfo>? =
@@ -102,6 +124,7 @@ class AndroidPhoneContext(
 
     private companion object {
         const val DAYS_AHEAD = 7L
+        const val NAME_TTL_MS = 5 * 60_000L
         const val MAX_READ = 30
     }
 }

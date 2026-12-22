@@ -101,7 +101,11 @@ internal fun VoiceAssistantSection() {
 
     VoiceOutputCard()
 
+    VoiceStyleCard()
+
     SpeechEngineCard()
+
+    TranscriptCard()
 
     BargeInCard()
 

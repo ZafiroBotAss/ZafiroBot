@@ -53,6 +53,8 @@ data class SpeechRequest(
     val minimumLengthMs: Long? = null,
     /** Tras un ERROR_CLIENT del predeterminado, pedir uno real (ver [SpeechRecognizers]). */
     val forceExplicitSystem: Boolean = false,
+    /** Palabras hacia las que inclinar el reconocedor de Android 13+ ([SpeechVocabulary]). */
+    val biasing: List<String> = emptyList(),
 )
 
 /** Punto único para escuchar: elige el motor según Ajustes y cae al del sistema si el elegido falla. */
@@ -75,8 +77,13 @@ object SpeechEngines {
     }
 
     /** Empieza a escuchar. Debe llamarse desde el hilo principal. */
-    fun start(context: Context, request: SpeechRequest, callbacks: SpeechCallbacks): SpeechSession =
-        FallbackSession(context.applicationContext, request, plan(context, request), callbacks).also { it.begin() }
+    fun start(context: Context, request: SpeechRequest, callbacks: SpeechCallbacks): SpeechSession {
+        val withWords = if (Build.VERSION.SDK_INT >= BIASING_MIN_SDK) request.copy(biasing = SpeechVocabulary.current(context)) else request
+        return FallbackSession(context.applicationContext, withWords, plan(context, withWords), callbacks).also { it.begin() }
+    }
+
+    /** Primer Android con EXTRA_BIASING_STRINGS. */
+    const val BIASING_MIN_SDK = 33
 }
 
 /**
@@ -125,7 +132,8 @@ private class FallbackSession(
             override fun onFinal(text: String?) {
                 if (closed) return
                 ended()
-                callbacks.onFinal(text)
+                // Correcciones aprendidas y limpieza antes de que lo lea nadie (orden o dictado).
+                callbacks.onFinal(text?.let { TranscriptStore.get(context).command(it) }?.takeIf { it.isNotBlank() } ?: text)
             }
             override fun onError(code: Int) {
                 if (closed) return
@@ -232,6 +240,9 @@ internal fun intent(request: SpeechRequest, offline: Boolean): Intent =
         request.completeSilenceMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, it) }
         request.possiblyCompleteMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, it) }
         request.minimumLengthMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, it) }
+        if (request.biasing.isNotEmpty() && Build.VERSION.SDK_INT >= SpeechEngines.BIASING_MIN_SDK) {
+            putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(request.biasing))
+        }
     }
 
 /**

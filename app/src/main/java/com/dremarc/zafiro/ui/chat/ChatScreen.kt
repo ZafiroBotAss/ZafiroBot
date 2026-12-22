@@ -104,6 +104,7 @@ fun ChatScreen(
 
     var listening by remember { mutableStateOf(false) }
     var draftBeforeSpeech by remember { mutableStateOf("") }
+    var dictated by remember { mutableStateOf<String?>(null) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingSavePath by remember { mutableStateOf<String?>(null) }
     var renameTarget by remember { mutableStateOf<Conversation?>(null) }
@@ -138,7 +139,10 @@ fun ChatScreen(
         listening = true
         speech.start(
             onPartialText = { viewModel.onDraftChange(draftBeforeSpeech + it) },
-            onFinalText = { viewModel.onDraftChange(draftBeforeSpeech + it) },
+            onFinalText = {
+                dictated = draftBeforeSpeech + it
+                viewModel.onDraftChange(draftBeforeSpeech + it)
+            },
             onFailure = { message ->
                 listening = false
                 viewModel.notify(message)
@@ -239,7 +243,14 @@ fun ChatScreen(
                 onMicClick = { onMicClick() },
                 onOpenVoice = onOpenVoice,
                 onImageClick = { viewModel.onImageButton() },
-                onSend = { viewModel.send() },
+                onSend = {
+                    // Si corregiste lo dictado antes de enviar, Zafiro aprende el cambio (solo en el teléfono).
+                    dictated?.let { heard ->
+                        if (heard != state.draft) (context.applicationContext as ZafiroApplication).container.learnTranscript(heard, state.draft)
+                    }
+                    dictated = null
+                    viewModel.send()
+                },
                 onStop = { viewModel.stopGeneration() },
                 extensionsEnabled = state.settings.extensionsEnabled,
                 onToggleExtensions = { enable ->

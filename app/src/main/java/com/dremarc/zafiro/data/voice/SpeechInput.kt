@@ -40,7 +40,7 @@ class SpeechInput(private val context: Context) {
                 override fun onPartial(text: String) = onPartialText(text)
 
                 override fun onFinal(text: String?) {
-                    text?.let(onFinalText)
+                    text?.let { onFinalText(TranscriptStore.get(context).dictation(it)) }
                     release()
                     onFinished()
                 }

@@ -61,6 +61,24 @@ La computadora en la nube no puede bajar de `dl.google.com`, así que no compila
 4. **Reconocimiento de voz mejor:** opción sin conexión (por ejemplo Vosk o Whisper pequeño) con el del sistema como respaldo. Medir peso de la APK y batería.
 5. **Control de apps más amplio:** vía accesibilidad, con confirmación antes de cada paso y lista de apps permitidas.
 
+## Voz amigable, confirmación y transcripción
+Rama `voz-amigable` (desde 1.30.0). Todo en el teléfono, sin dependencias nuevas, sin animaciones.
+1. **Estilo de voz** (Ajustes → Asistente de voz): Amigable (por defecto), Neutral o Breve. Cambia solo cómo se escribe la respuesta.
+2. La IA de la voz recibe una instrucción corta de personalidad: cálida, español neutro peruano, frases cortas, sin halagos ni datos inventados.
+3. Usa tu nombre solo si está en la memoria (dicho por ti: «me llamo…»). El formato JSON y las confirmaciones no cambian.
+4. Resultados locales con un toque cálido («¡Listo!», «Uy, …») en Amigable; en Breve, solo la primera frase de un éxito.
+5. **Nivel de confirmación** (Ajustes → Control de apps): 1) Cada paso (por defecto), 2) Solo pasos con riesgo, 3) Un sí por plan.
+6. Nivel 2: pulsar, escribir y enviar siempre preguntan; bajar, subir y volver se hacen solos (avisando en voz alta).
+7. Nivel 3: el sí del plan vale para lo seguro; escribir, enviar, salir de la app (volver) y palabras delicadas preguntan.
+8. Ningún nivel toca: lista de apps, bloqueo de bancos, contraseñas y navegadores, campo de contraseña, pantalla bloqueada, máximo 8 pasos y 2 minutos, parar si cambia la app, y el sí de cada paso solo con botón.
+9. `ConfirmationPolicy` es pura y con pruebas; la tarjeta muestra el riesgo del paso y el registro de auditoría guarda el nivel.
+10. **Vocabulario**: nombres de contactos (si ya diste permiso), apps instaladas, nombres de la memoria y palabras corregidas sesgan el reconocedor de Android 13+.
+11. Vosk no se sesga: su gramática solo deja decir las palabras de la lista y rompería el dictado libre.
+12. **Correcciones aprendidas**: si editas un dictado antes de enviarlo, Zafiro guarda «oído → querido» (máx. 200, se borra lo más viejo) y lo aplica antes de entender la orden.
+13. Se ven y se borran en Ajustes → Asistente de voz → Transcripción. Solo aprenden de tus ediciones y nunca salen del teléfono.
+14. **Limpieza del texto**: quita «eh», «mmm» y palabras repetidas, pasa «las ocho y media» a 8:30 y «veinte minutos» a 20, y en dictados pone mayúscula y punto.
+15. Un interruptor «Texto tal cual» desactiva la limpieza. Falta probar todo en el Redmi.
+
 ## Pendiente de mi parte
 - Probar la voz local "claude" en el Redmi (1.24.0). Si me gusta, se publica.
 - **Bot de WhatsApp por terminal:** cualquier conexión no oficial (incluida la de terminal) puede hacer que suspendan el número, aunque mande pocos mensajes. Si lo hago, primero con un chip aparte; la vía oficial es la API de WhatsApp Business (tiene costo). No empezar este punto hasta que yo decida.

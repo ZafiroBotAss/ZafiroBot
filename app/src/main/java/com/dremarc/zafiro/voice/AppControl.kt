@@ -30,6 +30,12 @@ interface StepConfirmer {
     /** Muestra y dice [prompt]; [warning] avisa si el paso parece enviar, pagar o borrar algo. */
     suspend fun ask(prompt: String, warning: String?): StepAnswer
 
+    /** Igual que [ask], con el riesgo del paso para mostrarlo en la tarjeta. */
+    suspend fun ask(prompt: String, warning: String?, risk: StepRisk): StepAnswer = ask(prompt, warning)
+
+    /** Dice lo que va a hacer sin preguntar (pasos que el nivel de confirmación deja pasar). */
+    fun inform(text: String) {}
+
     /** Quita la tarjeta y la voz al terminar. */
     fun close()
 }
@@ -153,8 +159,20 @@ object AppControlPlan {
     }
 
     /** Lo que se pregunta en el panel antes de empezar. */
-    fun summary(app: String, steps: List<AppStep>): String =
-        tr("¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).", app, steps.size)
+    fun summary(app: String, steps: List<AppStep>, level: ConfirmationLevel = ConfirmationLevel.EVERY_STEP): String = when (level) {
+        ConfirmationLevel.EVERY_STEP -> tr("¿Controlo {0}? Te pediré un sí antes de cada paso ({1} en total).", app, steps.size)
+        ConfirmationLevel.RISKY_ONLY -> tr("¿Controlo {0}? Son {1} pasos; te pediré un sí antes de pulsar o escribir.", app, steps.size)
+        ConfirmationLevel.ONE_PER_PLAN -> tr("¿Controlo {0}? Son {1} pasos; con este sí hago los sencillos y te pregunto los delicados.", app, steps.size)
+    }
+
+    /** Lo que se dice al hacer un paso sin preguntar. */
+    fun doing(step: AppStep, app: String, target: StepTarget? = null): String = when (step.kind) {
+        AppStepKind.TAP -> tr("Pulso «{0}» en {1}.", shown(target?.label ?: step.target), app)
+        AppStepKind.TYPE -> tr("Escribo «{0}» en {1}.", step.text, app)
+        AppStepKind.SCROLL_DOWN -> tr("Bajo la pantalla en {0}.", app)
+        AppStepKind.SCROLL_UP -> tr("Subo la pantalla en {0}.", app)
+        AppStepKind.BACK -> tr("Vuelvo atrás en {0}.", app)
+    }
 
     /** Lo que se muestra y se dice antes de un paso, con el nombre real del botón o campo. */
     fun describe(step: AppStep, app: String, target: StepTarget? = null): String = when (step.kind) {
@@ -198,6 +216,9 @@ object AppControlPlan {
     private val SPACES = Regex("\\s+")
 }
 
+/** Resumen de una ejecución para el registro de auditoría: nivel, pasos hechos y cuántos sin preguntar. */
+data class AppControlReport(val level: ConfirmationLevel, val total: Int, val done: Int, val skipped: Int, val ok: Boolean)
+
 /**
  * Hace los pasos de uno en uno: cada uno se pregunta antes y solo se hace con un sí. Para todo si el
  * usuario dice parar, si cambia de app, si la app deja de estar permitida, si un paso falla o si se acaba
@@ -210,11 +231,21 @@ class AppControlRunner(
     private val waitMs: Long = 5_000,
     private val settleMs: Long = 700,
     private val timeLimitMs: Long = AppControlPlan.TIME_LIMIT_MS,
+    private val level: ConfirmationLevel = ConfirmationLevel.EVERY_STEP,
+    private val report: (AppControlReport) -> Unit = {},
 ) {
+    private var done = 0
+    private var skipped = 0
+
     suspend fun run(app: String, packageName: String, steps: List<AppStep>): ActionResult {
+        done = 0
+        skipped = 0
+        return runSteps(app, packageName, steps).also { report(AppControlReport(level, steps.size, done, skipped, it.ok)) }
+    }
+
+    private suspend fun runSteps(app: String, packageName: String, steps: List<AppStep>): ActionResult {
         if (steps.isEmpty() || steps.size > AppControlPlan.MAX_STEPS) return ActionResult(false, tr("No he entendido la orden."))
         val start = clock()
-        var done = 0
         try {
             for (step in steps) {
                 if (clock() - start > timeLimitMs) return stopped(tr("Se acabó el tiempo y me detuve."), done)
@@ -227,10 +258,17 @@ class AppControlRunner(
                         return stopped(tr("No escribo en campos de contraseña y me detuve."), done)
                     }
                 }
-                when (confirmer.ask(AppControlPlan.describe(step, app, target), AppControlPlan.warning(step, target))) {
-                    StepAnswer.YES -> Unit
-                    StepAnswer.STOP -> return stopped(tr("Me detengo."), done, ok = true)
-                    StepAnswer.TIMEOUT -> return stopped(tr("No respondiste a tiempo y me detuve."), done, ok = true)
+                val warning = AppControlPlan.warning(step, target)
+                if (ConfirmationPolicy.mustAsk(level, step, sensitive = warning != null)) {
+                    val risk = ConfirmationPolicy.risk(step, sensitive = warning != null)
+                    when (confirmer.ask(AppControlPlan.describe(step, app, target), warning, risk)) {
+                        StepAnswer.YES -> Unit
+                        StepAnswer.STOP -> return stopped(tr("Me detengo."), done, ok = true)
+                        StepAnswer.TIMEOUT -> return stopped(tr("No respondiste a tiempo y me detuve."), done, ok = true)
+                    }
+                } else {
+                    skipped++
+                    confirmer.inform(AppControlPlan.doing(step, app, target))
                 }
                 // Mientras se preguntaba el usuario pudo cambiar de app: se comprueba otra vez.
                 if (clock() - start > timeLimitMs) return stopped(tr("Se acabó el tiempo y me detuve."), done)

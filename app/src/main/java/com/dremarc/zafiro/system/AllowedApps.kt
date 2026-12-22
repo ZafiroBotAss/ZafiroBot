@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
+import com.dremarc.zafiro.voice.ConfirmationLevel
+import com.dremarc.zafiro.voice.ConfirmationPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +70,13 @@ class AllowedAppsStore private constructor(context: Context) {
     private val _allowed = MutableStateFlow(read())
     val allowed: StateFlow<Set<String>> = _allowed.asStateFlow()
 
+    /** Cuánto pregunta el control de apps; por defecto, cada paso. */
+    var level: ConfirmationLevel
+        get() = ConfirmationPolicy.parse(prefs.getString(KEY_LEVEL, null))
+        set(value) {
+            prefs.edit().putString(KEY_LEVEL, value.name).apply()
+        }
+
     fun access(packageName: String?, windowClass: String? = null, windowTitle: String? = null): AppAccess =
         AllowedAppsPolicy.access(packageName, _allowed.value, own, windowClass, windowTitle, browsers())
 
@@ -102,6 +111,7 @@ class AllowedAppsStore private constructor(context: Context) {
     companion object {
         private const val PREFS = "app_control"
         private const val KEY = "allowed_packages"
+        private const val KEY_LEVEL = "confirm_level"
         private const val BROWSERS_TTL_MS = 30_000L
 
         @Volatile private var instance: AllowedAppsStore? = null
