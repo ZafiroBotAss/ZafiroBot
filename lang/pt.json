@@ -1330,5 +1330,8 @@
  "Nada pendiente para hoy.": "Nada pendente para hoje.",
  "Radar, WhatsApp, uso, Terminal y más ideas": "Radar, WhatsApp, uso, Terminal e mais ideias",
  "Ver pendientes": "Ver pendências",
- "{0} pendientes para hoy. Lo próximo: {1}": "{0} pendências para hoje. Próxima: {1}"
+ "{0} pendientes para hoy. Lo próximo: {1}": "{0} pendências para hoje. Próxima: {1}",
+ "Primero baja la voz sin internet en Ajustes → Voz y micrófono → Más opciones → Reconocimiento de voz.": "Primeiro baixe a voz sem internet em Configurações → Voz e microfone → Mais opções → Reconhecimento de voz.",
+ "Falta el permiso de micrófono: dalo en Ajustes → Voz y micrófono.": "Falta a permissão do microfone: conceda em Configurações → Voz e microfone.",
+ "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "A acessibilidade do Zafiro está desligada. Ative em Configurações → Privacidade e segurança → Acessibilidade."
 }

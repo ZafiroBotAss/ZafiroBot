@@ -70,8 +70,8 @@ internal fun WakeWordCard(refresh: Int) {
                 Switch(checked = enabled, onCheckedChange = null, enabled = ready || enabled)
             }
             when {
-                voskState != VoskState.Ready -> MutedText(tr("Primero baja Vosk en «Reconocimiento de voz», más arriba."))
-                !hasMic -> MutedText(tr("Falta el permiso de micrófono (más abajo)."))
+                voskState != VoskState.Ready -> MutedText(tr("Primero baja la voz sin internet en Ajustes → Voz y micrófono → Más opciones → Reconocimiento de voz."))
+                !hasMic -> MutedText(tr("Falta el permiso de micrófono: dalo en Ajustes → Voz y micrófono."))
                 enabled -> MutedText(stateText(wakeState))
             }
             if (enabled) {

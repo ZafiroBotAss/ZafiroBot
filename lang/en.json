@@ -1330,5 +1330,8 @@
  "Nada pendiente para hoy.": "Nothing to do today.",
  "Radar, WhatsApp, uso, Terminal y más ideas": "Radar, WhatsApp, usage, Terminal and more ideas",
  "Ver pendientes": "See to-dos",
- "{0} pendientes para hoy. Lo próximo: {1}": "{0} to-dos for today. Next: {1}"
+ "{0} pendientes para hoy. Lo próximo: {1}": "{0} to-dos for today. Next: {1}",
+ "Primero baja la voz sin internet en Ajustes → Voz y micrófono → Más opciones → Reconocimiento de voz.": "First download the offline voice in Settings → Voice and microphone → More options → Speech recognition.",
+ "Falta el permiso de micrófono: dalo en Ajustes → Voz y micrófono.": "Microphone permission is missing: grant it in Settings → Voice and microphone.",
+ "La accesibilidad de Zafiro está apagada. Actívala en Ajustes → Privacidad y seguridad → Accesibilidad.": "Zafiro's accessibility is off. Turn it on in Settings → Privacy and security → Accessibility."
 }
