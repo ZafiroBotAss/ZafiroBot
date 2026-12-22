@@ -35,6 +35,7 @@ object AiActionParser {
         youtube_video {"channel": string, "query": string, "which": "latest" | "search"}  (latest: newest video of a channel; search: a specific video, query = its topic)
         list_apps {}
         read_notifications {}
+        media_control {"action": "pause" | "resume" | "next" | "previous" | "stop" | "restart" | "volume_up" | "volume_down" | "mute" | "unmute" | "what_playing"}  (controls the music or video already playing; "dale a continuar a la canción" -> resume, "baja el volumen" -> volume_down)
         app_control {"app": string, "steps": [{"do": "tap", "target": string} | {"do": "type", "text": string, "submit": boolean} | {"do": "scroll", "direction": "down" | "up"} | {"do": "back"}]}  (do something inside an app when no other action covers it; target is the visible text of a button or tab; at most 8 steps; the app opens by itself, so never add open_app; the user confirms every step)
         reply {"text": string}  (your own spoken answer, for everything that is not a phone action)
         none {}  (only for unintelligible input)
@@ -76,7 +77,7 @@ object AiActionParser {
 
     val ACTIONS: Set<String> = setOf(
         "open_app", "open_url", "call", "send_message", "set_alarm", "set_timer", "navigate",
-        "web_search", "search", "play_music", "youtube_video", "list_apps", "read_notifications", "reply",
+        "web_search", "search", "play_music", "youtube_video", "list_apps", "read_notifications", "media_control", "reply",
     )
 
     /** [VoiceCommand.ModMacro.modId] de las varias acciones pedidas a la IA de una vez. */
@@ -250,6 +251,8 @@ object AiActionParser {
             "play_music" -> cleanQuery(text("query")).let { VoiceCommand.PlayMusic(it.query, text("app").ifEmpty { it.app }) }
             "list_apps" -> VoiceCommand.ListApps
             "read_notifications" -> VoiceCommand.ReadNotifications
+            "media_control" -> MediaAction.entries.firstOrNull { it.name.equals(text("action"), ignoreCase = true) }
+                ?.let { VoiceCommand.MediaControl(it) }
             "reply" -> text("text").ifEmpty { null }?.let { VoiceCommand.Reply(it) }
             else -> null
         }
