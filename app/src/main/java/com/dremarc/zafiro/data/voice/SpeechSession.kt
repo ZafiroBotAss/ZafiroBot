@@ -48,6 +48,9 @@ data class SpeechRequest(
     val languageTag: String,
     /** Silencio que cierra la frase; null = el del motor. */
     val completeSilenceMs: Long? = null,
+    /** Silencio tras el que la frase quizá terminó, y duración mínima: evitan cortes tempranos. */
+    val possiblyCompleteMs: Long? = null,
+    val minimumLengthMs: Long? = null,
     /** Tras un ERROR_CLIENT del predeterminado, pedir uno real (ver [SpeechRecognizers]). */
     val forceExplicitSystem: Boolean = false,
 )
@@ -227,6 +230,8 @@ internal fun intent(request: SpeechRequest, offline: Boolean): Intent =
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         if (offline) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         request.completeSilenceMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, it) }
+        request.possiblyCompleteMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, it) }
+        request.minimumLengthMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, it) }
     }
 
 /**
@@ -244,6 +249,7 @@ private class VoskSession(
     private val main = Handler(Looper.getMainLooper())
     private var done = false
     private var lastPartial: String? = null
+    private var effects: MicEffects? = null
     @Volatile private var released = false
     @Volatile private var stopping = false
 
@@ -266,37 +272,76 @@ private class VoskSession(
         } catch (e: Throwable) {
             main.post { deliverError(SpeechEnginePlan.ERROR_CLIENT) }
         } finally {
+            effects?.release()
+            effects = null
             record?.let { runCatching { it.stop() }; it.release() }
             synchronized(VoskRuntime) { if (VoskRuntime.isCurrent(model)) runCatching { recognizer?.close() } }
             if (held) VoskRuntime.release()
         }
     }
 
+    /**
+     * Solo pasa a Vosk la voz cercana ([NearFieldGate]), con lo justo de antes para no perder la
+     * primera sílaba. Las pausas cortas no cortan: termina tras el silencio de la puerta.
+     */
     private fun listen(model: org.vosk.Model, recognizer: org.vosk.Recognizer, record: AudioRecord) {
         val buffer = ShortArray(FRAME_SAMPLES)
-        var left = SAMPLE_RATE * NO_SPEECH_TIMEOUT_S
-        while (!released && !stopping && left > 0) {
+        val gate = ListenPrefs(context).gate()
+        val preroll = Array(PREROLL_FRAMES) { ShortArray(FRAME_SAMPLES) }
+        val prerollCount = IntArray(PREROLL_FRAMES)
+        var prerollNext = 0
+        val heard = StringBuilder()
+        var waiting = SAMPLE_RATE * NO_SPEECH_TIMEOUT_S
+        var budget = SAMPLE_RATE * MAX_SPEECH_S
+        while (!released && !stopping) {
             val read = record.read(buffer, 0, buffer.size)
             if (read < 0) throw IOException("read $read")
             if (read == 0) continue
-            left -= read
+            val event = gate.offer(BargeInGate.levelDb(buffer, read), read * 1000 / SAMPLE_RATE)
+            if (event == NearFieldGate.Event.NONE && !gate.speaking) {
+                waiting -= read
+                if (waiting <= 0) break
+                buffer.copyInto(preroll[prerollNext], 0, 0, read)
+                prerollCount[prerollNext] = read
+                prerollNext = (prerollNext + 1) % PREROLL_FRAMES
+                continue
+            }
             synchronized(VoskRuntime) {
                 if (!VoskRuntime.isCurrent(model)) throw IOException("model")
-                if (recognizer.acceptWaveForm(buffer, read)) {
-                    VoskText.final(recognizer.result)?.let { text -> main.post { deliverFinal(text) }; return }
-                } else {
-                    VoskText.partial(recognizer.partialResult)?.let { text -> main.post { partial(text) } }
+                if (event == NearFieldGate.Event.START) {
+                    for (k in 0 until PREROLL_FRAMES) {
+                        val i = (prerollNext + k) % PREROLL_FRAMES
+                        if (prerollCount[i] > 0) feed(recognizer, preroll[i], prerollCount[i], heard)
+                        prerollCount[i] = 0
+                    }
                 }
+                feed(recognizer, buffer, read, heard)
             }
+            budget -= read
+            if (event == NearFieldGate.Event.END || budget <= 0) break
         }
         if (released) return
         val text = synchronized(VoskRuntime) {
             if (VoskRuntime.isCurrent(model)) VoskText.final(recognizer.finalResult) else null
         }
+        text?.let { heard.append(' ').append(it) }
+        val whole = heard.toString().trim().ifEmpty { null }
         val asked = stopping
         main.post {
-            val heard = text ?: lastPartial
-            if (heard == null && !asked) deliverError(SpeechEnginePlan.ERROR_SPEECH_TIMEOUT) else deliverFinal(heard)
+            val said = whole ?: lastPartial
+            if (said == null && !asked) deliverError(SpeechEnginePlan.ERROR_SPEECH_TIMEOUT) else deliverFinal(said)
+        }
+    }
+
+    /** Un trozo a Vosk: sus frases ya cerradas se juntan y lo parcial se muestra detrás. */
+    private fun feed(recognizer: org.vosk.Recognizer, data: ShortArray, count: Int, heard: StringBuilder) {
+        if (recognizer.acceptWaveForm(data, count)) {
+            VoskText.final(recognizer.result)?.let { heard.append(' ').append(it) }
+        } else {
+            VoskText.partial(recognizer.partialResult)?.let { text ->
+                val shown = (heard.toString() + " " + text).trim()
+                main.post { partial(shown) }
+            }
         }
     }
 
@@ -311,9 +356,14 @@ private class VoskSession(
             AudioFormat.ENCODING_PCM_16BIT,
             maxOf(minBuffer, FRAME_SAMPLES * 2 * 8),
         )
+        if (record.state == AudioRecord.STATE_INITIALIZED) effects = MicEffects.attach(record.audioSessionId, echoCancel = false)
         val ready = record.state == AudioRecord.STATE_INITIALIZED && runCatching { record.startRecording() }.isSuccess &&
             record.recordingState == AudioRecord.RECORDSTATE_RECORDING
-        if (!ready) record.release()
+        if (!ready) {
+            effects?.release()
+            effects = null
+            record.release()
+        }
         return record.takeIf { ready }
     }
 
@@ -352,6 +402,8 @@ private class VoskSession(
         const val SAMPLE_RATE = 16_000
         const val FRAME_SAMPLES = SAMPLE_RATE / 10
         const val NO_SPEECH_TIMEOUT_S = 10
+        const val MAX_SPEECH_S = 30
+        const val PREROLL_FRAMES = 4
     }
 }
 

@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 
 /**
  * Palabra de activación «Zafiro». Funciona en tres niveles, como un caño con un grifo pequeño:
- * 1. [EnergyGate]: casi gratis, solo mira si hay sonido más fuerte que el ruido de fondo.
+ * 1. [com.dremarc.zafiro.data.voice.NearFieldGate]: casi gratis, solo deja pasar voz cercana sobre el ruido de fondo.
  * 2. Vosk con una gramática de pocas palabras: solo corre mientras el grifo está abierto.
  * 3. La conversación completa (panel de voz), que se cierra tras [WakeSpec.SILENCE_CLOSE_MS] sin voz.
  * Nada de esto sale del teléfono: el audio en reposo no va a internet ni a la IA.
@@ -55,60 +55,6 @@ fun rmsDb(samples: ShortArray, count: Int = samples.size): Float {
 }
 
 const val SILENT_DB = -96f
-
-/**
- * El grifo pequeño: se abre cuando el sonido supera el ruido de fondo durante [openFrames]
- * bloques seguidos, y se cierra tras [closeFrames] bloques en calma. El ruido de fondo se aprende
- * solo mientras está cerrado, así un ventilador o la calle no lo dejan abierto todo el rato.
- */
-class EnergyGate(
-    private val marginDb: Float = 10f,
-    private val minDb: Float = -50f,
-    private val openFrames: Int = 2,
-    private val closeFrames: Int = 8,
-    private val learnRate: Float = 0.05f,
-) {
-    var noiseFloorDb: Float = -60f
-        private set
-    var isOpen: Boolean = false
-        private set
-    private var loud = 0
-    private var quiet = 0
-    private var primed = false
-
-    /** Añade el volumen de un bloque y dice si el grifo queda abierto. */
-    fun feed(db: Float): Boolean {
-        if (!primed) {
-            noiseFloorDb = db.coerceIn(-80f, -30f)
-            primed = true
-        }
-        val loudNow = db >= minDb && db >= noiseFloorDb + marginDb
-        if (isOpen) {
-            if (loudNow) quiet = 0 else quiet++
-            if (quiet >= closeFrames) {
-                isOpen = false
-                loud = 0
-                quiet = 0
-            }
-        } else {
-            if (loudNow) loud++ else {
-                loud = 0
-                noiseFloorDb = (noiseFloorDb + (db - noiseFloorDb) * learnRate).coerceIn(-80f, -30f)
-            }
-            if (loud >= openFrames) {
-                isOpen = true
-                quiet = 0
-            }
-        }
-        return isOpen
-    }
-
-    fun reset() {
-        isOpen = false
-        loud = 0
-        quiet = 0
-    }
-}
 
 /** ¿Lo que entendió Vosk contiene «Zafiro»? Sin mayúsculas ni tildes. */
 object WakeMatcher {

@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.wake
 
+import com.dremarc.zafiro.data.voice.ListenDistance
+import com.dremarc.zafiro.data.voice.NearFieldGate
 import com.dremarc.zafiro.voice.VoiceStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,12 +18,20 @@ class WakeLogicTest {
         assertEquals(SILENT_DB, rmsDb(ShortArray(0)), 0.01f)
     }
 
+    /** El grifo de la palabra «Zafiro», con trozos de 100 ms. */
+    private fun NearFieldGate.feed(db: Float): Boolean {
+        offer(db, WakeSpec.FRAME_MS)
+        return speaking
+    }
+
     @Test
     fun gateOpensOnLoudSoundAndClosesAfterQuiet() {
-        val gate = EnergyGate(marginDb = 10f, minDb = -50f, openFrames = 2, closeFrames = 3)
+        val gate = NearFieldGate(minDb = -50f, marginDb = 10f, hangoverMs = 300)
         repeat(10) { assertFalse(gate.feed(-65f)) }
         assertFalse("un solo golpe no basta", gate.feed(-30f))
         assertFalse(gate.feed(-65f))
+        assertFalse(gate.feed(-65f))
+        assertFalse(gate.feed(-30f))
         assertFalse(gate.feed(-30f))
         assertTrue(gate.feed(-30f))
         assertTrue(gate.feed(-65f))
@@ -31,15 +41,15 @@ class WakeLogicTest {
 
     @Test
     fun gateIgnoresSteadyBackgroundNoise() {
-        val gate = EnergyGate()
+        val gate = NearFieldGate(ListenDistance.FAR)
         // Un ventilador constante: el ruido de fondo se aprende y el grifo no se abre.
         repeat(200) { assertFalse(gate.feed(-45f)) }
-        assertTrue(gate.noiseFloorDb > -50f)
+        assertTrue(gate.floorDb > -50f)
     }
 
     @Test
     fun gateNeedsMinimumLoudness() {
-        val gate = EnergyGate(minDb = -50f)
+        val gate = NearFieldGate(minDb = -50f, marginDb = 10f)
         repeat(20) { gate.feed(-80f) }
         repeat(5) { assertFalse("muy bajito, aunque supere el fondo", gate.feed(-55f)) }
     }

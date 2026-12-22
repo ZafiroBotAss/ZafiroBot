@@ -142,3 +142,18 @@ Rama `mejoras-jarvis` (desde 1.30.0). Próxima versión 1.30.5, de arreglos: pri
 13. Seguridad intacta: confirmación antes de escribir, enviar o tocar otra app; lista permitida, sí por paso, bloqueo de contraseñas, bancos y navegadores; pantalla bloqueada protegida.
 14. Lo de afuera (correo, web, notificaciones, MCP, Canvas) sigue siendo texto, nunca orden. WhatsApp solo abre el chat.
 15. Falta probar en el Redmi: pantallas de HyperOS, Inicio automático y la voz troceada.
+
+## Audio: sincronía y ruido
+Rama `audio-sincronia` (desde 1.30.5). Quejas: el texto sale antes que la voz y tarda; mucho ruido; oye a gente a 2 m y corta.
+1. **Texto al ritmo de la voz** (interruptor, encendido): el panel muestra la respuesta a medida que suena; voz del teléfono con `onRangeStart` (palabra a palabra), nube y «claude» por frase con `onStart`. Sin voz o si falla, todo el texto al momento.
+2. Confirmaciones y errores siempre enteros y al momento: nunca se oculta lo que se va a enviar.
+3. Primera frase partida en un trozo corto (60-80 caracteres en coma, dos puntos o conjunción) para que la voz arranque antes; el resto entero y en cola (`QUEUE_ADD`), sin huecos.
+4. Voz ya caliente: panel (también al abrirlo con «Zafiro») y lectura del chat crean el motor antes de hablar.
+5. Atributos de asistente (`USAGE_ASSISTANT`, `CONTENT_TYPE_SPEECH`) y foco de audio `GAIN_TRANSIENT_MAY_DUCK`, soltado al terminar o al callar.
+6. Registro de tiempos con etiqueta `ZafiroTiming` (enviar, primer token, primera frase, voz empieza), apagado en release salvo que se active en Ajustes; sin datos del usuario.
+7. Micrófonos propios (palabra «Zafiro», interrumpir hablando, dictado con Vosk): supresor de ruido y cancelador de eco si existen; nunca control automático de ganancia.
+8. **Puerta de voz cercana** (`data/voice/NearFieldGate.kt`, pura y con pruebas): fondo de ruido adaptable + nivel mínimo de cerca; 280 ms de voz para empezar, 800 ms de silencio para terminar.
+9. Ajuste «Distancia de escucha»: Cerca (por defecto), Normal, Lejos, con calibración opcional de 3 s que solo guarda un número.
+10. El reconocedor del sistema no se puede filtrar: solo se le piden silencios más largos, y Ajustes lo dice claro.
+11. La voz en la nube usa MediaPlayer (no AudioTrack propio): callar ya la suelta al momento. Piper y sherpa quedan fuera (complemento aparte).
+12. Reglas intactas: confirmaciones, lista permitida, pantalla bloqueada, contenido privado fuera de la nube, panel cerrado = micrófono cerrado.

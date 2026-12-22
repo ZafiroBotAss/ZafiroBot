@@ -7,8 +7,6 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.media.audiofx.AcousticEchoCanceler
-import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
@@ -34,15 +32,15 @@ class BargeInPrefs(context: Context) {
  */
 class BargeInDetector(
     context: Context,
-    private val newGate: () -> BargeInGate = { BargeInGate() },
+    private val newGate: (() -> BargeInGate)? = null,
 ) {
     private val app = context.applicationContext
+    private val listen = ListenPrefs(app)
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var running = false
     private var thread: Thread? = null
     private var record: AudioRecord? = null
-    private var echo: AcousticEchoCanceler? = null
-    private var noise: NoiseSuppressor? = null
+    private var effects: MicEffects? = null
 
     val isRunning: Boolean get() = running
 
@@ -66,9 +64,7 @@ class BargeInDetector(
             created.release()
             return false
         }
-        val session = created.audioSessionId
-        if (AcousticEchoCanceler.isAvailable()) echo = runCatching { AcousticEchoCanceler.create(session)?.apply { setEnabled(true) } }.getOrNull()
-        if (NoiseSuppressor.isAvailable()) noise = runCatching { NoiseSuppressor.create(session)?.apply { setEnabled(true) } }.getOrNull()
+        effects = MicEffects.attach(created.audioSessionId, echoCancel = true)
         if (runCatching { created.startRecording() }.isFailure || created.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             record = created
             release()
@@ -76,7 +72,7 @@ class BargeInDetector(
         }
         record = created
         running = true
-        val gate = newGate()
+        val gate = newGate?.invoke() ?: nearGate()
         thread = Thread({ loop(created, gate, onVoice) }, "zafiro-barge-in").apply { start() }
         return true
     }
@@ -109,12 +105,19 @@ class BargeInDetector(
         release()
     }
 
+    /** Con la distancia de escucha: una voz lejana no corta a Zafiro. */
+    private fun nearGate(): BargeInGate {
+        val distance = listen.distance
+        return BargeInGate(
+            marginDb = maxOf(BargeInGate.DEFAULT_MARGIN_DB, distance.marginDb),
+            minLevelDb = maxOf(BargeInGate.DEFAULT_MIN_LEVEL_DB, listen.minDb()),
+        )
+    }
+
     private fun release() {
-        runCatching { echo?.release() }
-        runCatching { noise?.release() }
+        effects?.release()
         runCatching { record?.release() }
-        echo = null
-        noise = null
+        effects = null
         record = null
     }
 

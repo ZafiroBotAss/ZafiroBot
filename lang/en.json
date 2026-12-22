@@ -1196,5 +1196,18 @@
  "Avisar de pendientes vencidos": "Alert me about overdue tasks",
  "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro alerts you about 20 minutes before a calendar event and, at most every 4 hours, about overdue tasks. Never during quiet hours; it only alerts, it doesn't do anything for you.",
  "Lo pedí, pero sigue sonando.": "I asked, but it's still playing.",
- "No hice la acción que proponía la IA; pídemela otra vez.": "I didn't do the action the AI suggested; ask me again."
+ "No hice la acción que proponía la IA; pídemela otra vez.": "I didn't do the action the AI suggested; ask me again.",
+ "Distancia de escucha": "Listening distance",
+ "Ignora voces lejanas en la palabra «Zafiro», al interrumpir hablando y en el dictado con Vosk. El reconocedor del sistema (Google) no lo permite: puede seguir oyendo voces lejanas.": "Ignores distant voices for the word «Zafiro», when interrupting by speaking and in Vosk dictation. The system recognizer (Google) does not allow this: it may still hear distant voices.",
+ "Cerca (solo tú, hasta 1 m)": "Near (only you, up to 1 m)",
+ "Normal": "Normal",
+ "Lejos": "Far",
+ "Calibrar: toca el botón y di una frase normal, con el teléfono a la distancia de siempre. Solo se guarda un número.": "Calibrate: tap the button and say a normal sentence, holding the phone at your usual distance. Only a number is saved.",
+ "Di una frase normal…": "Say a normal sentence…",
+ "No te oí bien. Prueba otra vez.": "I couldn't hear you well. Try again.",
+ "Listo: tu voz llega a {0} dB.": "Done: your voice reaches {0} dB.",
+ "Calibrar": "Calibrate",
+ "Calibración borrada.": "Calibration cleared.",
+ "Borrar calibración": "Clear calibration",
+ "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "Listening for «Zafiro» uses the change the next time it starts."
 }

@@ -1196,5 +1196,18 @@
  "Avisar de pendientes vencidos": "Avisar de tarefas atrasadas",
  "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "O Zafiro avisa uns 20 minutos antes de um evento da agenda e, no máximo a cada 4 horas, das tarefas atrasadas. Nunca nas horas de silêncio; só avisa, não faz nada por você.",
  "Lo pedí, pero sigue sonando.": "Eu pedi, mas continua tocando.",
- "No hice la acción que proponía la IA; pídemela otra vez.": "Não fiz a ação que a IA sugeriu; peça de novo."
+ "No hice la acción que proponía la IA; pídemela otra vez.": "Não fiz a ação que a IA sugeriu; peça de novo.",
+ "Distancia de escucha": "Distância de escuta",
+ "Ignora voces lejanas en la palabra «Zafiro», al interrumpir hablando y en el dictado con Vosk. El reconocedor del sistema (Google) no lo permite: puede seguir oyendo voces lejanas.": "Ignora vozes distantes na palavra «Zafiro», ao interromper falando e no ditado com Vosk. O reconhecedor do sistema (Google) não permite isso: pode continuar ouvindo vozes distantes.",
+ "Cerca (solo tú, hasta 1 m)": "Perto (só você, até 1 m)",
+ "Normal": "Normal",
+ "Lejos": "Longe",
+ "Calibrar: toca el botón y di una frase normal, con el teléfono a la distancia de siempre. Solo se guarda un número.": "Calibrar: toque no botão e diga uma frase normal, com o telefone à distância de sempre. Só um número é guardado.",
+ "Di una frase normal…": "Diga uma frase normal…",
+ "No te oí bien. Prueba otra vez.": "Não te ouvi bem. Tente de novo.",
+ "Listo: tu voz llega a {0} dB.": "Pronto: sua voz chega a {0} dB.",
+ "Calibrar": "Calibrar",
+ "Calibración borrada.": "Calibração apagada.",
+ "Borrar calibración": "Apagar calibração",
+ "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "A escuta de «Zafiro» usa a mudança na próxima vez que iniciar."
 }

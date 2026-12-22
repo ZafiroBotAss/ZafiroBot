@@ -21,6 +21,8 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.dremarc.zafiro.ZafiroApplication
+import com.dremarc.zafiro.data.voice.ListenPrefs
+import com.dremarc.zafiro.data.voice.MicEffects
 import com.dremarc.zafiro.data.voice.VoskRuntime
 import com.dremarc.zafiro.data.voice.VoskText
 import com.dremarc.zafiro.i18n.tr
@@ -37,6 +39,7 @@ class WakeWordService : Service() {
     @Volatile private var running = false
     private var worker: Thread? = null
     private var held = false
+    private var effects: MicEffects? = null
 
     /** Zafiro volvió a primer plano: se reabre el micrófono por si Android lo tenía silenciado. */
     @Volatile private var reopenMic = false
@@ -128,7 +131,8 @@ class WakeWordService : Service() {
         }
         var recognizer: org.vosk.Recognizer? = null
         var record: AudioRecord? = null
-        val gate = EnergyGate()
+        // Solo la voz cercana abre el grifo; con Lejos, como antes.
+        val gate = ListenPrefs(this).gate()
         val confirm = WakeConfirm()
         val frame = ShortArray(WakeSpec.FRAME_SAMPLES)
         val bytes = ByteArray(WakeSpec.FRAME_SAMPLES * 2)
@@ -143,7 +147,7 @@ class WakeWordService : Service() {
                 val paused = WakeWord.pauses.value.isNotEmpty() || voiceBusy()
                 if (paused) {
                     // Micrófono libre para el panel o la voz de la app.
-                    record?.let { runCatching { it.stop() }; it.release() }
+                    closeMic(record)
                     record = null
                     listening = false
                     gate.reset()
@@ -155,7 +159,7 @@ class WakeWordService : Service() {
                 }
                 if (reopenMic) {
                     reopenMic = false
-                    record?.let { runCatching { it.stop() }; it.release() }
+                    closeMic(record)
                     record = null
                     muted.reset()
                 }
@@ -174,8 +178,7 @@ class WakeWordService : Service() {
                 if (read <= 0) {
                     // El sistema cortó la grabación: se abre otra.
                     if (read < 0) {
-                        runCatching { mic.stop() }
-                        mic.release()
+                        closeMic(mic)
                         record = null
                         if (++micFailures >= WakeSpec.MIC_RETRIES) {
                             fail(tr("No se pudo abrir el micrófono"))
@@ -190,7 +193,8 @@ class WakeWordService : Service() {
                 show(if (noSound) WakeState.Muted else WakeState.Listening)
                 if (!noSound) Heartbeat.mark(this, BackgroundHealth.WAKE)
                 val chunk = toBytes(frame, read, bytes)
-                val open = gate.feed(rmsDb(frame, read))
+                gate.offer(rmsDb(frame, read), WakeSpec.FRAME_MS)
+                val open = gate.speaking
                 if (!listening) {
                     preroll.addLast(chunk)
                     while (preroll.size > WakeSpec.PREROLL_FRAMES) preroll.removeFirst()
@@ -219,7 +223,7 @@ class WakeWordService : Service() {
                     return
                 }
                 listenFrames++
-                val done = heard || (!open && !gate.isOpen) || listenFrames >= WakeSpec.LISTEN_MAX_FRAMES
+                val done = heard || !open || listenFrames >= WakeSpec.LISTEN_MAX_FRAMES
                 if (done) {
                     synchronized(VoskRuntime) { if (VoskRuntime.isCurrent(model)) recognizer!!.reset() }
                     listening = false
@@ -227,8 +231,7 @@ class WakeWordService : Service() {
                     preroll.clear()
                 }
                 if (heard) {
-                    runCatching { mic.stop() }
-                    mic.release()
+                    closeMic(mic)
                     record = null
                     WakeWord.pause(WakePause.PANEL)
                     main.post { openPanel() }
@@ -238,7 +241,7 @@ class WakeWordService : Service() {
         } catch (e: Throwable) {
             fail(tr("La escucha se detuvo: {0}", e.message))
         } finally {
-            record?.let { runCatching { it.stop() }; it.release() }
+            closeMic(record)
             synchronized(VoskRuntime) { if (VoskRuntime.isCurrent(model)) runCatching { recognizer?.close() } }
             if (held) {
                 VoskRuntime.release()
@@ -253,6 +256,15 @@ class WakeWordService : Service() {
         if (!running || before == state) return
         WakeWord.report(state)
         if (before == WakeState.Muted || state == WakeState.Muted) main.post { if (running) startInForeground() }
+    }
+
+    /** Micrófono y sus efectos se sueltan juntos. */
+    private fun closeMic(record: AudioRecord?) {
+        if (record == null) return
+        effects?.release()
+        effects = null
+        runCatching { record.stop() }
+        record.release()
     }
 
     @SuppressLint("MissingPermission")
@@ -272,8 +284,10 @@ class WakeWordService : Service() {
             record.release()
             return null
         }
+        effects?.release()
+        effects = MicEffects.attach(record.audioSessionId, echoCancel = false)
         return runCatching { record.startRecording(); record }.getOrElse {
-            record.release()
+            closeMic(record)
             null
         }
     }

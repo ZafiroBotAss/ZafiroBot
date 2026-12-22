@@ -1196,5 +1196,18 @@
  "Avisar de pendientes vencidos": "M'avertir des tâches en retard",
  "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro t'avertit environ 20 minutes avant un événement de l'agenda et, au plus toutes les 4 heures, des tâches en retard. Jamais pendant les heures de silence ; il avertit seulement, il ne fait rien à ta place.",
  "Lo pedí, pero sigue sonando.": "Je l'ai demandé, mais ça joue encore.",
- "No hice la acción que proponía la IA; pídemela otra vez.": "Je n'ai pas fait l'action proposée par l'IA ; redemande-la-moi."
+ "No hice la acción que proponía la IA; pídemela otra vez.": "Je n'ai pas fait l'action proposée par l'IA ; redemande-la-moi.",
+ "Distancia de escucha": "Distance d'écoute",
+ "Ignora voces lejanas en la palabra «Zafiro», al interrumpir hablando y en el dictado con Vosk. El reconocedor del sistema (Google) no lo permite: puede seguir oyendo voces lejanas.": "Ignore les voix lointaines pour le mot «Zafiro», pour interrompre en parlant et dans la dictée avec Vosk. Le reconnaisseur du système (Google) ne le permet pas : il peut encore entendre des voix lointaines.",
+ "Cerca (solo tú, hasta 1 m)": "Proche (vous seul, jusqu'à 1 m)",
+ "Normal": "Normal",
+ "Lejos": "Loin",
+ "Calibrar: toca el botón y di una frase normal, con el teléfono a la distancia de siempre. Solo se guarda un número.": "Calibrer : touchez le bouton et dites une phrase normale, le téléphone à la distance habituelle. Seul un nombre est enregistré.",
+ "Di una frase normal…": "Dites une phrase normale…",
+ "No te oí bien. Prueba otra vez.": "Je ne vous ai pas bien entendu. Réessayez.",
+ "Listo: tu voz llega a {0} dB.": "C'est fait : votre voix atteint {0} dB.",
+ "Calibrar": "Calibrer",
+ "Calibración borrada.": "Calibrage effacé.",
+ "Borrar calibración": "Effacer le calibrage",
+ "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "L'écoute de «Zafiro» applique le changement au prochain démarrage."
 }

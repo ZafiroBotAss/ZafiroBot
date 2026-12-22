@@ -105,6 +105,8 @@ internal fun VoiceAssistantSection() {
 
     BargeInCard()
 
+    ListenDistanceCard()
+
     WakeWordCard(refresh)
 
     PermissionCard(

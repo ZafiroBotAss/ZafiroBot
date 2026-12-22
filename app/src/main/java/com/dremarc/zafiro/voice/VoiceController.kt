@@ -192,7 +192,13 @@ class VoiceController(
         // Motor elegido en Ajustes (sistema, teléfono sin conexión o Vosk), con el del sistema de respaldo.
         val session = SpeechEngines.start(
             app,
-            SpeechRequest(locale().toLanguageTag(), completeSilenceMs = 1500L, forceExplicitSystem = forceExplicitRecognizer),
+            SpeechRequest(
+                locale().toLanguageTag(),
+                completeSilenceMs = 1500L,
+                possiblyCompleteMs = 1200L,
+                minimumLengthMs = 1200L,
+                forceExplicitSystem = forceExplicitRecognizer,
+            ),
             listener,
         )
         recognizer = session
