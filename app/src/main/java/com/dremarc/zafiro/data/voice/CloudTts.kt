@@ -71,6 +71,9 @@ object GeminiTts : CloudTtsProvider {
     const val MODEL = "gemini-3.8-flash-lite-tts"
     private const val URL = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
     private const val DEFAULT_SAMPLE_RATE = 24_000
+    const val STYLE = "Dilo con calidez, con ritmo natural y pausas breves"
+
+    fun styled(text: String): String = "$STYLE: $text"
 
     override val voices = listOf("Sulafat", "Achird", "Vindemiatrix", "Achernar", "Aoede", "Puck", "Charon", "Kore")
 
@@ -79,7 +82,7 @@ object GeminiTts : CloudTtsProvider {
             putJsonArray("contents") {
                 addJsonObject {
                     put("role", "user")
-                    putJsonArray("parts") { addJsonObject { put("text", text) } }
+                    putJsonArray("parts") { addJsonObject { put("text", styled(text)) } }
                 }
             }
             putJsonObject("generationConfig") {
@@ -115,6 +118,10 @@ object GeminiTts : CloudTtsProvider {
 object ElevenLabsTts : CloudTtsProvider {
     const val MODEL = "eleven_v4_turbo"
     private const val SAMPLE_RATE = 24_000
+    const val STABILITY = 0.4
+    const val SIMILARITY_BOOST = 0.75
+    const val STYLE = 0.3
+    const val SPEAKER_BOOST = true
 
     /** id a nombre, tal como los publica GET https://api.elevenlabs.io/v1/voices. */
     val names = linkedMapOf(
@@ -136,6 +143,12 @@ object ElevenLabsTts : CloudTtsProvider {
             put("text", text)
             put("model_id", MODEL)
             put("language_code", language.substringBefore('-').lowercase())
+            putJsonObject("voice_settings") {
+                put("stability", STABILITY)
+                put("similarity_boost", SIMILARITY_BOOST)
+                put("style", STYLE)
+                put("use_speaker_boost", SPEAKER_BOOST)
+            }
         }
         return Request.Builder()
             .url(url)

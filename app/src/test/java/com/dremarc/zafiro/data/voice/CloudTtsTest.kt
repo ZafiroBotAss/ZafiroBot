@@ -71,7 +71,7 @@ class CloudTtsTest {
         )
         assertEquals("secreta", request.header("x-goog-api-key"))
         assertEquals(
-            """{"contents":[{"role":"user","parts":[{"text":"Di \"hola\""}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"voice":"Kore"}}}}""",
+            """{"contents":[{"role":"user","parts":[{"text":"${GeminiTts.STYLE}: Di \"hola\""}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"voice":"Kore"}}}}""",
             request.text(),
         )
     }
@@ -81,7 +81,7 @@ class CloudTtsTest {
         val request = ElevenLabsTts.request("hola", "abc", "pt-BR", "secreta")
         assertEquals("https://api.elevenlabs.io/v1/text-to-speech/abc?output_format=pcm_24000", request.url.toString())
         assertEquals("secreta", request.header("xi-api-key"))
-        assertEquals("""{"text":"hola","model_id":"eleven_v4_turbo","language_code":"pt"}""", request.text())
+        assertEquals("""{"text":"hola","model_id":"eleven_v4_turbo","language_code":"pt","voice_settings":{"stability":0.4,"similarity_boost":0.75,"style":0.3,"use_speaker_boost":true}}""", request.text())
     }
 
     @Test
@@ -103,5 +103,22 @@ class CloudTtsTest {
         assertNull(GeminiTts.audio(gemini("audio/ogg", ByteArray(8))))
         assertNull(GeminiTts.audio(gemini("audio/L16", ByteArray(0))))
         assertNull(ElevenLabsTts.audio(ByteArray(0)))
+    }
+
+    @Test
+    fun geminiPrependsStyleOnlyInRequest() {
+        val body = GeminiTts.request("Hola amigo", "Sulafat", "es-PE", "k").text()
+        assertTrue(body.contains(GeminiTts.styled("Hola amigo")))
+        assertTrue(GeminiTts.styled("Hola amigo").startsWith(GeminiTts.STYLE))
+        assertTrue(GeminiTts.styled("Hola amigo").endsWith("Hola amigo"))
+    }
+
+    @Test
+    fun elevenLabsSendsVoiceSettings() {
+        val body = ElevenLabsTts.request("Hola", ElevenLabsTts.voices.first(), "es-PE", "k").text()
+        assertTrue(body.contains("\"stability\":0.4"))
+        assertTrue(body.contains("\"similarity_boost\":0.75"))
+        assertTrue(body.contains("\"style\":0.3"))
+        assertTrue(body.contains("\"use_speaker_boost\":true"))
     }
 }
