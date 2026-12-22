@@ -1320,5 +1320,15 @@
  "Voz sin internet": "Offline voice",
  "Voz y micrófono": "Voice and microphone",
  "{0} ajustes más": "{0} more settings",
- "{0} de {1} listos. Cada paso tiene un botón.": "{0} of {1} done. Each step has a button."
+ "{0} de {1} listos. Cada paso tiene un botón.": "{0} of {1} done. Each step has a button.",
+ "1 pendiente para hoy: {0}": "1 to-do for today: {0}",
+ "Escribir un mensaje": "Type a message",
+ "Ideas rápidas": "Quick ideas",
+ "Mirando tus pendientes…": "Checking your to-dos…",
+ "Más cosas": "More",
+ "Nada con hora para hoy. {0} sin fecha.": "Nothing scheduled for today. {0} without a date.",
+ "Nada pendiente para hoy.": "Nothing to do today.",
+ "Radar, WhatsApp, uso, Terminal y más ideas": "Radar, WhatsApp, usage, Terminal and more ideas",
+ "Ver pendientes": "See to-dos",
+ "{0} pendientes para hoy. Lo próximo: {1}": "{0} to-dos for today. Next: {1}"
 }

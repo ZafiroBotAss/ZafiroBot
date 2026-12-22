@@ -1320,5 +1320,15 @@
  "Voz sin internet": "Voix hors ligne",
  "Voz y micrófono": "Voix et micro",
  "{0} ajustes más": "{0} réglages de plus",
- "{0} de {1} listos. Cada paso tiene un botón.": "{0} sur {1} faits. Chaque étape a un bouton."
+ "{0} de {1} listos. Cada paso tiene un botón.": "{0} sur {1} faits. Chaque étape a un bouton.",
+ "1 pendiente para hoy: {0}": "1 tâche pour aujourd'hui : {0}",
+ "Escribir un mensaje": "Écrire un message",
+ "Ideas rápidas": "Idées rapides",
+ "Mirando tus pendientes…": "Je regarde vos tâches…",
+ "Más cosas": "Plus",
+ "Nada con hora para hoy. {0} sin fecha.": "Rien de prévu aujourd'hui. {0} sans date.",
+ "Nada pendiente para hoy.": "Rien à faire aujourd'hui.",
+ "Radar, WhatsApp, uso, Terminal y más ideas": "Radar, WhatsApp, utilisation, Terminal et plus d'idées",
+ "Ver pendientes": "Voir les tâches",
+ "{0} pendientes para hoy. Lo próximo: {1}": "{0} tâches pour aujourd'hui. Prochaine : {1}"
 }
