@@ -63,6 +63,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    packaging {
+        jniLibs {
+            // El motor de Vosk (~10 MB) no va en la APK: se baja aparte si el usuario lo pide.
+            excludes += "**/libvosk.so"
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -109,4 +116,8 @@ dependencies {
 
     implementation(libs.termux.terminal.emulator)
     implementation(libs.termux.terminal.view)
+
+    // Voz sin conexión con Vosk: sin dependencias transitivas para no traer la JNA de escritorio.
+    implementation(libs.vosk.android) { isTransitive = false }
+    implementation(libs.jna) { artifact { type = "aar" } }
 }
