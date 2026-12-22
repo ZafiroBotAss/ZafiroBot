@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -79,8 +79,9 @@ class SpokenAlertService : Service() {
         takeFocus()
         val id = ++turn
         controller.speak(id, speech)
+        // Espera al aviso de fin de la voz en vez de mirar cada poco.
         withTimeoutOrNull(MAX_SPEAK_MILLIS) {
-            while (controller.speakingId.value == id.toString()) delay(POLL_MILLIS)
+            controller.speakingId.first { it != id.toString() }
         } ?: controller.stop()
         releaseFocus()
     }
@@ -119,7 +120,6 @@ class SpokenAlertService : Service() {
         private const val NOTIFICATION_ID = 4103
         private const val IDLE_MILLIS = 3_000L
         private const val MAX_SPEAK_MILLIS = 120_000L
-        private const val POLL_MILLIS = 200L
 
         private fun intent(context: Context, text: String, requested: Boolean) =
             Intent(context, SpokenAlertService::class.java)

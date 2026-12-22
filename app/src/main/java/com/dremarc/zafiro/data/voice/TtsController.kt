@@ -42,7 +42,7 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        main.post { spokenFailed(utteranceId) }
+                        main.post { spokenFailed(utteranceId?.substringBefore('#')) }
                     }
                 })
                 pending?.let { (id, text) ->
@@ -64,7 +64,7 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
 
     fun speak(messageId: Long, text: String) {
         val id = messageId.toString()
-        val clean = stripMarkdown(text)
+        val clean = SpeechText.forSpeech(text, I18n.language)
         if (clean.isBlank()) return
         pending = null
         tts?.stop()
@@ -115,7 +115,18 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
         speaking(id)
         spokenText = text
         spokenOnline = online
-        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) speaking(null)
+        // Frases cortas con una pausa breve; solo la última lleva el id del mensaje y marca el final.
+        val parts = SpeechText.chunks(text)
+        parts.forEachIndexed { index, part ->
+            if (index > 0) engine.playSilentUtterance(SpeechText.PAUSE_MS, TextToSpeech.QUEUE_ADD, "$id#gap")
+            val partId = if (index == parts.lastIndex) id else "$id#$index"
+            val mode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            if (engine.speak(part, mode, null, partId) != TextToSpeech.SUCCESS) {
+                engine.stop()
+                return speaking(null)
+            }
+        }
+        if (parts.isEmpty()) speaking(null)
     }
 
     /** Si falla una voz en línea (sin conexión), se repite una vez con una del teléfono. */
@@ -123,8 +134,4 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
         if (id == null || id != speakingIdState.value) return
         if (spokenOnline) speakNow(id, spokenText, forceOffline = true) else speaking(null)
     }
-
-    /** Removes the most common markdown symbols so the engine does not read them aloud. */
-    private fun stripMarkdown(text: String): String =
-        text.replace(Regex("[*_`#>]+"), "").replace(Regex("\\s+"), " ").trim()
 }

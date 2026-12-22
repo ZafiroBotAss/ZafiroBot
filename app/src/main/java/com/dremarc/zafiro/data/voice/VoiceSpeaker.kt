@@ -60,7 +60,14 @@ class VoiceSpeaker(
      * Devuelve false, sin enviar nada, si toca usar la voz del teléfono. Si devuelve true llama a
      * [onDone] al terminar o a [onFallback] si falla; tras [stop] no llama a ninguno.
      */
-    fun speak(text: String, language: String, private: Boolean, onDone: () -> Unit, onFallback: () -> Unit): Boolean {
+    fun speak(
+        text: String,
+        language: String,
+        private: Boolean,
+        onDone: () -> Unit,
+        onFallback: () -> Unit,
+        waitMs: Long = TIMEOUT_MS,
+    ): Boolean {
         stop()
         val chosen = voice.engine
         if (chosen == TtsEngine.SYSTEM) return false
@@ -73,7 +80,7 @@ class VoiceSpeaker(
         val provider = CloudTts.provider(engine) ?: return false
         val voiceId = voice.cloudVoice(engine)
         job = scope.launch {
-            val audio = withTimeoutOrNull(TIMEOUT_MS) {
+            val audio = withTimeoutOrNull(waitMs) {
                 fetch(provider, available) { provider.request(text, voiceId, language, it) }
             }
             ensureActive()
@@ -132,6 +139,7 @@ class VoiceSpeaker(
                 // Si Android cambiara de motor por su cuenta, una voz en línea no se acepta.
                 val offline = tts.voice?.isNetworkConnectionRequired != true
                 tts.setSpeechRate(voice.rate)
+                tts.setPitch(voice.pitch)
                 available && offline &&
                     tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "zafiro-local-$current") == TextToSpeech.SUCCESS
             }.getOrDefault(false)

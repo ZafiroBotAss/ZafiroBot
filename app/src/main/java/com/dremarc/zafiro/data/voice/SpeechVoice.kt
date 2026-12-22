@@ -20,6 +20,11 @@ class SpeechVoice(context: Context) {
         get() = VoiceSelection.clampRate(prefs.getFloat(KEY_RATE, VoiceSelection.DEFAULT_RATE))
         set(value) = prefs.edit().putFloat(KEY_RATE, VoiceSelection.clampRate(value)).apply()
 
+    /** Tono de la voz del teléfono y de la voz local (1 = normal). */
+    var pitch: Float
+        get() = VoiceSelection.clampPitch(prefs.getFloat(KEY_PITCH, VoiceSelection.DEFAULT_PITCH))
+        set(value) = prefs.edit().putFloat(KEY_PITCH, VoiceSelection.clampPitch(value)).apply()
+
     var engine: TtsEngine
         get() = TtsEngine.values().firstOrNull { it.name == prefs.getString(KEY_ENGINE, null) } ?: TtsEngine.SYSTEM
         set(value) = prefs.edit().putString(KEY_ENGINE, value.name).apply()
@@ -60,6 +65,7 @@ class SpeechVoice(context: Context) {
         val offline = offlineOnly || forceOffline
         runCatching { tts.language = locale }
         runCatching { tts.setSpeechRate(rate) }
+        runCatching { tts.setPitch(pitch) }
         runCatching {
             val voices = installed(tts)
             val picked = VoiceSelection.pick(
@@ -99,6 +105,7 @@ class SpeechVoice(context: Context) {
     private companion object {
         const val KEY_OFFLINE = "offline_only"
         const val KEY_RATE = "speech_rate"
+        const val KEY_PITCH = "speech_pitch"
         const val KEY_VOICE = "voice_"
         const val KEY_ENGINE = "engine"
         const val KEY_CLOUD_PRIVATE = "cloud_private"

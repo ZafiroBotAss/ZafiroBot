@@ -1162,5 +1162,6 @@
  "Accesibilidad desactivada": "Accessibilité désactivée",
  "Hace falta para el control de apps. Si estaba activada, el sistema la apagó al cerrar a Zafiro.": "Nécessaire pour le contrôle des apps. Si elle était activée, le système l'a coupée en fermant Zafiro.",
  "Zafiro no es el asistente predeterminado": "Zafiro n'est pas l'assistant par défaut",
- "Opcional: para abrirlo con el gesto o el botón de encendido.": "Facultatif : pour l'ouvrir avec le geste ou le bouton d'alimentation."
+ "Opcional: para abrirlo con el gesto o el botón de encendido.": "Facultatif : pour l'ouvrir avec le geste ou le bouton d'alimentation.",
+ "Tono: {0}": "Hauteur : {0}"
 }

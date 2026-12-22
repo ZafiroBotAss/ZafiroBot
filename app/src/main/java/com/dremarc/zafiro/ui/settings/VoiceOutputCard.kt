@@ -68,6 +68,7 @@ internal fun VoiceOutputCard() {
     var selected by remember(language) { mutableStateOf(voice.voiceName(language)) }
     var offlineOnly by remember { mutableStateOf(voice.offlineOnly) }
     var rate by remember { mutableFloatStateOf(voice.rate) }
+    var pitch by remember { mutableFloatStateOf(voice.pitch) }
     var choosing by remember { mutableStateOf(false) }
     var choosingCloud by remember { mutableStateOf(false) }
 
@@ -215,6 +216,15 @@ internal fun VoiceOutputCard() {
                 onValueChangeFinished = { voice.rate = rate },
                 valueRange = VoiceSelection.MIN_RATE..VoiceSelection.MAX_RATE,
                 modifier = Modifier.semantics { contentDescription = speed },
+            )
+            val tone = tr("Tono: {0}", String.format(Locale.getDefault(), "%.1f", pitch))
+            Text(tone, style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = pitch,
+                onValueChange = { pitch = (it * 10).roundToInt() / 10f },
+                onValueChangeFinished = { voice.pitch = pitch },
+                valueRange = VoiceSelection.MIN_PITCH..VoiceSelection.MAX_PITCH,
+                modifier = Modifier.semantics { contentDescription = tone },
             )
             OutlinedButton(onClick = ::playSample, enabled = engine != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(tr("Escuchar muestra"))

@@ -28,6 +28,12 @@ object VoiceSelection {
 
     fun clampRate(rate: Float): Float = if (rate.isNaN()) DEFAULT_RATE else rate.coerceIn(MIN_RATE, MAX_RATE)
 
+    const val MIN_PITCH = 0.7f
+    const val MAX_PITCH = 1.4f
+    const val DEFAULT_PITCH = 1.0f
+
+    fun clampPitch(pitch: Float): Float = if (pitch.isNaN()) DEFAULT_PITCH else pitch.coerceIn(MIN_PITCH, MAX_PITCH)
+
     /**
      * Voces utilizables del idioma, de mejor a peor. A igualdad de calidad va antes la que no sale
      * del teléfono.

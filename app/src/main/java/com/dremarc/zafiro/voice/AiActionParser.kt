@@ -193,7 +193,7 @@ object AiActionParser {
 
     private val ESCAPES = Regex("""\\([nrt"])""")
 
-    private val VIA_MARK = Regex("""\s*_vía [^\n]+_\s*$""")
+    internal val VIA_MARK = Regex("""\s*_vía [^\n]+_\s*$""")
     private val JSON_ARRAY = Regex("""^\[\s*[{\["]""")
     private val JSON_HINT = Regex("""\{\s*["']|["'](?:action|args)["']\s*:|\{\s*(?:action|args)\s*:""")
     private val FENCE = Regex("""```\w*""")
