@@ -1,6 +1,5 @@
 package com.dremarc.zafiro.reminders
 
-import com.dremarc.zafiro.reminders.ReminderTestClock.at
 import com.dremarc.zafiro.reminders.ReminderTestClock.sunday
 import com.dremarc.zafiro.reminders.ReminderTestClock.zone
 import kotlinx.coroutines.runBlocking
@@ -14,7 +13,7 @@ class TaskListTest {
     private val store = InMemoryTaskStore()
     private val synced = mutableListOf<String>()
     private var counter = 0
-    private var extras = BriefingExtras()
+    private var weather: String? = null
 
     private val sync = object : TaskSyncTarget {
         override val name = "prueba"
@@ -28,7 +27,7 @@ class TaskListTest {
         NaturalDateParser({ sunday }, { zone }),
         { DeliveryChannel(notificationsEnabled = true) },
         newId = { "id${counter++}" },
-        briefingExtras = { extras },
+        weather = { weather },
         sync = sync,
     )
 
@@ -74,18 +73,24 @@ class TaskListTest {
         }
     }
 
-    @Test fun briefingIncludesTheAgenda() = runBlocking {
+    @Test fun briefingAddsTheWeatherWhenKnown() = runBlocking {
         val reminders = service()
-        assertNull(reminders.briefingText())
-        extras = BriefingExtras(listOf(BriefingEvent("Clase", at(2026, 12, 20, 15), at(2026, 12, 20, 16))))
-        assertEquals("Buenos días.\nEn tu agenda hoy:\n- Clase a las 15:00\nNo tienes pendientes.", reminders.briefingText())
+        reminders.add("estudiar")
+        assertNull(reminders.briefingText()!!.lines().firstOrNull { it.startsWith("Clima") })
+        weather = "22 °C, nublado"
+        assertTrue(reminders.briefingText()!!.lines().contains("Clima: 22 °C, nublado"))
     }
 
-    @Test fun brokenAgendaStillGivesTheTasks() = runBlocking {
+    @Test fun weatherAloneDoesNotSendABriefing() = runBlocking {
+        weather = "22 °C"
+        assertNull(service().briefingText())
+    }
+
+    @Test fun brokenWeatherStillGivesTheTasks() = runBlocking {
         val reminders = ReminderService(
             store, ReminderScheduler({ sunday }, { zone }), NaturalDateParser({ sunday }, { zone }),
             { DeliveryChannel(notificationsEnabled = true) }, newId = { "y" },
-            briefingExtras = { error("sin permiso") },
+            weather = { error("sin datos") },
         )
         reminders.add("estudiar")
         assertTrue(reminders.briefingText()!!.contains("estudiar"))

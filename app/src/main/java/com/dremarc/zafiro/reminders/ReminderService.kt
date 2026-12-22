@@ -6,6 +6,8 @@ import com.dremarc.zafiro.agent.AgentAction
 import com.dremarc.zafiro.agent.ConnectionLevel
 import com.dremarc.zafiro.agent.GateResult
 import com.dremarc.zafiro.agent.RunMode
+import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.phonecontext.CalendarEntry
 import java.util.UUID
 
 sealed interface ReminderResult {
@@ -27,7 +29,8 @@ class ReminderService(
     private val mode: RunMode = RunMode.AUTO,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val onChanged: () -> Unit = {},
-    private val briefingExtras: () -> BriefingExtras = { BriefingExtras() },
+    /** Clima de hoy para el resumen, si se conoce. */
+    private val weather: () -> String? = { null },
     private val sync: TaskSyncTarget = TaskSyncHub,
 ) {
     suspend fun addFromText(raw: String): ReminderResult {
@@ -130,10 +133,20 @@ class ReminderService(
 
     fun summaryText(): String = DailyBriefing.summary(store.all(), scheduler.now(), scheduler.zoneId())
 
-    /** Resumen de la mañana con agenda y clima si los hay; null si no hay nada que contar. */
-    fun briefingText(): String? {
-        val extras = runCatching(briefingExtras).getOrDefault(BriefingExtras())
-        return MorningBriefing.build(store.all(), scheduler.now(), scheduler.zoneId(), extras)
+    /** Resumen de la mañana: pendientes, clima (si lo hay) y agenda de hoy; null si no hay nada que contar. */
+    fun briefingText(events: List<CalendarEntry> = emptyList()): String? {
+        val tasks = store.all()
+        val agenda = SpokenBriefing.agenda(events, scheduler.now(), scheduler.zoneId())
+        if (tasks.none { it.isActive } && agenda.isEmpty()) return null
+        val climate = runCatching(weather).getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { "\n" + tr("Clima: {0}", it) }.orEmpty()
+        return DailyBriefing.build(tasks, scheduler.now(), scheduler.zoneId()) + climate + agenda
+    }
+
+    /** Decide si un aviso que suena ahora se dice en voz alta. */
+    fun speakDecision(device: DeviceQuiet): SpeakDecision {
+        val now = java.time.Instant.ofEpochMilli(scheduler.now()).atZone(scheduler.zoneId()).toLocalTime()
+        return SpeakPolicy.decide(configStore.load(), device, now)
     }
 
     fun nextBriefingAt(): Long? {

@@ -8,9 +8,9 @@ object ReminderRuntime {
     @Volatile
     var changeListener: (() -> Unit)? = null
 
-    /** Agenda y clima para el resumen de la mañana; lo asigna AppContainer. */
+    /** Clima de hoy para el resumen de la mañana; lo asigna AppContainer. */
     @Volatile
-    var briefingExtras: (() -> BriefingExtras)? = null
+    var weather: (() -> String?)? = null
 
     @Volatile
     private var instance: ReminderService? = null
@@ -35,7 +35,7 @@ object ReminderRuntime {
                 ReminderPlanner.schedule(app)
                 changeListener?.invoke()
             },
-            briefingExtras = { briefingExtras?.invoke() ?: BriefingExtras() },
+            weather = { weather?.invoke() },
         )
     }
 }

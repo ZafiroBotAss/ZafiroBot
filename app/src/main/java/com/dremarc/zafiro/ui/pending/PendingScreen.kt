@@ -5,6 +5,7 @@ import android.app.TimePickerDialog
 import android.content.Context
 import android.text.format.DateFormat
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,12 +40,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.reminders.DeviceReader
 import com.dremarc.zafiro.reminders.PendingTask
 import com.dremarc.zafiro.reminders.ReminderConfig
 import com.dremarc.zafiro.reminders.ReminderFormat
 import com.dremarc.zafiro.reminders.ReminderMessages
 import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.reminders.Repeat
+import com.dremarc.zafiro.reminders.SpokenAlertService
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.ScreenColumn
 import com.dremarc.zafiro.ui.settings.SwitchRow
@@ -194,49 +197,43 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
             checked = config.quietEnabled,
             onCheckedChange = { value -> change { reminders.updateConfig { it.copy(quietEnabled = value) } } },
         )
-        if (config.quietEnabled) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                OutlinedButton(
-                    onClick = {
-                        pickTime(context, config.quietStartMinute) { minute -> change { reminders.updateConfig { it.copy(quietStartMinute = minute) } } }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(tr("Desde {0}", clock(config.quietStartMinute))) }
-                OutlinedButton(
-                    onClick = {
-                        pickTime(context, config.quietEndMinute) { minute -> change { reminders.updateConfig { it.copy(quietEndMinute = minute) } } }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(tr("Hasta {0}", clock(config.quietEndMinute))) }
-            }
-        }
         HorizontalDivider()
         Text(tr("Resumen de la mañana"), style = MaterialTheme.typography.titleMedium)
-        MutedText(tr("Un aviso con tu agenda de hoy, el clima y tus pendientes."))
+        MutedText(tr("Un aviso con tus pendientes, la agenda de hoy y el clima."))
         SwitchRow(
             title = tr("Resumen diario a las {0}", clock(config.briefingMinute)),
             checked = config.briefingEnabled,
             onCheckedChange = { value -> change { reminders.updateConfig { it.copy(briefingEnabled = value) } } },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            OutlinedButton(
+        Column {
+            TextButton(
                 onClick = {
-                    pickTime(context, config.briefingMinute) { minute -> change { reminders.updateConfig { it.copy(briefingMinute = minute) } } }
+                    pickTime(context, config.briefingMinute) { m -> change { reminders.updateConfig { it.copy(briefingMinute = m) } } }
                 },
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = tr("Cambiar la hora del resumen, ahora a las {0}", clock(config.briefingMinute)) },
-            ) { Text(tr("Cambiar hora")) }
-            OutlinedButton(
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Hora del resumen: {0}", clock(config.briefingMinute))) }
+            TextButton(
+                onClick = {
+                    pickTime(context, config.quietStartMinute) { m -> change { reminders.updateConfig { it.copy(quietStartMinute = m) } } }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Inicio del silencio: {0}", clock(config.quietStartMinute))) }
+            TextButton(
+                onClick = {
+                    pickTime(context, config.quietEndMinute) { m -> change { reminders.updateConfig { it.copy(quietEndMinute = m) } } }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Fin del silencio: {0}", clock(config.quietEndMinute))) }
+            TextButton(
                 onClick = {
                     scope.launch {
-                        preview = withContext(Dispatchers.IO) { reminders.briefingText() } ?: tr("Hoy no hay nada que contar.")
+                        preview = withContext(Dispatchers.IO) { reminders.briefingText(DeviceReader.todayEvents(context)) }
+                            ?: tr("Hoy no hay nada que contar.")
                     }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(tr("Ver el de hoy")) }
+            ) { Text(tr("Ver el resumen de hoy")) }
         }
-        MutedText(tr("La agenda sale si activas Calendario en Ajustes → Qué puede ver la IA. El clima, si el Radar lo leyó hoy."))
         preview?.let {
             Text(
                 it,
@@ -244,6 +241,34 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        MutedText(tr("La agenda sale si activas Calendario en Ajustes → Qué puede ver la IA. El clima, si el Radar lo leyó hoy."))
+        SwitchRow(
+            title = tr("Decir los avisos en voz alta"),
+            checked = config.speakAloud,
+            onCheckedChange = { value -> change { reminders.updateConfig { it.copy(speakAloud = value) } } },
+        )
+        MutedText(tr("No habla en las horas de silencio, con No molestar, en modo silencio o vibración ni durante una llamada. Entonces deja la notificación con el botón Escuchar."))
+        Column {
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        val text = withContext(Dispatchers.IO) { reminders.briefingText(DeviceReader.todayEvents(context)) }
+                        SpokenAlertService.start(context, text ?: tr("Hola. Así sonarán tus avisos."), requested = true)
+                    }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Probar la voz")) }
+            TextButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Permitir en segundo plano")) }
+        }
+        MutedText(tr("En Xiaomi activa Inicio automático y pon Ahorro de batería en Sin restricciones, o los avisos pueden llegar tarde."))
     }
 }
 
