@@ -267,9 +267,8 @@ class PhoneActions(
         else ActionResult(false, tr("No hay navegador disponible."))
     }
 
-    /** Pendiente: lo implementa MediaControl.kt. */
-    private fun mediaControl(command: VoiceCommand.MediaControl): ActionResult =
-        ActionResult(false, tr("Todavía no sé hacer eso con la música."))
+    private suspend fun mediaControl(command: VoiceCommand.MediaControl): ActionResult =
+        MediaControl(context).perform(command.action)
 
     private suspend fun playMusic(command: VoiceCommand.PlayMusic): ActionResult {
         val apps = launcherApps()
