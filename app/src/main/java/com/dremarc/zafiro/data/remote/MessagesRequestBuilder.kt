@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.remote
 
+import com.dremarc.zafiro.data.extensions.McpServer
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatMessage
@@ -22,12 +23,16 @@ internal object MessagesRequestBuilder {
         history: List<ChatMessage>,
         userText: String,
         attachments: List<Attachment>,
+        connectors: List<McpServer> = emptyList(),
+        extraSystem: String? = null,
     ): JsonObject = buildJsonObject {
         put("model", settings.model.ifBlank { AppSettings.DEFAULT_MODEL })
         put("max_tokens", MAX_TOKENS)
         put("stream", true)
-        if (settings.systemPrompt.isNotBlank()) {
-            put("system", settings.systemPrompt)
+        val system = listOfNotNull(settings.systemPrompt.takeIf { it.isNotBlank() }, extraSystem?.takeIf { it.isNotBlank() })
+            .joinToString("\n\n")
+        if (system.isNotBlank()) {
+            put("system", system)
         }
 
         putJsonArray("messages") {
@@ -60,18 +65,50 @@ internal object MessagesRequestBuilder {
             )
         }
 
-        if (settings.webSearchEnabled) {
+        // Conector MCP de la API: Anthropic se conecta al servidor; solo van las herramientas elegidas.
+        if (connectors.isNotEmpty()) {
+            putJsonArray("mcp_servers") {
+                connectors.forEach { server ->
+                    add(
+                        buildJsonObject {
+                            put("type", "url")
+                            put("url", server.url.trim())
+                            put("name", server.name)
+                            if (server.token.isNotBlank()) put("authorization_token", server.token.trim())
+                        },
+                    )
+                }
+            }
+        }
+        if (settings.webSearchEnabled || connectors.isNotEmpty()) {
             putJsonArray("tools") {
-                add(
-                    buildJsonObject {
-                        put("type", "web_search_20250305")
-                        put("name", "web_search")
-                        put("max_uses", WEB_SEARCH_MAX_USES)
-                    },
-                )
+                if (settings.webSearchEnabled) {
+                    add(
+                        buildJsonObject {
+                            put("type", "web_search_20250305")
+                            put("name", "web_search")
+                            put("max_uses", WEB_SEARCH_MAX_USES)
+                        },
+                    )
+                }
+                connectors.forEach { server ->
+                    add(
+                        buildJsonObject {
+                            put("type", "mcp_toolset")
+                            put("mcp_server_name", server.name)
+                            putJsonObject("default_config") { put("enabled", false) }
+                            putJsonObject("configs") {
+                                server.allowed.forEach { tool -> putJsonObject(tool) { put("enabled", true) } }
+                            }
+                        },
+                    )
+                }
             }
         }
     }
+
+    /** Cabecera beta del conector MCP de la API de mensajes. */
+    const val MCP_BETA = "mcp-client-2025-11-20"
 
     private fun Role.apiName(): String = when (this) {
         Role.USER -> "user"

@@ -37,7 +37,7 @@ internal class StreamDecoder {
                 when (block.str("type")) {
                     "web_search_tool_result" -> addSearchResults(block["content"] as? JsonArray)
                     "thinking", "redacted_thinking" -> listOf(StreamEvent.Activity(ActivityKind.REASONING))
-                    "tool_use", "server_tool_use" -> listOf(toolActivity(block.str("name")))
+                    "tool_use", "server_tool_use", "mcp_tool_use" -> listOf(toolActivity(block.str("name")))
                     else -> emptyList()
                 }
             }

@@ -24,9 +24,46 @@ data class McpServer(
     val enabled: Boolean = true,
     val tools: List<String> = emptyList(),
     val allowed: List<String> = emptyList(),
+    /** Inicio de sesión con OAuth (pantalla Conexiones). Null si el token se pegó a mano o no hace falta. */
+    val oauth: McpOAuth? = null,
 ) {
     // El token nunca aparece en registros.
     override fun toString(): String = "McpServer($name, $url, token=${if (token.isBlank()) "vacío" else "***"})"
+
+    /**
+     * La API de Claude se conecta desde los servidores de Anthropic: solo sirve HTTPS público
+     * (ni `localhost` ni SSE antiguo) y solo con herramientas elegidas.
+     */
+    val usableByApi: Boolean
+        get() = enabled && allowed.isNotEmpty() && !sse && isServerUrl(url) && url.trim().startsWith("https://")
+}
+
+/**
+ * Datos de OAuth de un servidor. Se guardan cifrados junto al token (ExtensionsStore).
+ * [clientSecret] solo existe cuando el usuario pega el de su propio cliente (por ejemplo, Google).
+ */
+@Serializable
+data class McpOAuth(
+    val clientId: String = "",
+    val clientSecret: String = "",
+    val authorizationEndpoint: String = "",
+    val tokenEndpoint: String = "",
+    val registrationEndpoint: String = "",
+    val scopes: String = "",
+    val redirectUri: String = "",
+    /** Se manda `resource` (RFC 8707) solo si el servidor publicó sus metadatos de recurso protegido. */
+    val resource: String = "",
+    val refreshToken: String = "",
+    /** Milisegundos desde 1970; 0 = no caduca o no se sabe. */
+    val expiresAt: Long = 0,
+    /** Emisor conocido (por ejemplo, Google) cuando el servidor no publica metadatos. */
+    val issuer: String = "",
+    /** Pide un token de refresco con los parámetros que usa Google. */
+    val google: Boolean = false,
+    /** [clientId] lo dio el registro dinámico: se puede volver a registrar si cambia la redirección. */
+    val registered: Boolean = false,
+) {
+    override fun toString(): String = "McpOAuth(clientId=${if (clientId.isBlank()) "vacío" else "***"}, signedIn=${refreshToken.isNotBlank()})"
 }
 
 @Serializable

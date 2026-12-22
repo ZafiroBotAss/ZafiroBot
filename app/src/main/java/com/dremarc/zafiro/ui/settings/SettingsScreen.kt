@@ -69,6 +69,7 @@ fun SettingsScreen(
     aiContextSection: @Composable () -> Unit = {},
     onOpenMods: () -> Unit = {},
     onOpenExtensions: () -> Unit = {},
+    onOpenConnections: () -> Unit = {},
     onOpenMessages: () -> Unit = {},
     onOpenPending: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
@@ -112,6 +113,7 @@ fun SettingsScreen(
                         when (it) {
                             SettingsPage.MODS -> onOpenMods()
                             SettingsPage.EXTENSIONS -> onOpenExtensions()
+                            SettingsPage.CONNECTIONS -> onOpenConnections()
                             SettingsPage.PENDING -> onOpenPending()
                             SettingsPage.MEMORY -> onOpenMemory()
                             else -> page = it
@@ -198,7 +200,7 @@ fun SettingsScreen(
                 SettingsPage.VOICE -> VoiceAssistantSection()
                 SettingsPage.APP_CONTROL -> AppControlSection()
                 SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
-                SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.PENDING, SettingsPage.MEMORY -> Unit
+                SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.CONNECTIONS, SettingsPage.PENDING, SettingsPage.MEMORY -> Unit
                 SettingsPage.LANGUAGE -> languageSection()
                 SettingsPage.AI_CONTEXT -> aiContextSection()
                 SettingsPage.BACKUP -> backupSection()

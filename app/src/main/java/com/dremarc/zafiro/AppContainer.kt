@@ -106,7 +106,7 @@ class AppContainer(context: Context) {
     val conversationRepository: ConversationRepository = RoomConversationRepository(database)
     val assistantRepository: AssistantRepository by lazy {
         RoutingAssistantRepository(
-            anthropicApi = AnthropicAssistantRepository(httpClient),
+            anthropicApi = AnthropicAssistantRepository(httpClient, connections::forApi, connections::canvasContext),
             claudeCode = ClaudeCodeAssistantRepository(proot) { extensions.data.value },
             free = OpenAiCompatibleClient(httpClient),
             openCode = OpenCodeAssistantRepository(proot),
@@ -192,6 +192,17 @@ class AppContainer(context: Context) {
     val usage: UsageLog = UsageStore(context.applicationContext)
     val extensions: ExtensionsRepository by lazy { ExtensionsStore(context.applicationContext) }
     val mcpDiscovery = McpDiscovery(proot)
+    /** Pantalla Conexiones: servidores MCP remotos (Google Drive, Tasks...) y Canvas para la API de Claude. */
+    val connections: com.dremarc.zafiro.data.connections.ConnectionsController by lazy {
+        com.dremarc.zafiro.data.connections.ConnectionsController(
+            extensions = extensions,
+            canvasSettings = com.dremarc.zafiro.data.connections.CanvasStore(context.applicationContext),
+            mcp = com.dremarc.zafiro.data.connections.RemoteMcpClient(httpClient),
+            oauth = com.dremarc.zafiro.data.connections.McpOAuthFlow(httpClient),
+            canvas = com.dremarc.zafiro.data.connections.CanvasClient(httpClient),
+            scope = appScope,
+        )
+    }
     val linuxEnvironment: LinuxEnvironment = proot
     val terminalSessions = TerminalSessionStore(context.applicationContext, linuxEnvironment) {
         terminalKeys(settingsRepository.settings.value)
