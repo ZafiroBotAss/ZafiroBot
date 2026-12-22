@@ -104,6 +104,8 @@ internal fun VoiceAssistantSection() {
 
     VoiceOutputCard()
 
+    SpeechEngineCard()
+
     BargeInCard()
 
     PermissionCard(
