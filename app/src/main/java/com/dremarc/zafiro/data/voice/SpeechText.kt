@@ -59,6 +59,19 @@ object SpeechText {
         // Un salto de línea sin puntuación es el final de una idea: se lee con pausa.
         out = LINE_END.split(out).map { it.replace(SPACES, " ").trim() }.filter { it.isNotEmpty() }
             .joinToString(" ") { if (ENDS_SENTENCE.containsMatchIn(it)) it else "$it." }
+        return pauses(out.replace(SPACES, " ").trim())
+    }
+
+    private val SPACE_BEFORE_MARK = Regex(" +(?=[,;:!?]|[.…](?:\\s|$))")
+    private val REPEATED_MARK = Regex("([,;:!?])\\1+")
+    private val LONG_DOTS = Regex("\\.{4,}")
+    private val MARK_GLUED = Regex("(?<=[,;:])(?=[\\p{L}¿¡])|(?<=[!?])(?=[\\p{L}¿¡\\d])|(?<=\\p{Ll}[.])(?=\\p{Lu})")
+
+    fun pauses(text: String): String {
+        var out = LONG_DOTS.replace(text, "...")
+        out = REPEATED_MARK.replace(out, "$1")
+        out = SPACE_BEFORE_MARK.replace(out, "")
+        out = MARK_GLUED.replace(out, " ")
         return out.replace(SPACES, " ").trim()
     }
 

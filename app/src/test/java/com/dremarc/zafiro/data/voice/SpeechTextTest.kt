@@ -67,4 +67,25 @@ class SpeechTextTest {
         assertEquals(5, SpeechText.sentenceEnd("Hola. Qué", 0, final = false))
         assertEquals(-1, SpeechText.sentenceEnd("Vale 3.5", 0, final = false))
     }
+
+    @Test
+    fun pausesAddSpacesAndCollapseRepeats() {
+        assertEquals("Hola, qué tal: bien; gracias.", SpeechText.pauses("Hola,qué tal:bien;gracias."))
+        assertEquals("¿En serio? Sí.", SpeechText.pauses("¿En serio?Sí."))
+        assertEquals("Fin. Luego sigue.", SpeechText.pauses("Fin.Luego sigue."))
+        assertEquals("¡Qué bien! Vamos.", SpeechText.pauses("¡Qué bien!!! Vamos."))
+        assertEquals("Bueno, pues...", SpeechText.pauses("Bueno ,pues......"))
+        assertEquals("Hola, amigo", SpeechText.pauses("Hola , amigo"))
+    }
+
+    @Test
+    fun pausesLeaveNumbersAndTimesAlone() {
+        assertEquals("Pesa 3,5 kilos a las 10:30 y cuesta 3.5.", SpeechText.pauses("Pesa 3,5 kilos a las 10:30 y cuesta 3.5."))
+        assertEquals("Mide 1.200,50 metros", SpeechText.pauses("Mide 1.200,50 metros"))
+    }
+
+    @Test
+    fun forSpeechAppliesPauses() {
+        assertEquals("Hola, mundo.", SpeechText.forSpeech("Hola,mundo"))
+    }
 }
