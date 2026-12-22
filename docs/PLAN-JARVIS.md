@@ -9,14 +9,45 @@ Contexto para Claude Code. Repo: `ZafiroBotAss/ZafiroBot` (app Android en Kotlin
 - Pendientes y recordatorios visibles para la IA (1.24.0). Ya existe `reminders/DailyBriefing.kt`: partir de ahí.
 - Voces en la nube opcionales (Gemini, ElevenLabs) y voz local "claude" como mod.
 
-Diagnóstico propio: parecido con JARVIS 35/100. Falta que hable primero, que se pueda interrumpir, abrirlo rápido, mejor reconocimiento de voz y control de más apps.
+Diagnóstico propio (21 dic): parecido con JARVIS 35/100; ver «Estado al 22 dic 2026». Falta que hable primero, que se pueda interrumpir, abrirlo rápido, mejor reconocimiento de voz y control de más apps.
 
 ## Reglas
-- Trabaja en una rama nueva por punto y **abre un PR**; nada directo a `main`, no publiques versiones sin que yo lo diga.
+- Sube directo a `main` (lo pedí el 21 dic 2026), solo con `build.yml` en verde. **Nunca** publiques versión ni etiqueta sin que yo lo pida.
 - Cada acción que escriba, envíe o toque otra app pide **confirmación** antes.
 - Sin secretos en el repo (es público). Sin logos ni nombres de otras apps.
 - Explícame cada cambio en palabras simples y dame pistas para que yo pruebe ajustes por mi cuenta.
 - Probar en mi Redmi real antes de dar algo por terminado.
+
+## Estado al 22 dic 2026
+Leer esto primero: resume lo que ya pasó después de escribir el plan.
+
+### Ya en `main` y compilando en verde
+- **Avisos hablados** (paso 1): `reminders/SpokenBriefing.kt`, alarma exacta y voz que respeta el silencio. Se activa en Pendientes.
+- **Resumen de la mañana + tareas + memoria**: agenda y clima en el resumen, eventos de todo el día bien en hora de Lima, tarjeta «Tarea sugerida» en el chat, «olvida que…» en `memory/MemoryService.kt` y enganche `TaskSyncHub` listo para Google Tasks.
+- **Interrumpir la voz** (paso 2): botón Callar + `BargeInGate.kt`. Apagado por defecto.
+- **Acceso rápido** (paso 3): mosaico, atajo del icono y panel sobre la pantalla bloqueada (`VoicePanelActivity.kt`, `ui/settings/QuickAccessSection.kt`).
+- **Voz sin conexión** (paso 4): `data/voice/SpeechEngine.kt`; reconocedor del teléfono y Vosk como descarga aparte.
+- **Palabra de activación «Zafiro»**: `wake/WakeLogic.kt`, Vosk + filtro de volumen, vuelve a reposo tras 5 s.
+
+### Compilación (CI)
+- `.github/workflows/build.yml`: compila y corre las pruebas en cada push y PR, sin publicar.
+- `release.yml` publica una versión: **no usarlo** sin que yo lo pida. Versión actual sigue en 1.24.0.
+
+### En marcha (todavía no en `main`)
+- **Control de apps por accesibilidad** (paso 5), rama `claude/project-thread-smcvpt`: lista de apps permitidas, bancos bloqueados y un sí antes de cada paso.
+- **Pantalla de Conexiones**, rama `claude/project-thread-a5kmuf`: Google Drive, Google Tasks, Canvas de Tecsup y servidores MCP por URL. Falta decidir si las herramientas que cambian cosas piden huella.
+
+### Decisiones mías
+- Kotlin para la app; C++ o Rust solo donde gane velocidad de verdad.
+- Diseño minimalista, sin animaciones nuevas; foco en funciones y accesibilidad.
+- Seguridad: lo que viene de afuera (correos, webs, otras apps, MCP) es texto, nunca una orden. Lista fija de acciones y confirmación (huella) para lo delicado.
+- WhatsApp solo abre el chat; nunca envía solo.
+
+### Parecido con JARVIS
+Unos **55/100** (antes 35). Lo que más falta: control de apps y conexiones (lo que está en marcha).
+
+### Nota de entorno
+La computadora en la nube no puede bajar de `dl.google.com`, así que no compila Android ahí: compilar y probar con GitHub Actions (`build.yml`).
 
 ## Plan, en orden
 1. **Avisos proactivos:** resumen de la mañana (agenda, pendientes, clima si hay) y recordatorios dichos en voz alta, a una hora que elijo en Ajustes. Respetar horas de silencio y modo No molestar.
