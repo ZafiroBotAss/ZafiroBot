@@ -425,6 +425,7 @@ class VoiceController(
             val via = if (command.channel == MessageChannel.SMS) "SMS" else "WhatsApp"
             tr("¿Envío por {0} a {1}: «{2}»?", via, command.displayName ?: command.contact, command.text)
         }
+        is VoiceCommand.AppControl -> AppControlPlan.summary(command.app, command.steps)
         else -> tr("¿Confirmas?")
     }
 
