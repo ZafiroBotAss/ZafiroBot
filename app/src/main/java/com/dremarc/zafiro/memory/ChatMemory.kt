@@ -3,6 +3,7 @@ package com.dremarc.zafiro.memory
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.vault.VaultSync
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 interface ChatMemory {
@@ -15,19 +16,26 @@ interface ChatMemory {
 
 class DefaultChatMemory(
     private val memory: MemoryService,
-    private val vault: VaultSync,
+    private val vault: VaultSync?,
     private val scope: CoroutineScope,
 ) : ChatMemory {
-    override suspend fun contextBlock(userText: String): String =
-        runCatching { memory.promptBlock(userText) }.getOrDefault("")
+    /** Guardado u olvido en curso: el prompt se arma después. */
+    private var pending: Job? = null
+
+    override suspend fun contextBlock(userText: String): String {
+        pending?.join()
+        return runCatching { memory.promptBlock(userText) }.getOrDefault("")
+    }
 
     override fun captureExplicit(userText: String, onResult: (String) -> Unit) {
-        scope.launch {
+        val previous = pending
+        pending = scope.launch {
+            previous?.join()
             runCatching { MemoryFeedback.handle(memory, userText) }.getOrNull()?.let(onResult)
         }
     }
 
-    override fun turnFinished(conversationId: String) = vault.turnFinished(conversationId)
+    override fun turnFinished(conversationId: String) = vault?.turnFinished(conversationId) ?: Unit
 }
 
 /** Atiende «recuerda que…» y «olvida que…» y devuelve qué decirle al usuario (o null si no era eso). */
@@ -36,6 +44,7 @@ object MemoryFeedback {
         ForgetParser.parse(userText)?.let { what ->
             return when (val outcome = memory.forget(what)) {
                 is ForgetOutcome.Forgot -> tr("Olvidé: {0}", outcome.item.text)
+                is ForgetOutcome.Pinned -> tr("Ese recuerdo está fijado. Dime su texto completo o bórralo en Ajustes → Memoria.")
                 is ForgetOutcome.Ambiguous -> tr("Hay varios recuerdos parecidos. Bórralo a mano en Ajustes → Memoria.")
                 ForgetOutcome.NotFound -> tr("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Memoria.")
             }

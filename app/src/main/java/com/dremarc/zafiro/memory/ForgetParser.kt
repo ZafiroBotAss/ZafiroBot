@@ -8,7 +8,7 @@ object ForgetParser {
     private val lead = "^\\s*(?:(?:oye|hola|por favor|porfa|zafiro|z4firo|hey)[,.!\\s]+)*"
     private val spanish = Regex(
         lead + "(?:olv[ií]da(?:te)?|ya\\s+no\\s+recuerdes|borra\\s+de\\s+tu\\s+memoria|quita\\s+de\\s+tu\\s+memoria)" +
-            "\\s+(?:de\\s+que|lo\\s+de\\s+que|lo\\s+de|que|de)?\\s*(.+)$",
+            "\\s+(?:(?:de\\s+que|lo\\s+de\\s+que|lo\\s+de|que|de)(?![\\p{L}\\p{N}])\\s*)?(.+)$",
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
     private val english = Regex(

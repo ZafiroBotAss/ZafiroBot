@@ -13,6 +13,8 @@ sealed interface RememberOutcome {
 sealed interface ForgetOutcome {
     data class Forgot(val item: MemoryItem) : ForgetOutcome
     data class Ambiguous(val candidates: List<MemoryItem>) : ForgetOutcome
+    /** Fijado: solo se borra si se pide con su texto completo. */
+    data class Pinned(val item: MemoryItem) : ForgetOutcome
     data object NotFound : ForgetOutcome
 }
 
@@ -109,7 +111,10 @@ class MemoryService(
         val block = builder.build(chosen)
         if (block.isNotEmpty()) {
             val now = clock()
-            chosen.forEach { repository.upsert(it.copy(lastUsedAt = now, useCount = it.useCount + 1)) }
+            // Se relee: uno borrado mientras tanto no debe volver a guardarse.
+            chosen.forEach { item ->
+                repository.get(item.id)?.let { repository.upsert(it.copy(lastUsedAt = now, useCount = it.useCount + 1)) }
+            }
         }
         return block
     }
@@ -139,29 +144,37 @@ class MemoryService(
     }
 
     /**
-     * Olvida el recuerdo que coincide con [query]. Solo borra si hay uno claro;
+     * Olvida el recuerdo que coincide con [query]. Solo borra con una coincidencia segura y única;
      * si hay varios parecidos no toca nada, para no borrar el que no era.
      */
     suspend fun forget(query: String): ForgetOutcome {
         val wanted = TextNormalizer.tokenSet(query)
         if (wanted.isEmpty()) return ForgetOutcome.NotFound
-        val scored = repository.search(query, FORGETTABLE, CANDIDATE_LIMIT)
-            .map { it to overlap(wanted, TextNormalizer.tokenSet(it.text)) }
-            .filter { it.second >= FORGET_MIN_OVERLAP }
-            .sortedByDescending { it.second }
-        if (scored.isEmpty()) return ForgetOutcome.NotFound
-        val best = scored.first()
-        val runnerUp = scored.getOrNull(1)?.second ?: 0.0
-        if (runnerUp > 0.0 && best.second - runnerUp < FORGET_MARGIN) {
-            return ForgetOutcome.Ambiguous(scored.take(AMBIGUOUS_SHOWN).map { it.first })
-        }
-        repository.delete(best.first.id)
-        return ForgetOutcome.Forgot(best.first)
+        val found = repository.search(query, FORGETTABLE, CANDIDATE_LIMIT)
+            .filter { confident(query, wanted, it.text) }
+        if (found.isEmpty()) return ForgetOutcome.NotFound
+        val text = TextNormalizer.normalize(query)
+        val exact = found.filter { TextNormalizer.normalize(it.text) == text || TextNormalizer.tokenSet(it.text) == wanted }
+        val match = (if (exact.isEmpty()) found else exact).singleOrNull()
+            ?: return ForgetOutcome.Ambiguous(found.take(AMBIGUOUS_SHOWN))
+        if (match.pinned && match !in exact) return ForgetOutcome.Pinned(match)
+        repository.delete(match.id)
+        return ForgetOutcome.Forgot(match)
     }
 
-    /** Parte de lo pedido que aparece en el recuerdo (0 a 1). */
-    private fun overlap(wanted: Set<String>, have: Set<String>): Double =
-        wanted.count { it in have }.toDouble() / wanted.size
+    /**
+     * Con pocas palabras deben estar todas; con cuatro o más, tres de cada cuatro. Además no vale
+     * confundir «me gusta» con «no me gusta».
+     */
+    private fun confident(query: String, wanted: Set<String>, memory: String): Boolean {
+        val negated = negates(query)
+        if (negated != negates(memory) && (negated || wanted.size >= 2)) return false
+        val have = TextNormalizer.tokenSet(memory)
+        val common = wanted.count { it in have }
+        return if (wanted.size <= 3) common == wanted.size else common * 4 >= wanted.size * 3
+    }
+
+    private fun negates(text: String): Boolean = TextNormalizer.normalize(text).split(' ').any { it in NEGATIONS }
 
     suspend fun archiveStale(config: DecayConfig = DecayConfig()): Int {
         val stale = MemoryDecay.toArchive(repository.all(), clock(), config)
@@ -175,9 +188,9 @@ class MemoryService(
         const val RELEVANT_LIMIT = 8
         const val SEARCH_LIMIT = 200
         const val EXPLICIT_IMPORTANCE = 70
-        const val FORGET_MIN_OVERLAP = 0.6
-        const val FORGET_MARGIN = 0.25
         const val AMBIGUOUS_SHOWN = 3
+        // «t» es lo que queda de «don't».
+        val NEGATIONS = setOf("no", "nunca", "jamas", "tampoco", "ni", "not", "never", "nao", "t")
         val FORGETTABLE = setOf(MemoryStatus.ACTIVE, MemoryStatus.QUARANTINED)
     }
 }

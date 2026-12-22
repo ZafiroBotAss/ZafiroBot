@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.memory
 
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,6 +13,12 @@ class ForgetParserTest {
         assertEquals("mi dirección", ForgetParser.parse("Olvídate de mi dirección."))
         assertEquals("mi cumpleaños", ForgetParser.parse("Zafiro, olvida lo de mi cumpleaños"))
         assertEquals("I like tea", ForgetParser.parse("forget that I like tea"))
+    }
+
+    @Test fun doesNotCutWords() {
+        assertEquals("dentista del lunes", ForgetParser.parse("olvida dentista del lunes"))
+        assertEquals("querido diario", ForgetParser.parse("olvida querido diario"))
+        assertEquals("mi perro", ForgetParser.parse("olvida de mi perro"))
     }
 
     @Test fun ignoresVagueOrOtherRequests() {
@@ -52,6 +59,37 @@ class MemoryForgetTest {
         repo.upsert(item("a", "Mi gato se llama Pelusa"))
         assertEquals(ForgetOutcome.NotFound, service.forget("vivo en Cusco"))
         assertEquals(1, repo.all().size)
+    }
+
+    @Test fun aWeakMatchDeletesNothing() = run {
+        repo.upsert(item("a", "Mi gato se llama Pelusa"))
+        assertEquals(ForgetOutcome.NotFound, service.forget("mi perro se llama Pelusa"))
+        assertEquals(1, repo.all().size)
+    }
+
+    @Test fun respectsNegation() = run {
+        repo.upsert(item("a", "Me gusta el café"))
+        assertEquals(ForgetOutcome.NotFound, service.forget("no me gusta el café"))
+        repo.upsert(item("b", "No me gusta el brócoli"))
+        assertEquals(ForgetOutcome.NotFound, service.forget("me gusta el brócoli"))
+        assertEquals("b", (service.forget("no me gusta el brócoli") as ForgetOutcome.Forgot).item.id)
+    }
+
+    @Test fun pinnedNeedsTheFullText() = run {
+        repo.upsert(item("a", "Soy alérgico a la penicilina").copy(pinned = true))
+        assertTrue(service.forget("penicilina") is ForgetOutcome.Pinned)
+        assertEquals(1, repo.all().size)
+        assertTrue(service.forget("soy alérgico a la penicilina") is ForgetOutcome.Forgot)
+    }
+
+    @Test fun thePromptWaitsForTheDeletion() = run {
+        repo.upsert(item("a", "Mi gato se llama Pelusa"))
+        coroutineScope {
+            val chat = DefaultChatMemory(service, null, this)
+            chat.captureExplicit("olvida que mi gato se llama Pelusa")
+            assertEquals("", chat.contextBlock("mi gato Pelusa"))
+        }
+        assertTrue(repo.all().isEmpty())
     }
 
     @Test fun skipsOldMemories() = run {
