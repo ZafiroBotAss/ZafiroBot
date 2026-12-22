@@ -1,12 +1,15 @@
 package com.dremarc.zafiro.memory
 
+import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.vault.VaultSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 interface ChatMemory {
     suspend fun contextBlock(userText: String): String
-    fun captureExplicit(userText: String)
+
+    /** Guarda «recuerda que…» u olvida «olvida que…»; [onResult] recibe un aviso corto para el usuario. */
+    fun captureExplicit(userText: String, onResult: (String) -> Unit = {})
     fun turnFinished(conversationId: String)
 }
 
@@ -18,9 +21,34 @@ class DefaultChatMemory(
     override suspend fun contextBlock(userText: String): String =
         runCatching { memory.promptBlock(userText) }.getOrDefault("")
 
-    override fun captureExplicit(userText: String) {
-        scope.launch { runCatching { memory.captureExplicit(userText) } }
+    override fun captureExplicit(userText: String, onResult: (String) -> Unit) {
+        scope.launch {
+            runCatching { MemoryFeedback.handle(memory, userText) }.getOrNull()?.let(onResult)
+        }
     }
 
     override fun turnFinished(conversationId: String) = vault.turnFinished(conversationId)
+}
+
+/** Atiende «recuerda que…» y «olvida que…» y devuelve qué decirle al usuario (o null si no era eso). */
+object MemoryFeedback {
+    suspend fun handle(memory: MemoryService, userText: String): String? {
+        ForgetParser.parse(userText)?.let { what ->
+            return when (val outcome = memory.forget(what)) {
+                is ForgetOutcome.Forgot -> tr("Olvidé: {0}", outcome.item.text)
+                is ForgetOutcome.Ambiguous -> tr("Hay varios recuerdos parecidos. Bórralo a mano en Ajustes → Memoria.")
+                ForgetOutcome.NotFound -> tr("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Memoria.")
+            }
+        }
+        if (RememberParser.parse(userText) == null) return null
+        if (!memory.enabled()) return tr("La memoria está apagada. Actívala en Ajustes → Memoria.")
+        return when (val outcome = memory.captureExplicit(userText)) {
+            is RememberOutcome.Added -> tr("Lo recordaré: {0}", outcome.item.text)
+            is RememberOutcome.Updated -> tr("Lo recordaré: {0}", outcome.item.text)
+            is RememberOutcome.Superseded -> tr("Lo recordaré: {0}", outcome.item.text)
+            is RememberOutcome.Duplicate -> tr("Ya lo tenía guardado: {0}", outcome.existing.text)
+            RememberOutcome.Rejected -> tr("No lo guardé porque parece un dato privado.")
+            null -> null
+        }
+    }
 }

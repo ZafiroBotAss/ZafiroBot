@@ -42,6 +42,7 @@ import com.dremarc.zafiro.data.usage.UsageLog
 import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.TokenUsage
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import com.dremarc.zafiro.domain.tasks.TASK_RULE
 import com.dremarc.zafiro.domain.whatsapp.WHATSAPP_RULE
 import com.dremarc.zafiro.phonecontext.PhoneContextSource
 import com.dremarc.zafiro.voice.CommandParser
@@ -232,10 +233,10 @@ class ChatViewModel(
             return
         }
 
-        chatMemory?.captureExplicit(text)
-        // La regla de WhatsApp va solo en el chat: no se guarda en las instrucciones del usuario.
+        chatMemory?.captureExplicit(text, ::notify)
+        // Las reglas de WhatsApp y de tareas van solo en el chat: no se guarda en las instrucciones del usuario.
         val appSettings = settings.settings.value.let {
-            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE).filter(String::isNotBlank).joinToString("\n\n"))
+            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE, TASK_RULE).filter(String::isNotBlank).joinToString("\n\n"))
         }
         transient.update {
             it.copy(

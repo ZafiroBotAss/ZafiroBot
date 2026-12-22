@@ -87,6 +87,7 @@ fun ChatScreen(
     hasExtensions: Boolean = false,
     isOpenCodeInstalled: () -> Boolean = { false },
     whatsApp: WhatsAppActions = WhatsAppActions(),
+    tasks: com.dremarc.zafiro.ui.chat.components.TaskActions = com.dremarc.zafiro.ui.chat.components.TaskActions(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -303,6 +304,7 @@ fun ChatScreen(
                                 modifier = Modifier.animateItem(),
                                 usage = state.usage[message.id],
                                 whatsApp = whatsApp,
+                                tasks = tasks,
                                 text = message.text,
                                 sources = message.sources,
                                 imagePath = message.imagePath,

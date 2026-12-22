@@ -169,10 +169,21 @@ class AppContainer(context: Context) {
 
     val contextSettings: com.dremarc.zafiro.phonecontext.ContextSettingsStore =
         com.dremarc.zafiro.phonecontext.FileContextSettingsStore(File(context.filesDir, "context/settings.json"))
-    val phoneContext: com.dremarc.zafiro.phonecontext.PhoneContextSource by lazy {
+    private val androidPhoneContext by lazy {
         com.dremarc.zafiro.phonecontext.AndroidPhoneContext(
             context.applicationContext, contextSettings, reminders, { radar.data.value }, memoryService,
         )
+    }
+    val phoneContext: com.dremarc.zafiro.phonecontext.PhoneContextSource by lazy { androidPhoneContext }
+
+    init {
+        // El resumen de la mañana suma la agenda de hoy y el clima del Radar (si es reciente).
+        ReminderRuntime.briefingExtras = {
+            val weather = radar.data.value.briefing
+                ?.takeIf { System.currentTimeMillis() - it.updatedAt < WEATHER_MAX_AGE_MILLIS }
+                ?.weather
+            com.dremarc.zafiro.reminders.BriefingExtras(events = androidPhoneContext.briefingEvents(), weather = weather)
+        }
     }
 
     val imageGenerator: ImageGenerator = PollinationsImageGenerator(httpClient)
@@ -198,3 +209,6 @@ class AppContainer(context: Context) {
     }
     val backup = BackupManager(context.applicationContext, conversationRepository, settingsRepository, radar)
 }
+
+/** El clima del Radar entra en el resumen solo si se leyó hace menos de 12 horas. */
+private const val WEATHER_MAX_AGE_MILLIS = 12 * 60 * 60 * 1000L

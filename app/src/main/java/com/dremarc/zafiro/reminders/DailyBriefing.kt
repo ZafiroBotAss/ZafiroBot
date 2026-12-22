@@ -47,6 +47,17 @@ object DailyBriefing {
         return header + sections(groups, zone) + upcoming
     }
 
+    /** Solo la parte de pendientes ("Tienes 2 pendientes." y sus listas), o null si no hay. */
+    fun tasksOnly(tasks: List<PendingTask>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
+        val groups = group(tasks, now, zone)
+        val header = when (groups.total) {
+            0 -> return null
+            1 -> tr("Tienes 1 pendiente.")
+            else -> tr("Tienes {0} pendientes.", groups.total)
+        }
+        return header + sections(groups, zone)
+    }
+
     private class Groups(val overdue: List<PendingTask>, val today: List<PendingTask>, val undated: List<PendingTask>) {
         val total: Int get() = overdue.size + today.size + undated.size
     }

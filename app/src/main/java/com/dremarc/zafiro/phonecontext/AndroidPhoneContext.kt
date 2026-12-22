@@ -12,6 +12,7 @@ import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.radar.RadarData
 import com.dremarc.zafiro.memory.MemoryService
+import com.dremarc.zafiro.reminders.BriefingEvent
 import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.system.NotificationInfo
 import com.dremarc.zafiro.system.NotificationStore
@@ -60,6 +61,14 @@ class AndroidPhoneContext(
     override suspend fun pendingAnswer(): String = withContext(Dispatchers.IO) {
         val data = radar()
         PendingAnswer.build(reminders.all(), data.reminders, data.items.size, System.currentTimeMillis(), ZoneId.systemDefault())
+    }
+
+    /** Eventos de hoy para el resumen de la mañana, solo si el calendario está encendido en Contexto. */
+    fun briefingEvents(): List<BriefingEvent> {
+        if (!read(false) { settings.load().calendar }) return emptyList()
+        val zone = ZoneId.systemDefault()
+        val entries = read(null) { events(System.currentTimeMillis(), zone) } ?: return emptyList()
+        return entries.map { BriefingEvent(it.title, it.begin, it.end, it.allDay) }
     }
 
     private inline fun <T> read(fallback: T, block: () -> T): T = runCatching(block).getOrDefault(fallback)

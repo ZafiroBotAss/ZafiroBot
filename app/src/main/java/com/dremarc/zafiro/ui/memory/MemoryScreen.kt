@@ -24,6 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.dremarc.zafiro.i18n.tr
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.dremarc.zafiro.memory.MemoryKind
+import com.dremarc.zafiro.memory.MemorySource
+import com.dremarc.zafiro.memory.RememberOutcome
 import com.dremarc.zafiro.memory.MemoryItem
 import com.dremarc.zafiro.memory.MemoryService
 import com.dremarc.zafiro.memory.MemorySettings
@@ -52,6 +61,9 @@ fun MemoryScreen(
     var items by remember { mutableStateOf<List<MemoryItem>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
+    var newFact by remember { mutableStateOf("") }
+    var showOld by remember { mutableStateOf(false) }
+    var confirmDeleteAll by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch { items = withContext(Dispatchers.IO) { memory.search(query) } }
@@ -129,6 +141,35 @@ fun MemoryScreen(
             status?.let { MutedText(it) }
         }
         HorizontalDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(tr("Añadir un recuerdo"), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = newFact,
+                onValueChange = { newFact = it },
+                label = { Text(tr("Algo que Zafiro debe saber")) },
+                supportingText = { Text(tr("Ej.: prefiero respuestas cortas")) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = {
+                    val fact = newFact
+                    scope.launch {
+                        val outcome = withContext(Dispatchers.IO) { memory.remember(fact, MemorySource.USER, importance = 70) }
+                        status = when (outcome) {
+                            RememberOutcome.Rejected -> tr("No lo guardé porque parece un dato privado.")
+                            is RememberOutcome.Duplicate -> tr("Ya lo tenía guardado: {0}", outcome.existing.text)
+                            else -> tr("Guardado")
+                        }
+                        if (outcome !is RememberOutcome.Rejected) newFact = ""
+                        refresh()
+                    }
+                },
+                enabled = newFact.isNotBlank(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Guardar recuerdo")) }
+            MutedText(tr("También puedes decir en el chat «recuerda que…» o «olvida que…»."))
+        }
+        HorizontalDivider()
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -136,27 +177,87 @@ fun MemoryScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (items.isEmpty()) MutedText(tr("No hay recuerdos. Di «recuerda que…» en el chat."))
-        items.forEach { item ->
+        SwitchRow(
+            title = tr("Mostrar también los viejos"),
+            subtitle = tr("Recuerdos archivados o reemplazados por otros más nuevos."),
+            checked = showOld,
+            onCheckedChange = { showOld = it },
+        )
+        val shown = if (showOld) items else items.filter { it.status == MemoryStatus.ACTIVE || it.status == MemoryStatus.QUARANTINED }
+        if (shown.isEmpty()) MutedText(tr("No hay recuerdos. Di «recuerda que…» en el chat."))
+        else MutedText(tr("{0} recuerdos", shown.size))
+        shown.forEach { item ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(item.text, style = MaterialTheme.typography.bodyMedium)
-                MutedText("${label(item.kind.name)} · ${label(item.source.name)} · ${label(item.status.name)}" + if (item.pinned) " · ${tr("fijado")}" else "")
+                Text(item.text, style = MaterialTheme.typography.bodyLarge)
+                MutedText(listOfNotNull(kindLabel(item.kind), sourceLabel(item.source), statusLabel(item.status), if (item.pinned) tr("fijado") else null).joinToString(" · "))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     if (item.status == MemoryStatus.QUARANTINED) {
-                        TextButton(onClick = { change { memory.approve(item.id) } }) { Text(tr("Aprobar")) }
+                        TextButton(
+                            onClick = { change { memory.approve(item.id) } },
+                            modifier = Modifier.semantics { contentDescription = tr("Aprobar recuerdo: {0}", item.text) },
+                        ) { Text(tr("Aprobar")) }
                     }
-                    TextButton(onClick = { change { memory.setPinned(item.id, !item.pinned) } }) {
-                        Text(if (item.pinned) tr("Desfijar") else tr("Fijar"))
-                    }
-                    TextButton(onClick = { change { memory.delete(item.id) } }) { Text(tr("Borrar")) }
+                    TextButton(
+                        onClick = { change { memory.setPinned(item.id, !item.pinned) } },
+                        modifier = Modifier.semantics {
+                            contentDescription = if (item.pinned) tr("Desfijar recuerdo: {0}", item.text) else tr("Fijar recuerdo: {0}", item.text)
+                        },
+                    ) { Text(if (item.pinned) tr("Desfijar") else tr("Fijar")) }
+                    TextButton(
+                        onClick = { change { memory.delete(item.id) } },
+                        modifier = Modifier.semantics { contentDescription = tr("Borrar recuerdo: {0}", item.text) },
+                    ) { Text(tr("Borrar")) }
                 }
             }
             HorizontalDivider()
         }
+        if (items.isNotEmpty()) {
+            OutlinedButton(
+                onClick = { confirmDeleteAll = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(tr("Borrar todos los recuerdos")) }
+        }
     }
+
+    if (confirmDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAll = false },
+            title = { Text(tr("¿Borrar todos los recuerdos?")) },
+            text = { Text(tr("Se borran del teléfono y no se pueden recuperar. Tus notas de Obsidian no se tocan; lo que venga de ellas puede volver al sincronizar.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteAll = false
+                    scope.launch {
+                        val count = withContext(Dispatchers.IO) { memory.deleteAll() }
+                        status = tr("Borrados: {0}", count)
+                        refresh()
+                    }
+                }) { Text(tr("Borrar todo")) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text(tr("Cancelar")) } },
+        )
+    }
+}
+
+private fun kindLabel(kind: MemoryKind): String = when (kind) {
+    MemoryKind.SEMANTIC -> tr("dato")
+    MemoryKind.EPISODIC -> tr("algo que pasó")
+    MemoryKind.PROCEDURAL -> tr("cómo hacer algo")
+}
+
+private fun sourceLabel(source: MemorySource): String = when (source) {
+    MemorySource.USER -> tr("lo dijiste tú")
+    MemorySource.ASSISTANT -> tr("de Zafiro")
+    MemorySource.OBSIDIAN -> tr("de Obsidian")
+    MemorySource.INFERRED -> tr("deducido")
+}
+
+private fun statusLabel(status: MemoryStatus): String? = when (status) {
+    MemoryStatus.ACTIVE -> null
+    MemoryStatus.QUARANTINED -> tr("en revisión")
+    MemoryStatus.SUPERSEDED -> tr("reemplazado")
+    MemoryStatus.ARCHIVED -> tr("archivado")
 }
 
 private fun withSettings(store: MemorySettingsStore, transform: (MemorySettings) -> MemorySettings): MemorySettings =
     store.update(transform)
-
-private fun label(name: String): String = name.lowercase()

@@ -28,8 +28,11 @@ import com.dremarc.zafiro.ui.messaging.VoiceMessageViewModel
 import com.dremarc.zafiro.ui.voice.VoicePanel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -176,6 +179,12 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         hasExtensions = extensions.usable,
                         isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
                         whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
+                        tasks = remember {
+                            com.dremarc.zafiro.ui.chat.components.TaskActions(add = { proposal ->
+                                val result = withContext(Dispatchers.IO) { container.reminders.addFromText(proposal.asPendingText) }
+                                com.dremarc.zafiro.reminders.ReminderMessages.of(result)
+                            })
+                        },
                     )
                 }
 

@@ -40,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
+import com.dremarc.zafiro.domain.tasks.TaskPart
+import com.dremarc.zafiro.domain.tasks.splitTasks
 import com.dremarc.zafiro.domain.whatsapp.ReplyPart
 import com.dremarc.zafiro.domain.whatsapp.parseReply
 import com.dremarc.zafiro.domain.chat.StreamActivity
@@ -116,6 +118,7 @@ fun AssistantMessage(
     onSaveImage: (String) -> Unit,
     usage: UsageRecord? = null,
     whatsApp: WhatsAppActions = WhatsAppActions(),
+    tasks: TaskActions = TaskActions(),
     activity: StreamActivity? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -141,7 +144,12 @@ fun AssistantMessage(
                     } else {
                         remember(text) { parseReply(text) }.forEach { part ->
                             when (part) {
-                                is ReplyPart.Prose -> ReadingText(part.text)
+                                is ReplyPart.Prose -> splitTasks(part.text).forEach { piece ->
+                                    when (piece) {
+                                        is TaskPart.Prose -> ReadingText(piece.text)
+                                        is TaskPart.Task -> TaskCard(piece.proposal, tasks)
+                                    }
+                                }
                                 is ReplyPart.Send -> WhatsAppCard(part.proposal, whatsApp)
                             }
                         }

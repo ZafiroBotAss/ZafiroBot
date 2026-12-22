@@ -10,6 +10,12 @@ sealed interface RememberOutcome {
     data object Rejected : RememberOutcome
 }
 
+sealed interface ForgetOutcome {
+    data class Forgot(val item: MemoryItem) : ForgetOutcome
+    data class Ambiguous(val candidates: List<MemoryItem>) : ForgetOutcome
+    data object NotFound : ForgetOutcome
+}
+
 class MemoryService(
     private val repository: MemoryRepository,
     private val settings: MemorySettingsStore,
@@ -125,6 +131,38 @@ class MemoryService(
 
     suspend fun delete(id: String) = repository.delete(id)
 
+    /** Borra todos los recuerdos guardados en el teléfono. Devuelve cuántos borró. */
+    suspend fun deleteAll(): Int {
+        val items = repository.all()
+        items.forEach { repository.delete(it.id) }
+        return items.size
+    }
+
+    /**
+     * Olvida el recuerdo que coincide con [query]. Solo borra si hay uno claro;
+     * si hay varios parecidos no toca nada, para no borrar el que no era.
+     */
+    suspend fun forget(query: String): ForgetOutcome {
+        val wanted = TextNormalizer.tokenSet(query)
+        if (wanted.isEmpty()) return ForgetOutcome.NotFound
+        val scored = repository.search(query, FORGETTABLE, CANDIDATE_LIMIT)
+            .map { it to overlap(wanted, TextNormalizer.tokenSet(it.text)) }
+            .filter { it.second >= FORGET_MIN_OVERLAP }
+            .sortedByDescending { it.second }
+        if (scored.isEmpty()) return ForgetOutcome.NotFound
+        val best = scored.first()
+        val runnerUp = scored.getOrNull(1)?.second ?: 0.0
+        if (runnerUp > 0.0 && best.second - runnerUp < FORGET_MARGIN) {
+            return ForgetOutcome.Ambiguous(scored.take(AMBIGUOUS_SHOWN).map { it.first })
+        }
+        repository.delete(best.first.id)
+        return ForgetOutcome.Forgot(best.first)
+    }
+
+    /** Parte de lo pedido que aparece en el recuerdo (0 a 1). */
+    private fun overlap(wanted: Set<String>, have: Set<String>): Double =
+        wanted.count { it in have }.toDouble() / wanted.size
+
     suspend fun archiveStale(config: DecayConfig = DecayConfig()): Int {
         val stale = MemoryDecay.toArchive(repository.all(), clock(), config)
         stale.forEach { repository.upsert(it) }
@@ -137,5 +175,9 @@ class MemoryService(
         const val RELEVANT_LIMIT = 8
         const val SEARCH_LIMIT = 200
         const val EXPLICIT_IMPORTANCE = 70
+        const val FORGET_MIN_OVERLAP = 0.6
+        const val FORGET_MARGIN = 0.25
+        const val AMBIGUOUS_SHOWN = 3
+        val FORGETTABLE = setOf(MemoryStatus.ACTIVE, MemoryStatus.QUARANTINED)
     }
 }

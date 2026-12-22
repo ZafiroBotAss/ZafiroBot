@@ -1,6 +1,9 @@
 package com.dremarc.zafiro.ui.pending
 
 import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Context
+import android.text.format.DateFormat
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -10,7 +13,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.reminders.PendingTask
 import com.dremarc.zafiro.reminders.ReminderConfig
@@ -42,7 +54,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-private data class PendingSnapshot(val tasks: List<PendingTask>, val config: ReminderConfig, val delivery: Boolean)
+private data class PendingSnapshot(
+    val tasks: List<PendingTask>,
+    val config: ReminderConfig,
+    val delivery: Boolean,
+    val done: List<PendingTask> = emptyList(),
+)
 
 @Composable
 fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
@@ -52,10 +69,14 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
     var snapshot by remember { mutableStateOf(PendingSnapshot(emptyList(), ReminderConfig(), true)) }
     var draft by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
+    var preview by remember { mutableStateOf<String?>(null) }
+    var showDone by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
-            snapshot = withContext(Dispatchers.IO) { PendingSnapshot(reminders.open(), reminders.config(), reminders.deliveryAvailable()) }
+            snapshot = withContext(Dispatchers.IO) {
+                PendingSnapshot(reminders.open(), reminders.config(), reminders.deliveryAvailable(), reminders.completed())
+            }
         }
     }
 
@@ -118,12 +139,51 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
+                Checkbox(
+                    checked = false,
+                    onCheckedChange = { change { reminders.done(task.id) } },
+                    modifier = Modifier.semantics { contentDescription = tr("Marcar como hecha: {0}", task.title) },
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(task.title, style = MaterialTheme.typography.bodyLarge)
                     dueLabel(task, zone)?.let { MutedText(it) }
                 }
-                TextButton(onClick = { change { reminders.done(task.id) } }) { Text(tr("Hecho")) }
-                TextButton(onClick = { change { reminders.delete(task.id) } }) { Text(tr("Borrar")) }
+                TextButton(
+                    onClick = { change { reminders.delete(task.id) } },
+                    modifier = Modifier.semantics { contentDescription = tr("Borrar: {0}", task.title) },
+                ) { Text(tr("Borrar")) }
+            }
+        }
+
+        if (snapshot.done.isNotEmpty()) {
+            HorizontalDivider()
+            TextButton(
+                onClick = { showDone = !showDone },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(if (showDone) tr("Ocultar hechas ({0})", snapshot.done.size) else tr("Ver hechas ({0})", snapshot.done.size)) }
+            if (showDone) {
+                snapshot.done.take(MAX_DONE_SHOWN).forEach { task ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        Text(
+                            task.title,
+                            style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.LineThrough),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = { change { reminders.reopen(task.id) } },
+                            modifier = Modifier.semantics { contentDescription = tr("Volver a abrir: {0}", task.title) },
+                        ) { Text(tr("Reabrir")) }
+                        TextButton(
+                            onClick = { change { reminders.delete(task.id) } },
+                            modifier = Modifier.semantics { contentDescription = tr("Borrar: {0}", task.title) },
+                        ) { Text(tr("Borrar")) }
+                    }
+                }
             }
         }
 
@@ -134,12 +194,70 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
             checked = config.quietEnabled,
             onCheckedChange = { value -> change { reminders.updateConfig { it.copy(quietEnabled = value) } } },
         )
+        if (config.quietEnabled) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                OutlinedButton(
+                    onClick = {
+                        pickTime(context, config.quietStartMinute) { minute -> change { reminders.updateConfig { it.copy(quietStartMinute = minute) } } }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(tr("Desde {0}", clock(config.quietStartMinute))) }
+                OutlinedButton(
+                    onClick = {
+                        pickTime(context, config.quietEndMinute) { minute -> change { reminders.updateConfig { it.copy(quietEndMinute = minute) } } }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(tr("Hasta {0}", clock(config.quietEndMinute))) }
+            }
+        }
+        HorizontalDivider()
+        Text(tr("Resumen de la mañana"), style = MaterialTheme.typography.titleMedium)
+        MutedText(tr("Un aviso con tu agenda de hoy, el clima y tus pendientes."))
         SwitchRow(
             title = tr("Resumen diario a las {0}", clock(config.briefingMinute)),
             checked = config.briefingEnabled,
             onCheckedChange = { value -> change { reminders.updateConfig { it.copy(briefingEnabled = value) } } },
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            OutlinedButton(
+                onClick = {
+                    pickTime(context, config.briefingMinute) { minute -> change { reminders.updateConfig { it.copy(briefingMinute = minute) } } }
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = tr("Cambiar la hora del resumen, ahora a las {0}", clock(config.briefingMinute)) },
+            ) { Text(tr("Cambiar hora")) }
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        preview = withContext(Dispatchers.IO) { reminders.briefingText() } ?: tr("Hoy no hay nada que contar.")
+                    }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(tr("Ver el de hoy")) }
+        }
+        MutedText(tr("La agenda sale si activas Calendario en Ajustes → Qué puede ver la IA. El clima, si el Radar lo leyó hoy."))
+        preview?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
+}
+
+private const val MAX_DONE_SHOWN = 30
+
+/** Abre el selector de hora del sistema (funciona con TalkBack) y devuelve el minuto del día elegido. */
+private fun pickTime(context: Context, minuteOfDay: Int, onPicked: (Int) -> Unit) {
+    TimePickerDialog(
+        context,
+        { _, hour, minute -> onPicked(hour * 60 + minute) },
+        minuteOfDay / 60,
+        minuteOfDay % 60,
+        DateFormat.is24HourFormat(context),
+    ).show()
 }
 
 private fun clock(minuteOfDay: Int): String = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)

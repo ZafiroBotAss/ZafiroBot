@@ -27,6 +27,8 @@ class ReminderService(
     private val mode: RunMode = RunMode.AUTO,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val onChanged: () -> Unit = {},
+    private val briefingExtras: () -> BriefingExtras = { BriefingExtras() },
+    private val sync: TaskSyncTarget = TaskSyncHub,
 ) {
     suspend fun addFromText(raw: String): ReminderResult {
         val parsed = parser.parse(raw)
@@ -55,7 +57,10 @@ class ReminderService(
             createdAt = now,
         )
         val saved = persist(task)
-        if (saved is ReminderResult.Created) onChanged()
+        if (saved is ReminderResult.Created) {
+            onChanged()
+            sync.changed(task)
+        }
         return saved
     }
 
@@ -77,11 +82,20 @@ class ReminderService(
                 status = TaskStatus.OPEN,
                 notifiedAt = if (dueAt == it.dueAt) it.notifiedAt else null,
             )
-        }?.also { onChanged() }
+        }?.also(::changed)
     }
 
     fun done(id: String): PendingTask? =
-        store.update(id) { scheduler.complete(it) }?.also { onChanged() }
+        store.update(id) { scheduler.complete(it) }?.also(::changed)
+
+    /** Vuelve a abrir una tarea marcada como hecha. */
+    fun reopen(id: String): PendingTask? =
+        store.update(id) { if (it.status == TaskStatus.DONE) it.copy(status = TaskStatus.OPEN, notifiedAt = null) else it }
+            ?.also(::changed)
+
+    /** Hechas, de la más reciente a la más antigua. */
+    fun completed(): List<PendingTask> =
+        store.all().filter { it.status == TaskStatus.DONE }.sortedByDescending { it.dueAt ?: it.createdAt }
 
     fun dismissFired(id: String): PendingTask? {
         val task = store.get(id) ?: return null
@@ -96,12 +110,14 @@ class ReminderService(
             scheduler.snooze(task.copy(id = newId(), repeat = Repeat.NONE), minutes).also { store.put(it) }
         }
         onChanged()
+        result?.let(sync::changed)
         return result
     }
 
     fun delete(id: String) {
         store.remove(id)
         onChanged()
+        sync.removed(id)
     }
 
     fun fireDue(): List<PendingTask> {
@@ -114,10 +130,10 @@ class ReminderService(
 
     fun summaryText(): String = DailyBriefing.summary(store.all(), scheduler.now(), scheduler.zoneId())
 
+    /** Resumen de la mañana con agenda y clima si los hay; null si no hay nada que contar. */
     fun briefingText(): String? {
-        val tasks = store.all()
-        if (tasks.none { it.isActive }) return null
-        return DailyBriefing.build(tasks, scheduler.now(), scheduler.zoneId())
+        val extras = runCatching(briefingExtras).getOrDefault(BriefingExtras())
+        return MorningBriefing.build(store.all(), scheduler.now(), scheduler.zoneId(), extras)
     }
 
     fun nextBriefingAt(): Long? {
@@ -133,6 +149,11 @@ class ReminderService(
     }
 
     fun deliveryAvailable(): Boolean = scheduler.canCreate(delivery())
+
+    private fun changed(task: PendingTask) {
+        onChanged()
+        sync.changed(task)
+    }
 
     private suspend fun persist(task: PendingTask): ReminderResult {
         val currentGate = gate ?: return store.put(task).let { ReminderResult.Created(task) }
