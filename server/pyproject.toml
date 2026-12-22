@@ -1,0 +1,33 @@
+[project]
+name = "zafiro-server"
+version = "0.1.0"
+description = "Servidor de voz de Zafiro (síntesis de voz en streaming)"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.4",
+    "numpy>=2.5.5",
+    "sherpa-onnx>=1.13.8,<2",
+    "sherpa-onnx-core>=1.13.8,<2",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+zafiro-server = "zafiro_server.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["real_model: requiere el modelo descargado"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
