@@ -33,13 +33,13 @@ object MediaControlLogic {
 
     fun pauseResult(wasActive: Boolean, stillActive: Boolean): ActionResult = when {
         !wasActive -> ActionResult(false, tr("No hay nada sonando."))
-        stillActive -> ActionResult(false, tr("No he podido pausar la música."))
+        stillActive -> ActionResult(false, tr("Lo pedí, pero sigue sonando."))
         else -> ActionResult(true, tr("Música en pausa."))
     }
 
     fun stopResult(wasActive: Boolean, stillActive: Boolean): ActionResult = when {
         !wasActive -> ActionResult(false, tr("No hay nada sonando."))
-        stillActive -> ActionResult(false, tr("No he podido parar la música."))
+        stillActive -> ActionResult(false, tr("Lo pedí, pero sigue sonando."))
         else -> ActionResult(true, tr("Música parada."))
     }
 
@@ -47,11 +47,19 @@ object MediaControlLogic {
         if (active) ActionResult(true, tr("Continúo la música."))
         else ActionResult(false, tr("No hay nada que continuar."))
 
-    /** Siguiente o anterior no se pueden comprobar: solo se dice que se pidió. */
-    fun skipResult(next: Boolean): ActionResult =
-        ActionResult(true, if (next) tr("He pedido la siguiente canción.") else tr("He pedido la canción anterior."))
+    /** Solo se envía una tecla si suena algo o hay un reproductor abierto; si no, irían a ciegas. */
+    fun canSend(active: Boolean, hasSession: Boolean): Boolean = active || hasSession
 
-    fun restartResult(): ActionResult = ActionResult(true, tr("He pedido volver al principio de la canción."))
+    /** Siguiente o anterior no se pueden comprobar: solo se dice que se pidió. */
+    fun skipResult(next: Boolean, sent: Boolean = true): ActionResult = when {
+        !sent -> ActionResult(false, tr("No hay nada sonando."))
+        next -> ActionResult(true, tr("He pedido la siguiente canción."))
+        else -> ActionResult(true, tr("He pedido la canción anterior."))
+    }
+
+    fun restartResult(sent: Boolean = true): ActionResult =
+        if (sent) ActionResult(true, tr("He pedido volver al principio de la canción."))
+        else ActionResult(false, tr("No hay nada sonando."))
 
     fun volumeResult(up: Boolean, before: Int, after: Int): ActionResult {
         val moved = if (up) after > before else after < before
@@ -102,14 +110,19 @@ class MediaControl(private val context: Context) {
         MediaAction.PAUSE, MediaAction.STOP -> halt(action)
         MediaAction.RESUME -> resume()
         MediaAction.NEXT, MediaAction.PREVIOUS -> {
-            pressKey(action)
-            MediaControlLogic.skipResult(next = action == MediaAction.NEXT)
+            val sent = MediaControlLogic.canSend(audio.isMusicActive, !sessions().isNullOrEmpty())
+            if (sent) pressKey(action)
+            MediaControlLogic.skipResult(next = action == MediaAction.NEXT, sent = sent)
         }
         MediaAction.RESTART -> {
-            // Una sola pulsación de anterior: dos seguidas saltarían a la canción anterior.
-            val session = firstSession()
-            if (session != null) session.transportControls.seekTo(0) else pressKey(action)
-            MediaControlLogic.restartResult()
+            // La sesión que suena de verdad; sin ella, una sola pulsación de anterior si suena algo.
+            val playing = playingSession()
+            val active = audio.isMusicActive
+            when {
+                playing != null -> playing.transportControls.seekTo(0)
+                active -> pressKey(action)
+            }
+            MediaControlLogic.restartResult(sent = playing != null || active)
         }
         MediaAction.VOLUME_UP, MediaAction.VOLUME_DOWN -> volume(up = action == MediaAction.VOLUME_UP)
         MediaAction.MUTE, MediaAction.UNMUTE -> mute(mute = action == MediaAction.MUTE)
@@ -121,7 +134,12 @@ class MediaControl(private val context: Context) {
         val wasActive = audio.isMusicActive
         if (wasActive) {
             pressKey(action)
-            delay(SETTLE_MS)
+            // Con fundido o búfer tarda en callar: se mira unas veces y se para en cuanto calla.
+            var waited = 0L
+            while (waited < HALT_WAIT_MS && audio.isMusicActive) {
+                delay(POLL_MS)
+                waited += POLL_MS
+            }
         }
         val stillActive = audio.isMusicActive
         return if (action == MediaAction.STOP) {
@@ -132,8 +150,10 @@ class MediaControl(private val context: Context) {
     }
 
     private suspend fun resume(): ActionResult {
+        // Sin reproductor no se envía PLAY a ciegas: podría abrir la última app de música de fondo.
         val session = firstSession()
-        if (session != null) session.transportControls.play() else pressKey(MediaAction.RESUME)
+        if (session == null) return MediaControlLogic.resumeResult(audio.isMusicActive)
+        session.transportControls.play()
         delay(SETTLE_MS)
         return MediaControlLogic.resumeResult(audio.isMusicActive)
     }
@@ -153,7 +173,7 @@ class MediaControl(private val context: Context) {
 
     private fun whatPlaying(): ActionResult {
         val sessions = sessions()
-        val playing = sessions?.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val playing = sessions?.let(::playing)
         val info = playing?.let {
             NowPlaying(
                 title = metadata(it, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
@@ -182,6 +202,11 @@ class MediaControl(private val context: Context) {
 
     private fun firstSession(): MediaController? = sessions()?.firstOrNull()
 
+    private fun playingSession(): MediaController? = sessions()?.let(::playing)
+
+    private fun playing(list: List<MediaController>): MediaController? =
+        list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+
     private fun metadata(controller: MediaController, vararg keys: String): String {
         val data = controller.metadata ?: return ""
         return keys.firstNotNullOfOrNull { data.getString(it)?.takeIf(String::isNotBlank) }.orEmpty()
@@ -200,5 +225,7 @@ class MediaControl(private val context: Context) {
         const val STREAM = AudioManager.STREAM_MUSIC
         const val VOLUME_STEPS = 2
         const val SETTLE_MS = 600L
+        const val HALT_WAIT_MS = 1_500L
+        const val POLL_MS = 150L
     }
 }

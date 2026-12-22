@@ -40,14 +40,14 @@ class MediaControlLogicTest {
     @Test
     fun pauseClaimsSuccessOnlyWhenPlaybackStopped() {
         assertEquals(ActionResult(true, "Música en pausa."), MediaControlLogic.pauseResult(wasActive = true, stillActive = false))
-        assertEquals(ActionResult(false, "No he podido pausar la música."), MediaControlLogic.pauseResult(wasActive = true, stillActive = true))
+        assertEquals(ActionResult(false, "Lo pedí, pero sigue sonando."), MediaControlLogic.pauseResult(wasActive = true, stillActive = true))
     }
 
     @Test
     fun stopClaimsSuccessOnlyWhenPlaybackStopped() {
         assertEquals(ActionResult(false, "No hay nada sonando."), MediaControlLogic.stopResult(wasActive = false, stillActive = false))
         assertEquals(ActionResult(true, "Música parada."), MediaControlLogic.stopResult(wasActive = true, stillActive = false))
-        assertEquals(ActionResult(false, "No he podido parar la música."), MediaControlLogic.stopResult(wasActive = true, stillActive = true))
+        assertEquals(ActionResult(false, "Lo pedí, pero sigue sonando."), MediaControlLogic.stopResult(wasActive = true, stillActive = true))
     }
 
     @Test
@@ -61,6 +61,16 @@ class MediaControlLogicTest {
         assertEquals(ActionResult(true, "He pedido la siguiente canción."), MediaControlLogic.skipResult(next = true))
         assertEquals(ActionResult(true, "He pedido la canción anterior."), MediaControlLogic.skipResult(next = false))
         assertTrue(MediaControlLogic.restartResult().message.startsWith("He pedido"))
+    }
+
+    @Test
+    fun skipAndRestartWithNothingPlayingSendNoKeyAndSaySo() {
+        assertFalse(MediaControlLogic.canSend(active = false, hasSession = false))
+        assertTrue(MediaControlLogic.canSend(active = true, hasSession = false))
+        assertTrue(MediaControlLogic.canSend(active = false, hasSession = true))
+        assertEquals(ActionResult(false, "No hay nada sonando."), MediaControlLogic.skipResult(next = true, sent = false))
+        assertEquals(ActionResult(false, "No hay nada sonando."), MediaControlLogic.skipResult(next = false, sent = false))
+        assertEquals(ActionResult(false, "No hay nada sonando."), MediaControlLogic.restartResult(sent = false))
     }
 
     @Test

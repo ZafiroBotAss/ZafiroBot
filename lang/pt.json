@@ -502,9 +502,7 @@
  "Reproduciendo {0} de {1}.": "Reproduzindo {0} de {1}.",
  "No hay nada sonando.": "Não há nada tocando.",
  "Música en pausa.": "Música em pausa.",
- "No he podido pausar la música.": "Não consegui pausar a música.",
  "Música parada.": "Música parada.",
- "No he podido parar la música.": "Não consegui parar a música.",
  "Continúo la música.": "Retomo a música.",
  "No hay nada que continuar.": "Não há nada para retomar.",
  "He pedido la siguiente canción.": "Pedi a próxima música.",
@@ -1197,5 +1195,6 @@
  "Avisar antes de mis eventos": "Avisar antes dos meus eventos",
  "Avisar de pendientes vencidos": "Avisar de tarefas atrasadas",
  "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "O Zafiro avisa uns 20 minutos antes de um evento da agenda e, no máximo a cada 4 horas, das tarefas atrasadas. Nunca nas horas de silêncio; só avisa, não faz nada por você.",
+ "Lo pedí, pero sigue sonando.": "Eu pedi, mas continua tocando.",
  "No hice la acción que proponía la IA; pídemela otra vez.": "Não fiz a ação que a IA sugeriu; peça de novo."
 }

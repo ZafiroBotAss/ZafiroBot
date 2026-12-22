@@ -502,9 +502,7 @@
  "Reproduciendo {0} de {1}.": "Lecture de {0} de {1}.",
  "No hay nada sonando.": "Rien ne joue.",
  "Música en pausa.": "Musique en pause.",
- "No he podido pausar la música.": "Je n'ai pas pu mettre la musique en pause.",
  "Música parada.": "Musique arrêtée.",
- "No he podido parar la música.": "Je n'ai pas pu arrêter la musique.",
  "Continúo la música.": "Je reprends la musique.",
  "No hay nada que continuar.": "Il n'y a rien à reprendre.",
  "He pedido la siguiente canción.": "J'ai demandé le morceau suivant.",
@@ -1197,5 +1195,6 @@
  "Avisar antes de mis eventos": "M'avertir avant mes événements",
  "Avisar de pendientes vencidos": "M'avertir des tâches en retard",
  "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro t'avertit environ 20 minutes avant un événement de l'agenda et, au plus toutes les 4 heures, des tâches en retard. Jamais pendant les heures de silence ; il avertit seulement, il ne fait rien à ta place.",
+ "Lo pedí, pero sigue sonando.": "Je l'ai demandé, mais ça joue encore.",
  "No hice la acción que proponía la IA; pídemela otra vez.": "Je n'ai pas fait l'action proposée par l'IA ; redemande-la-moi."
 }

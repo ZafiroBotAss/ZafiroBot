@@ -502,9 +502,7 @@
  "Reproduciendo {0} de {1}.": "Playing {0} by {1}.",
  "No hay nada sonando.": "Nothing is playing.",
  "Música en pausa.": "Music paused.",
- "No he podido pausar la música.": "I couldn't pause the music.",
  "Música parada.": "Music stopped.",
- "No he podido parar la música.": "I couldn't stop the music.",
  "Continúo la música.": "Resuming the music.",
  "No hay nada que continuar.": "There's nothing to resume.",
  "He pedido la siguiente canción.": "I've asked for the next song.",
@@ -1197,5 +1195,6 @@
  "Avisar antes de mis eventos": "Alert me before my events",
  "Avisar de pendientes vencidos": "Alert me about overdue tasks",
  "Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti.": "Zafiro alerts you about 20 minutes before a calendar event and, at most every 4 hours, about overdue tasks. Never during quiet hours; it only alerts, it doesn't do anything for you.",
+ "Lo pedí, pero sigue sonando.": "I asked, but it's still playing.",
  "No hice la acción que proponía la IA; pídemela otra vez.": "I didn't do the action the AI suggested; ask me again."
 }
