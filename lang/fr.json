@@ -1209,5 +1209,9 @@
  "Calibrar": "Calibrer",
  "Calibración borrada.": "Calibrage effacé.",
  "Borrar calibración": "Effacer le calibrage",
- "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "L'écoute de «Zafiro» applique le changement au prochain démarrage."
+ "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "L'écoute de «Zafiro» applique le changement au prochain démarrage.",
+ "Texto al ritmo de la voz": "Texte au rythme de la voix",
+ "En el panel, la respuesta aparece mientras se dice. Si la voz falla o está apagada, sale entera.": "Dans le panneau, la réponse apparaît pendant qu'elle est dite. Si la voix échoue ou est désactivée, elle s'affiche en entier.",
+ "Medir tiempos de la voz": "Mesurer les temps de la voix",
+ "Para depurar: anota en el registro del sistema (logcat) cuánto tarda cada paso. No guarda lo que dices.": "Pour le débogage : note dans le journal du système (logcat) la durée de chaque étape. N'enregistre pas ce que vous dites."
 }

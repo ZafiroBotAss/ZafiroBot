@@ -227,7 +227,8 @@ private fun PanelText(line: () -> PanelLine, status: () -> VoiceStatus, modifier
         modifier = modifier
             .heightIn(max = maxHeight)
             .verticalScroll(scroll)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            // La respuesta que ya se está leyendo en voz alta no se anuncia palabra a palabra.
+            .semantics { if (!(current.kind == PanelLineKind.Reply && status() == VoiceStatus.Speaking)) liveRegion = LiveRegionMode.Polite },
     )
 }
 

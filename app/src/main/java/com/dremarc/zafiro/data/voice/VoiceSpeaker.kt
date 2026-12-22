@@ -1,7 +1,6 @@
 package com.dremarc.zafiro.data.voice
 
 import android.content.Context
-import android.media.AudioAttributes
 import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.os.Handler
@@ -67,12 +66,13 @@ class VoiceSpeaker(
         onDone: () -> Unit,
         onFallback: () -> Unit,
         waitMs: Long = TIMEOUT_MS,
+        onStart: () -> Unit = {},
     ): Boolean {
         stop()
         val chosen = voice.engine
         if (chosen == TtsEngine.SYSTEM) return false
         // Sin conexión: el contenido privado no sale del teléfono y no necesita permiso aparte.
-        if (chosen == TtsEngine.LOCAL) return speakLocal(text, language, onDone, onFallback)
+        if (chosen == TtsEngine.LOCAL) return speakLocal(text, language, onDone, onFallback, onStart)
         val available = keys().of(chosen)
         val engine = CloudTts.route(
             chosen, private, voice.cloudPrivate, available.isNotEmpty(), voice.networkAvailable(), text.length,
@@ -84,7 +84,7 @@ class VoiceSpeaker(
                 fetch(provider, available) { provider.request(text, voiceId, language, it) }
             }
             ensureActive()
-            if (audio == null || !play(audio, onDone, onFallback)) onFallback()
+            if (audio == null || !play(audio, onDone, onFallback, onStart)) onFallback()
         }
         return true
     }
@@ -103,7 +103,7 @@ class VoiceSpeaker(
         releaseLocal()
     }
 
-    private fun speakLocal(text: String, language: String, onDone: () -> Unit, onFallback: () -> Unit): Boolean {
+    private fun speakLocal(text: String, language: String, onDone: () -> Unit, onFallback: () -> Unit, onBegin: () -> Unit): Boolean {
         if (!VoiceAddonSpec.canRead(addon.installed(), language, text.length, addon.maxLength)) return false
         val current = ++turn
         fun finish(ok: Boolean) {
@@ -125,7 +125,11 @@ class VoiceSpeaker(
             val started = runCatching {
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
-                        main.post { if (current == turn) job?.cancel() }
+                        main.post {
+                            if (current != turn) return@post
+                            job?.cancel()
+                            onBegin()
+                        }
                     }
                     override fun onDone(utteranceId: String?) {
                         main.post { finish(true) }
@@ -135,6 +139,7 @@ class VoiceSpeaker(
                         main.post { finish(false) }
                     }
                 })
+                runCatching { tts.setAudioAttributes(SpeechFocus.ATTRIBUTES) }
                 val available = tts.setLanguage(Locale("es", "MX")) >= TextToSpeech.LANG_AVAILABLE
                 // Si Android cambiara de motor por su cuenta, una voz en línea no se acepta.
                 val offline = tts.voice?.isNetworkConnectionRequired != true
@@ -201,21 +206,16 @@ class VoiceSpeaker(
         })
     }
 
-    private fun play(audio: ByteArray, onDone: () -> Unit, onFallback: () -> Unit): Boolean = runCatching {
+    private fun play(audio: ByteArray, onDone: () -> Unit, onFallback: () -> Unit, onStart: () -> Unit): Boolean = runCatching {
         val rate = voice.rate
         val created = MediaPlayer()
         player = created
-        created.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build(),
-        )
+        created.setAudioAttributes(SpeechFocus.ATTRIBUTES)
         created.setDataSource(BytesSource(audio))
         created.setOnPreparedListener {
             // Fijar la velocidad puede fallar en algún aparato: se lee entonces a velocidad normal.
             runCatching { it.playbackParams = it.playbackParams.setSpeed(rate) }
-            runCatching { it.start() }.onFailure {
+            runCatching { it.start() }.onSuccess { onStart() }.onFailure {
                 release()
                 onFallback()
             }

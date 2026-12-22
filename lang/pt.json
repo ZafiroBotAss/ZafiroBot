@@ -1209,5 +1209,9 @@
  "Calibrar": "Calibrar",
  "Calibración borrada.": "Calibração apagada.",
  "Borrar calibración": "Apagar calibração",
- "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "A escuta de «Zafiro» usa a mudança na próxima vez que iniciar."
+ "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "A escuta de «Zafiro» usa a mudança na próxima vez que iniciar.",
+ "Texto al ritmo de la voz": "Texto no ritmo da voz",
+ "En el panel, la respuesta aparece mientras se dice. Si la voz falla o está apagada, sale entera.": "No painel, a resposta aparece enquanto é dita. Se a voz falhar ou estiver desligada, aparece inteira.",
+ "Medir tiempos de la voz": "Medir tempos da voz",
+ "Para depurar: anota en el registro del sistema (logcat) cuánto tarda cada paso. No guarda lo que dices.": "Para depurar: anota no registro do sistema (logcat) quanto demora cada passo. Não guarda o que você diz."
 }

@@ -26,6 +26,7 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
     private val voice = SpeechVoice(context)
     private val extraVoice = speaker?.invoke(voice)
     private val main = Handler(Looper.getMainLooper())
+    private val focus = SpeechFocus(context)
     private var spokenText = ""
     private var spokenOnline = false
     /** La voz del sistema no arrancó: no hay nada que esperar. */
@@ -59,7 +60,13 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
     /** Mientras lee, la escucha de «Zafiro» se calla: si no, su propia voz podría despertarla. */
     private fun speaking(id: String?) {
         speakingIdState.value = id
-        if (id != null) WakeWord.pause(this) else WakeWord.resume(this)
+        if (id != null) {
+            focus.hold()
+            WakeWord.pause(this)
+        } else {
+            focus.release()
+            WakeWord.resume(this)
+        }
     }
 
     fun speak(messageId: Long, text: String) {
@@ -115,8 +122,9 @@ class TtsController(context: Context, speaker: ((SpeechVoice) -> VoiceSpeaker)? 
         speaking(id)
         spokenText = text
         spokenOnline = online
-        // Frases cortas con una pausa breve; solo la última lleva el id del mensaje y marca el final.
-        val parts = SpeechText.chunks(text)
+        // Frases cortas con una pausa breve; la primera aún más corta para empezar antes.
+        // Solo la última lleva el id del mensaje y marca el final.
+        val parts = SpeechText.lead(SpeechText.chunks(text))
         parts.forEachIndexed { index, part ->
             if (index > 0) engine.playSilentUtterance(SpeechText.PAUSE_MS, TextToSpeech.QUEUE_ADD, "$id#gap")
             val partId = if (index == parts.lastIndex) id else "$id#$index"

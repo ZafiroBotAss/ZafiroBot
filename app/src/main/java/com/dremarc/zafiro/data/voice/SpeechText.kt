@@ -8,6 +8,9 @@ package com.dremarc.zafiro.data.voice
 object SpeechText {
     const val MAX_CHUNK = 220
     const val PAUSE_MS = 120L
+    /** Primera parte corta, para que la voz arranque antes. */
+    const val LEAD_MAX = 80
+    const val LEAD_MIN = 30
 
     private val FENCE = Regex("```\\w*")
     private val LINK = Regex("\\[([^\\]]*)]\\([^)]*\\)")
@@ -19,6 +22,11 @@ object SpeechText {
     private val SPACES = Regex("[ \\t\\x{00A0}]+")
     private val LINE_END = Regex("\\s*\\n+\\s*")
     private val ENDS_SENTENCE = Regex("[.!?…:;,]$")
+    private val CLAUSE_MARK = Regex("[,;:](?=\\s)")
+    private val CONJUNCTION = Regex(
+        "\\s(?=(?:y|e|o|u|pero|porque|aunque|cuando|pues|and|but|because|when|mais|et|ou|parce|mas|quando)\\s)",
+        RegexOption.IGNORE_CASE,
+    )
 
     private val DATE = Regex("\\b(\\d{1,2})/(\\d{1,2})/(\\d{2,4})\\b")
     private val AMPM = Regex("\\b(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?\\s?m\\.?(?=\\s|$|[,;!?])", RegexOption.IGNORE_CASE)
@@ -102,6 +110,22 @@ object SpeechText {
             start = end
         }
         return out
+    }
+
+    /**
+     * Parte solo la primera frase en un trozo corto (hasta [max] letras) por una coma, dos puntos o
+     * una conjunción, para que la voz empiece antes. Sin un corte natural se deja entera.
+     */
+    fun lead(parts: List<String>, max: Int = LEAD_MAX, min: Int = LEAD_MIN): List<String> {
+        val first = parts.firstOrNull() ?: return parts
+        if (first.length <= max) return parts
+        val window = first.substring(0, max + 1)
+        val cut = CLAUSE_MARK.findAll(window).map { it.range.first + 1 }.lastOrNull { it in min..max }
+            ?: CONJUNCTION.findAll(window).map { it.range.first }.lastOrNull { it in min..max }
+            ?: return parts
+        val rest = first.substring(cut).trim()
+        if (rest.length < min / 2) return parts
+        return listOf(first.substring(0, cut).trim(), rest) + parts.drop(1)
     }
 
     private fun splitLong(sentence: String, max: Int, out: MutableList<String>) {

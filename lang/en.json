@@ -1209,5 +1209,9 @@
  "Calibrar": "Calibrate",
  "Calibración borrada.": "Calibration cleared.",
  "Borrar calibración": "Clear calibration",
- "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "Listening for «Zafiro» uses the change the next time it starts."
+ "La escucha de «Zafiro» usa el cambio la próxima vez que arranca.": "Listening for «Zafiro» uses the change the next time it starts.",
+ "Texto al ritmo de la voz": "Text in step with the voice",
+ "En el panel, la respuesta aparece mientras se dice. Si la voz falla o está apagada, sale entera.": "In the panel, the reply appears as it is spoken. If the voice fails or is off, it shows in full.",
+ "Medir tiempos de la voz": "Measure voice timings",
+ "Para depurar: anota en el registro del sistema (logcat) cuánto tarda cada paso. No guarda lo que dices.": "For debugging: writes to the system log (logcat) how long each step takes. It does not save what you say."
 }

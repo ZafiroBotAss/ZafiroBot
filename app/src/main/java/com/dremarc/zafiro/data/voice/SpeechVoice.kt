@@ -34,6 +34,16 @@ class SpeechVoice(context: Context) {
         get() = prefs.getBoolean(KEY_CLOUD_PRIVATE, false)
         set(value) = prefs.edit().putBoolean(KEY_CLOUD_PRIVATE, value).apply()
 
+    /** Mostrar la respuesta al ritmo de la voz en el panel. */
+    var syncText: Boolean
+        get() = prefs.getBoolean(KEY_SYNC_TEXT, true)
+        set(value) = prefs.edit().putBoolean(KEY_SYNC_TEXT, value).apply()
+
+    /** Registro de tiempos en logcat ([VoiceTiming]); encendido solo en debug salvo que se active. */
+    var timingLogs: Boolean
+        get() = prefs.getBoolean(KEY_TIMING, com.dremarc.zafiro.BuildConfig.DEBUG)
+        set(value) = prefs.edit().putBoolean(KEY_TIMING, value).apply()
+
     fun cloudVoice(engine: TtsEngine): String {
         val voices = CloudTts.provider(engine)?.voices ?: return ""
         return prefs.getString(KEY_CLOUD_VOICE + engine.name, null)?.takeIf { it in voices } ?: voices.first()
@@ -64,6 +74,7 @@ class SpeechVoice(context: Context) {
         val locale = Locale.forLanguageTag(languageTag.ifBlank { "es" })
         val offline = offlineOnly || forceOffline
         runCatching { tts.language = locale }
+        runCatching { tts.setAudioAttributes(SpeechFocus.ATTRIBUTES) }
         runCatching { tts.setSpeechRate(rate) }
         runCatching { tts.setPitch(pitch) }
         runCatching {
@@ -109,6 +120,8 @@ class SpeechVoice(context: Context) {
         const val KEY_VOICE = "voice_"
         const val KEY_ENGINE = "engine"
         const val KEY_CLOUD_PRIVATE = "cloud_private"
+        const val KEY_SYNC_TEXT = "sync_text"
+        const val KEY_TIMING = "timing_logs"
         const val KEY_CLOUD_VOICE = "cloud_voice_"
     }
 }

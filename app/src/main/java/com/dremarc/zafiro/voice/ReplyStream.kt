@@ -27,6 +27,9 @@ class ReplyStream {
     /** Texto de la respuesta recibido hasta ahora, para mostrarlo en pantalla. */
     val shown: String get() = if ((mode == Mode.PROSE && released) || mode == Mode.REPLY) text.toString() else ""
 
+    /** Posición en [shown] tras la última frase entregada. */
+    val taken: Int get() = cut
+
     /** Ya se entregó al menos una frase. */
     var spoke = false
         private set

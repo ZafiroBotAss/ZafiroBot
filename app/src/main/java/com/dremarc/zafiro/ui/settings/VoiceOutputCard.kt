@@ -67,6 +67,8 @@ internal fun VoiceOutputCard() {
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     var selected by remember(language) { mutableStateOf(voice.voiceName(language)) }
     var offlineOnly by remember { mutableStateOf(voice.offlineOnly) }
+    var syncText by remember { mutableStateOf(voice.syncText) }
+    var timingLogs by remember { mutableStateOf(voice.timingLogs) }
     var rate by remember { mutableFloatStateOf(voice.rate) }
     var pitch by remember { mutableFloatStateOf(voice.pitch) }
     var choosing by remember { mutableStateOf(false) }
@@ -195,6 +197,24 @@ internal fun VoiceOutputCard() {
                 )
                 MutedText(tr("Ajustes de la voz del teléfono, para lo que no va a la nube:"))
             }
+            SwitchRow(
+                title = tr("Texto al ritmo de la voz"),
+                subtitle = tr("En el panel, la respuesta aparece mientras se dice. Si la voz falla o está apagada, sale entera."),
+                checked = syncText,
+                onCheckedChange = {
+                    syncText = it
+                    voice.syncText = it
+                },
+            )
+            SwitchRow(
+                title = tr("Medir tiempos de la voz"),
+                subtitle = tr("Para depurar: anota en el registro del sistema (logcat) cuánto tarda cada paso. No guarda lo que dices."),
+                checked = timingLogs,
+                onCheckedChange = {
+                    timingLogs = it
+                    voice.timingLogs = it
+                },
+            )
             MutedText(tr("Las voces «en línea» envían el texto que se lee al proveedor del motor de voz (Google)."))
             SwitchRow(
                 title = tr("Solo voces sin conexión"),

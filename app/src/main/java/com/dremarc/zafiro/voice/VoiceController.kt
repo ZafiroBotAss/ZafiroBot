@@ -14,12 +14,14 @@ import com.dremarc.zafiro.data.voice.BargeInPrefs
 import com.dremarc.zafiro.data.voice.VoiceSpeaker
 import com.dremarc.zafiro.data.voice.SpeechCallbacks
 import com.dremarc.zafiro.data.voice.SpeechEngines
+import com.dremarc.zafiro.data.voice.SpeechFocus
 import com.dremarc.zafiro.data.voice.SpeechRecognizers
 import com.dremarc.zafiro.data.voice.SpeechRequest
 import com.dremarc.zafiro.data.voice.SpeechSession
 import com.dremarc.zafiro.data.voice.SpeechText
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.data.voice.TtsEngine
+import com.dremarc.zafiro.data.voice.VoiceTiming
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
 import com.dremarc.zafiro.phonecontext.PhoneContextSource
@@ -75,6 +77,8 @@ data class VoiceUiState(
     val error: String? = null,
     val pending: PendingConfirmation? = null,
     val history: List<HistoryEntry> = emptyList(),
+    /** Letras de [reply] ya dichas mientras habla (texto al ritmo de la voz). */
+    val shown: Int = Int.MAX_VALUE,
 )
 
 /**
@@ -108,8 +112,16 @@ class VoiceController(
     private var ttsReady = false
     private val voice = SpeechVoice(app)
     private val extraVoice = speaker?.invoke(voice)
+    /** Una parte hablada y el trozo de la respuesta en pantalla que le corresponde. */
+    private class Part(val text: String, val span: RevealSpan?)
+
     /** Frases puestas en la voz del teléfono y aún no terminadas, por id: lo único que se repite si falla. */
-    private val queuedParts = LinkedHashMap<String, String>()
+    private val queuedParts = LinkedHashMap<String, Part>()
+    private val focus = SpeechFocus(app)
+    /** La voz del teléfono avisa palabra a palabra (onRangeStart). */
+    private var rangesSeen = false
+    /** Hasta dónde llega en pantalla lo ya puesto en cola de una respuesta leída mientras llega. */
+    private var streamCut = 0
     private var spokenOnline = false
     /** Esta respuesta ya empezó a sonar por partes: nunca se vuelve a decir entera. */
     private var streamSpoke = false
@@ -120,7 +132,7 @@ class VoiceController(
     /** La respuesta de la IA aún llega por frases: terminar una no es terminar de hablar. */
     private var moreComing = false
     /** Frases que esperan a que la voz del teléfono arranque. */
-    private val waitingParts = ArrayList<String>()
+    private val waitingParts = ArrayList<Part>()
     /** Lo que falta decir de una respuesta leída mientras llegaba; lo usa finish(). */
     private var streamTail: List<String>? = null
     private var work: Job? = null
@@ -157,6 +169,7 @@ class VoiceController(
 
     /** Arranca la voz del teléfono al abrir el panel, para no esperarla en la primera respuesta. */
     private fun warmUp() {
+        VoiceTiming.enabled = voice.timingLogs
         if (tts != null) return
         tts = TextToSpeech(app) { code ->
             ttsReady = code == TextToSpeech.SUCCESS
@@ -271,6 +284,7 @@ class VoiceController(
 
     fun shutdown() {
         bargeIn.stop()
+        focus.release()
         releaseRecognizer()
         extraVoice?.shutdown()
         tts?.shutdown()
@@ -335,6 +349,7 @@ class VoiceController(
     }
 
     private fun process(heard: String) {
+        VoiceTiming.start()
         _state.update { it.copy(status = VoiceStatus.Thinking, transcript = heard, amplitude = 0f, error = null) }
         work?.cancel()
         if (macroAnswer == null) macroJob?.cancel()
@@ -525,17 +540,22 @@ class VoiceController(
         val planner = data.attach(AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools()))
         val stream = if (voice.engine == TtsEngine.SYSTEM) ReplyStream() else null
         streamSpoke = false
+        streamCut = 0
         val raw = try {
             withTimeoutOrNull(AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
                     val out = StringBuilder()
                     assistant.streamReply(planner, context, heard, emptyList()).collect { event ->
                         if (event !is StreamEvent.TextDelta) return@collect
+                        VoiceTiming.once("first_token")
                         out.append(event.text)
                         val ready = stream?.feed(event.text).orEmpty()
                         val shown = stream?.shown.orEmpty()
                         if (shown.isNotEmpty()) _state.update { it.copy(reply = shown) }
-                        if (ready.isNotEmpty()) withContext(Dispatchers.Main) { streamSay(ready) }
+                        if (ready.isNotEmpty()) {
+                            val cut = stream?.taken ?: shown.length
+                            withContext(Dispatchers.Main) { streamSay(ready, cut) }
+                        }
                     }
                     out.toString()
                 }
@@ -571,27 +591,34 @@ class VoiceController(
         return VoiceCommand.Reply(stream.spokenText.toString())
     }
 
-    /** Dice frases de la respuesta mientras llega. La primera corta lo que sonaba antes. */
-    private fun streamSay(sentences: List<String>) {
+    /**
+     * Dice frases de la respuesta mientras llega; en pantalla terminan en [cut]. La primera corta lo
+     * que sonaba antes y empieza con un trozo corto.
+     */
+    private fun streamSay(sentences: List<String>, cut: Int) {
         val first = !moreComing
         if (first) {
             if (_state.value.status != VoiceStatus.Thinking) return
+            VoiceTiming.once("first_sentence")
             extraVoice?.stop()
             listenAfterSpeech = false
             moreComing = true
             streamSpoke = true
-            _state.update { it.copy(status = VoiceStatus.Speaking) }
+            _state.update { it.copy(status = VoiceStatus.Speaking, shown = startShown()) }
+            focus.hold()
             armBargeIn(false)
         }
         val language = locale().toLanguageTag()
-        val parts = sentences.flatMap { SpeechText.chunks(SpeechText.forSpeech(it, language)) }
-        enqueue(parts, flush = first)
+        val texts = sentences.flatMap { SpeechText.chunks(SpeechText.forSpeech(it, language)) }
+        enqueue(parts(if (first) SpeechText.lead(texts) else texts, streamCut, cut), flush = first)
+        streamCut = maxOf(streamCut, cut)
     }
 
     /** Fin de la respuesta leída por partes: lo que falta y, si ya calló, terminar. */
     private fun streamEnd(rest: List<String>) {
         val language = locale().toLanguageTag()
-        enqueue(rest.flatMap { SpeechText.chunks(SpeechText.forSpeech(it, language)) }, flush = false)
+        val texts = rest.flatMap { SpeechText.chunks(SpeechText.forSpeech(it, language)) }
+        enqueue(parts(texts, streamCut, _state.value.reply.length), flush = false)
         moreComing = false
         if (waitingParts.isEmpty() && lastDone == lastQueued) spokenDone()
     }
@@ -602,21 +629,40 @@ class VoiceController(
         streamTail = null
         waitingParts.clear()
         listenAfterSpeech = listenAfter
-        _state.update { it.copy(status = VoiceStatus.Speaking, reply = text) }
+        VoiceTiming.once("first_sentence")
+        _state.update { it.copy(status = VoiceStatus.Speaking, reply = text, shown = startShown()) }
+        focus.hold()
         tts?.stop()
         queuedParts.clear()
         val spoken = SpeechText.forSpeech(text, locale().toLanguageTag())
+        // Voz en la nube o «claude»: una sola lectura, el texto aparece entero cuando empieza a sonar.
         val handled = extraVoice?.speak(
             spoken,
             locale().toLanguageTag(),
             private,
             onDone = ::spokenDone,
-            onFallback = { sayWithSystem(spoken) },
+            onFallback = { sayWithSystem(spoken, text.length) },
             waitMs = FAST_CLOUD_MS,
+            onStart = {
+                VoiceTiming.once("tts_start")
+                reveal(Int.MAX_VALUE)
+            },
         ) == true
-        if (!handled) sayWithSystem(spoken)
+        if (!handled) sayWithSystem(spoken, text.length)
         armBargeIn(listenAfter)
     }
+
+    /** Al empezar a hablar: nada a la vista si el texto va al ritmo de la voz, todo si no. */
+    private fun startShown(): Int = if (voice.syncText) 0 else Int.MAX_VALUE
+
+    /** Muestra la respuesta hasta [upTo]; nunca retrocede. */
+    private fun reveal(upTo: Int) {
+        if (upTo > _state.value.shown) _state.update { it.copy(shown = upTo) }
+    }
+
+    /** Une cada parte hablada con su trozo de pantalla entre [from] y [to]. */
+    private fun parts(texts: List<String>, from: Int, to: Int): List<Part> =
+        texts.zip(SpeechReveal.spans(from, to, texts)) { text, span -> Part(text, span) }
 
     /**
      * Abre el micrófono mientras habla para notar si le hablas encima. No se usa cuando después de
@@ -630,15 +676,16 @@ class VoiceController(
         bargeIn.start(onVoice = ::interrupt)
     }
 
-    private fun sayWithSystem(text: String) {
-        enqueue(SpeechText.chunks(text), flush = true)
+    /** [shownLength]: largo del texto en pantalla que acompaña a [text]. */
+    private fun sayWithSystem(text: String, shownLength: Int) {
+        enqueue(parts(SpeechText.lead(SpeechText.chunks(text)), 0, shownLength), flush = true)
     }
 
     /**
      * Pone [parts] en la voz del teléfono, con una pausa corta entre ellas. [flush] corta lo anterior.
      * Si la voz aún arranca, esperan en [waitingParts].
      */
-    private fun enqueue(parts: List<String>, flush: Boolean, forceOffline: Boolean = false) {
+    private fun enqueue(parts: List<Part>, flush: Boolean, forceOffline: Boolean = false) {
         if (parts.isEmpty()) return
         val engine = tts
         if (engine == null || !ttsReady) {
@@ -660,7 +707,7 @@ class VoiceController(
             if (!flush || index > 0) engine.playSilentUtterance(SpeechText.PAUSE_MS, TextToSpeech.QUEUE_ADD, "zafiro-gap")
             val id = "zafiro-voice-${++utterance}"
             val mode = if (flush && index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            if (engine.speak(part, mode, null, id) == TextToSpeech.SUCCESS) {
+            if (engine.speak(part.text, mode, null, id) == TextToSpeech.SUCCESS) {
                 lastQueued = id
                 queuedParts[id] = part
             } else {
@@ -692,6 +739,7 @@ class VoiceController(
 
     private fun stopSpeaking() {
         bargeIn.stop()
+        focus.release()
         extraVoice?.stop()
         tts?.stop()
         queuedParts.clear()
@@ -702,10 +750,25 @@ class VoiceController(
     }
 
     private val utteranceListener = object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String?) {}
+        override fun onStart(utteranceId: String?) {
+            main.post {
+                val span = queuedParts[utteranceId ?: return@post]?.span ?: return@post
+                VoiceTiming.once("tts_start")
+                // Sin avisos por palabra, la frase entera aparece al empezar a sonar.
+                reveal(if (rangesSeen) span.start else span.end)
+            }
+        }
+        override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+            main.post {
+                rangesSeen = true
+                val span = queuedParts[utteranceId ?: return@post]?.span ?: return@post
+                reveal(SpeechReveal.at(span, end, _state.value.reply))
+            }
+        }
         override fun onDone(utteranceId: String?) {
             main.post {
                 if (utteranceId == null) return@post
+                queuedParts[utteranceId]?.span?.let { reveal(it.end) }
                 // Quita de la cola esta frase y las anteriores, que ya sonaron.
                 if (utteranceId in queuedParts) {
                     val ids = queuedParts.keys.iterator()
@@ -725,6 +788,7 @@ class VoiceController(
 
     private fun spokenDone() {
         bargeIn.stop()
+        focus.release()
         if (_state.value.status != VoiceStatus.Speaking) return
         if (listenAfterSpeech) {
             listenAfterSpeech = false
