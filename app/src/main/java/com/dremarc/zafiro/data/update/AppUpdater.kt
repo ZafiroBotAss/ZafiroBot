@@ -45,7 +45,7 @@ class AppUpdater(
 
     private val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
     val versionName: String = packageInfo.versionName.orEmpty()
-    private val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
+    val installedVersionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
 
     /** [silent]: al abrir la app no se muestran errores ni "ya está al día". */
     fun check(silent: Boolean) {
@@ -53,15 +53,7 @@ class AppUpdater(
         job = scope.launch {
             if (!silent) _state.value = UpdateState.Checking
             try {
-                val request = Request.Builder()
-                    .url(RELEASES_URL)
-                    .header("Accept", "application/vnd.github+json")
-                    .build()
-                val body = httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) throw IOException(tr("GitHub respondió {0}", response.code))
-                    response.body?.string().orEmpty()
-                }
-                val update = findUpdate(body, versionCode)
+                val update = fetchLatest()
                 _state.value = when {
                     update != null -> UpdateState.Available(update)
                     silent -> UpdateState.Idle
@@ -73,6 +65,18 @@ class AppUpdater(
                 if (!silent) _state.value = UpdateState.Failed(tr("No se pudo buscar: {0}", e.message))
             }
         }
+    }
+
+    fun fetchLatest(): ReleaseUpdate? {
+        val request = Request.Builder()
+            .url(RELEASES_URL)
+            .header("Accept", "application/vnd.github+json")
+            .build()
+        val body = httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException(tr("GitHub respondió {0}", response.code))
+            response.body?.string().orEmpty()
+        }
+        return findUpdate(body, installedVersionCode)
     }
 
     fun download(update: ReleaseUpdate) {
