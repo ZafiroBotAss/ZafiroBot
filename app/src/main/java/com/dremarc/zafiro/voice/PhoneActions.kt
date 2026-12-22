@@ -17,6 +17,9 @@ import com.dremarc.zafiro.data.youtube.YouTubeResolver
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.reminders.ReminderMessages
 import com.dremarc.zafiro.reminders.ReminderService
+import com.dremarc.zafiro.system.AllowedAppsStore
+import com.dremarc.zafiro.system.AppAccess
+import com.dremarc.zafiro.system.SystemAppControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -89,6 +92,7 @@ class PhoneActions(
         is VoiceCommand.Reply -> ActionResult(true, command.text)
         is VoiceCommand.Unknown -> ActionResult(false, tr("No he entendido la orden."))
         is VoiceCommand.ModMacro -> runMacro(command, ConfirmationGate(), confirm = { false })
+        is VoiceCommand.AppControl -> appControl(command)
     }
 
     private fun launch(intent: Intent): Boolean = try {
@@ -121,6 +125,25 @@ class PhoneActions(
             ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
         return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first))
         else ActionResult(false, tr("No puedo abrir {0}.", app.first))
+    }
+
+    /** Solo apps de la lista permitida; abre la app y deja que cada paso pida su sí en pantalla. */
+    private suspend fun appControl(command: VoiceCommand.AppControl): ActionResult {
+        val app = findApp(command.app, launcherApps())
+            ?: return ActionResult(false, tr("No encuentro ninguna app llamada {0}.", command.app))
+        when (AllowedAppsStore.get(context).access(app.second)) {
+            AppAccess.ALLOWED -> Unit
+            AppAccess.BLOCKED -> return ActionResult(false, tr("Por seguridad no controlo {0}.", app.first))
+            AppAccess.NOT_IN_LIST, AppAccess.NO_APP -> return ActionResult(
+                false,
+                tr("{0} no está en tu lista de apps permitidas. Añádela en Ajustes → Control de apps.", app.first),
+            )
+        }
+        if (!phone().isAvailable) return ActionResult(false, tr("Activa la accesibilidad de Zafiro para controlar apps."))
+        val intent = context.packageManager.getLaunchIntentForPackage(app.second)
+            ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
+        if (!launch(intent)) return ActionResult(false, tr("No puedo abrir {0}.", app.first))
+        return SystemAppControl.run(context, app.first, app.second, command.steps)
     }
 
     private fun browsers(): List<BrowserApp> {

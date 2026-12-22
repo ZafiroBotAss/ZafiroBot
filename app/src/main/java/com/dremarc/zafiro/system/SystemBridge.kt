@@ -66,6 +66,9 @@ object SystemBridge {
 
     fun currentPackage(): String? = activePackage()
 
+    /** Servicio activo, para la tarjeta flotante del control de apps; null si la accesibilidad está apagada. */
+    internal fun overlayService(): AccessibilityService? = service
+
     fun isScreenActionAllowed(packageName: String? = currentPackage()): Boolean {
         val s = service ?: return false
         val sameWindow = packageName != null && packageName == windowPackage

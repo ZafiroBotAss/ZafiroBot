@@ -35,11 +35,14 @@ sealed interface VoiceCommand {
     data class Unknown(val heard: String) : VoiceCommand
 
     data class ModMacro(val modId: String, val steps: List<VoiceCommand>) : VoiceCommand
+
+    /** Pasos dentro de una app de la lista permitida; cada paso pide su propio sí. */
+    data class AppControl(val app: String, val steps: List<AppStep>) : VoiceCommand
 }
 
 /** Todo lo que envía algo a otra persona o llama exige confirmación antes de ejecutarse. */
 fun VoiceCommand.requiresConfirmation(): Boolean =
-    this is VoiceCommand.Call || this is VoiceCommand.SendMessage
+    this is VoiceCommand.Call || this is VoiceCommand.SendMessage || this is VoiceCommand.AppControl
 
 /**
  * Si el resultado hablado puede llevar mensajes, contactos, notificaciones u otros datos personales.

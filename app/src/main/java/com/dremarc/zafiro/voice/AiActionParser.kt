@@ -35,6 +35,7 @@ object AiActionParser {
         youtube_video {"channel": string, "query": string, "which": "latest" | "search"}  (latest: newest video of a channel; search: a specific video, query = its topic)
         list_apps {}
         read_notifications {}
+        app_control {"app": string, "steps": [{"do": "tap", "target": string} | {"do": "type", "text": string, "submit": boolean} | {"do": "scroll", "direction": "down" | "up"} | {"do": "back"}]}  (do something inside an app when no other action covers it; target is the visible text of a button or tab; at most 8 steps; the app opens by itself, so never add open_app; the user confirms every step)
         reply {"text": string}  (your own spoken answer, for everything that is not a phone action)
         none {}  (only for unintelligible input)
         Use reply for any question, calculation, translation, advice or conversation, and answer it yourself (e.g. "la raíz cuadrada de 10" -> {"action":"reply","args":{"text":"La raíz cuadrada de 10 es aproximadamente 3,16."}}).
@@ -137,6 +138,8 @@ object AiActionParser {
     private fun parseAction(root: JsonObject, modTool: (String, JsonObject) -> VoiceCommand?): VoiceCommand? {
         val action = root["action"].str()?.trim()?.lowercase() ?: return null
         val args = (root["args"] as? JsonObject) ?: JsonObject(emptyMap())
+        // Fuera de ACTIONS a propósito: los mods no pueden pedir control de apps.
+        if (action == APP_CONTROL) return appControl(args)
         if (action !in ACTIONS && '.' in action) return modTool(action, args)
         return fromAction(action, args)
     }
@@ -248,6 +251,15 @@ object AiActionParser {
             "reply" -> text("text").ifEmpty { null }?.let { VoiceCommand.Reply(it) }
             else -> null
         }
+    }
+
+    const val APP_CONTROL = "app_control"
+
+    internal fun appControl(args: JsonObject): VoiceCommand? {
+        val app = args["app"].str()?.trim().orEmpty()
+        if (app.isEmpty()) return null
+        val steps = AppControlPlan.parseSteps(args["steps"] as? JsonArray) ?: return null
+        return VoiceCommand.AppControl(app, steps)
     }
 
     private fun cleanQuery(raw: String): CleanedQuery = QueryCleaner.clean(raw)
