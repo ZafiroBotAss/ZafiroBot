@@ -35,6 +35,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import com.dremarc.zafiro.ui.common.ShortHelp
 import com.dremarc.zafiro.ui.common.neonGlow
 import com.dremarc.zafiro.ui.theme.Glow
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,8 +92,10 @@ internal fun rememberResumeTick(): Int {
 
 @Composable
 internal fun VoiceIntroNote() {
-    MutedText(
-        tr("Todo es opcional y lo activas tú. Nada sale del teléfono salvo lo que tú le pides a la IA; Zafiro no guarda ni registra lo que lee.")
+    ShortHelp(
+        summary = tr("Todo es opcional y lo activas tú."),
+        title = tr("Privacidad"),
+        details = listOf(tr("Todo es opcional y lo activas tú. Nada sale del teléfono salvo lo que tú le pides a la IA; Zafiro no guarda ni registra lo que lee.")),
     )
 }
 

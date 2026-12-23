@@ -40,6 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.PaddingValues
+import com.dremarc.zafiro.ui.theme.TerminalColorScheme
+import com.dremarc.zafiro.ui.theme.TerminalBar
+import com.dremarc.zafiro.ui.theme.TerminalBackground
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.linux.SetupState
@@ -58,10 +66,14 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
     var showTools by rememberSaveable { mutableStateOf(false) }
     if (showTools) AiToolsDialog(store, onDismiss = { showTools = false })
 
+    // La Terminal siempre es oscura, aunque la app esté en tema claro: texto claro sobre negro real.
+    MaterialTheme(colorScheme = TerminalColorScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
     Scaffold(
+        containerColor = TerminalBackground,
         topBar = {
             TopAppBar(
                 title = { Text(tr("Terminal")) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = TerminalBar),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
@@ -69,7 +81,14 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
                 },
                 actions = {
                     if (setup == SetupState.Ready) {
-                        TextButton(onClick = { showTools = true }) { Text(tr("Herramientas de IA")) }
+                        FilledTonalButton(
+                            onClick = { showTools = true },
+                            contentPadding = PaddingValues(horizontal = Spacing.md),
+                            modifier = Modifier.padding(end = Spacing.sm),
+                        ) {
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(tr("Herramientas de IA"), modifier = Modifier.padding(start = Spacing.xs), maxLines = 1)
+                        }
                     }
                 },
             )
@@ -85,6 +104,7 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
                 InstallContent(setup, onInstall = store::install)
             }
         }
+    }
     }
 }
 
@@ -106,6 +126,8 @@ private fun TerminalContent(store: TerminalSessionStore) {
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 factory = { context ->
                     TerminalView(context, null).apply {
+                        // Sin fondo propio la vista era transparente y dejaba ver el tema claro: letras claras sobre blanco.
+                        setBackgroundColor(TerminalBackground.toArgb())
                         isFocusable = true
                         isFocusableInTouchMode = true
                         setTextSize((TERMINAL_TEXT_SP * context.resources.displayMetrics.scaledDensity).toInt())

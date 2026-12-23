@@ -126,7 +126,6 @@ fun Composer(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(Arena.card)
-                .border(Arena.borderWidth, Arena.border, shape)
                 .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
         ) {
             val active = tools.filter { it.active }
@@ -164,7 +163,7 @@ fun Composer(
                 onValueChange = onDraftChange,
                 placeholder = {
                     Text(
-                        tr("Pregunta a Z4firo…"),
+                        tr("Pregunta a Zafiro…"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = Arena.textSecondary,

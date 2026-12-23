@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.overlay.OrbPrefs
+import com.dremarc.zafiro.ui.common.ShortHelp
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.theme.Spacing
 
@@ -67,8 +68,10 @@ internal fun OverlayOrbCard(refresh: Int) {
             Switch(checked = orbOn, onCheckedChange = null)
         }
         if (!granted) MutedText(tr("El orbe solo aparece si das el permiso de arriba; sin él se abre el panel de voz."))
-        MutedText(
-            tr("En Xiaomi o HyperOS, en los permisos de la app activa también «Mostrar ventanas emergentes mientras se ejecuta en segundo plano» e «Inicio automático»."),
+        ShortHelp(
+            summary = tr("En Xiaomi hay dos permisos más."),
+            title = tr("Permisos en Xiaomi"),
+            details = listOf(tr("En Xiaomi o HyperOS, en los permisos de la app activa también «Mostrar ventanas emergentes mientras se ejecuta en segundo plano» e «Inicio automático».")),
         )
         OutlinedButton(
             onClick = {

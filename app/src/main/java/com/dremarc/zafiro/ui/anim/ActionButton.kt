@@ -45,13 +45,13 @@ fun actionModeFor(isStreaming: Boolean, canSend: Boolean): ActionMode = when {
     else -> ActionMode.Mic
 }
 
-private val Terracotta = Color(0xFFC2643C)
+private val Terracotta = Color(0xFF1D4FD7) // zafiro (nombre heredado)
 private val MorphEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 private const val MorphMillis = 220
 private const val RippleMillis = 1400
 
 /**
- * Botón de acción del chat: micrófono, enviar o detener en un mismo disco terracota.
+ * Botón de acción del chat: micrófono, enviar o detener en un mismo disco zafiro.
  * Los iconos se funden con escala y giro; con `listening` salen dos ondas suaves.
  */
 @Composable

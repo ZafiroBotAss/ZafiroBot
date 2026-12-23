@@ -84,17 +84,17 @@ fun ArenaTabBar(
     Surface(
         modifier = modifier.fillMaxWidth().height(BarHeight),
         shape = CircleShape,
-        color = Color.White.copy(alpha = BarAlpha),
-        border = BorderStroke(1.dp, Color.White),
-        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 4.dp,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight().padding(BarInset)) {
             val itemWidth = maxWidth / tabs.size
             val offset by animateDpAsState(
                 targetValue = itemWidth * selected.ordinal,
+                // Sin rebote: la pestaña activa se desliza y se queda quieta.
                 animationSpec = if (reduceMotion) snap() else spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
                 ),
                 label = "tabPill",
             )
@@ -104,7 +104,7 @@ fun ArenaTabBar(
                     .width(itemWidth)
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(Arena.accentFilled),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
             )
             Row(
                 Modifier.fillMaxWidth().fillMaxHeight().selectableGroup(),
@@ -132,7 +132,7 @@ private fun TabItem(
     modifier: Modifier = Modifier,
 ) {
     val label = tab.label()
-    val tint = if (selected) Arena.onAccent else Arena.textPrimary
+    val tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier
             .fillMaxHeight()

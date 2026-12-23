@@ -5,20 +5,20 @@ import kotlin.math.roundToInt
 
 /** Colores de Arena como 0xAARRGGBB; Tokens.kt los envuelve en Color y las pruebas los miden sin Compose. */
 internal object ArenaHex {
-    const val BACKGROUND = 0xFFF7F4EEL
-    const val SAND = 0xFFEFE9DFL
-    const val SAND_DEEP = 0xFFE7DFD1L
+    const val BACKGROUND = 0xFFF4F6FAL
+    const val SAND = 0xFFE9EEF6L
+    const val SAND_DEEP = 0xFFDCE4F0L
     const val CARD = 0xFFFFFFFFL
-    const val INK = 0xFF2A2622L
-    const val ACCENT = 0xFFC2643CL
-    const val ACCENT_FILLED = 0xFFB85A33L
-    const val ACCENT_TEXT = 0xFFA9512DL
-    const val ACCENT_SOFT = 0xFFF6E1D6L
+    const val INK = 0xFF0F172AL
+    const val ACCENT = 0xFF3B7BF6L
+    const val ACCENT_FILLED = 0xFF1D4FD7L
+    const val ACCENT_TEXT = 0xFF1C46C2L
+    const val ACCENT_SOFT = 0xFFE2EAFDL
     const val ON_ACCENT = 0xFFFFFFFFL
     const val ERROR = 0xFFB3261EL
     const val ERROR_SOFT = 0xFFF9DEDAL
-    const val TEXT_SECONDARY_ALPHA = 0.66f
-    const val BORDER_ALPHA = 0.08f
+    const val TEXT_SECONDARY_ALPHA = 0.68f
+    const val BORDER_ALPHA = 0.06f
 }
 
 /** Relación de contraste WCAG 2.x entre dos colores opacos 0xAARRGGBB (1 a 21). */

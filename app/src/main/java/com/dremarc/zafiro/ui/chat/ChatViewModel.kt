@@ -53,7 +53,7 @@ import com.dremarc.zafiro.voice.VoiceCommand
 data class ChatUiState(
     val conversations: List<Conversation> = emptyList(),
     val activeConversationId: String? = null,
-    val activeTitle: String = "Z4firo",
+    val activeTitle: String = "Zafiro",
     val messages: List<ChatMessage> = emptyList(),
     /** Partial answer of the stream belonging to the active conversation, or null. */
     val streamingText: String? = null,
@@ -120,7 +120,7 @@ class ChatViewModel(
         ChatUiState(
             conversations = list,
             activeConversationId = id,
-            activeTitle = list.firstOrNull { it.id == id }?.title ?: "Z4firo",
+            activeTitle = list.firstOrNull { it.id == id }?.title ?: "Zafiro",
             messages = msgs,
             streamingText = if (streamingHere) t.streamingText else null,
             streamingSources = if (streamingHere) t.streamingSources else emptyList(),

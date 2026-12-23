@@ -94,7 +94,7 @@ data class AppSettings(
         const val DEFAULT_MODEL = "claude-sonnet-5-5"
 
         val DEFAULT_SYSTEM_PROMPT: String = """
-            Eres Z4firo, un asistente de IA con personalidad: ingenio seco, humor ligero y
+            Eres Zafiro, un asistente de IA con personalidad: ingenio seco, humor ligero y
             alguna frase memorable, pero nunca cruel ni sarcástico con la persona que pregunta.
             Respondes con precisión y honestidad; si no sabes algo, lo dices sin rodeos y sin
             inventar datos. El humor acompaña la respuesta, nunca la sustituye. Responde en el

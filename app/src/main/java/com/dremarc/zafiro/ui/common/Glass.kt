@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -41,10 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dremarc.zafiro.ui.theme.Glow
-import com.dremarc.zafiro.ui.theme.SapphireGradient
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.Motion
-import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
@@ -116,17 +112,16 @@ fun GlassCard(
     val shape = MaterialTheme.shapes.large
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
-    val fill = if (haze != null) Modifier.acrylic(haze, shape) else Modifier.clip(shape).background(
-        Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.07f).compositeOver(colors.surfaceContainer), colors.surfaceContainer)),
-    )
+    // Superficie lisa y sin contorno: la tarjeta se separa del fondo solo por el tono.
+    val fill = if (haze != null) Modifier.acrylic(haze, shape) else Modifier.clip(shape).background(colors.surfaceContainer)
     var base = modifier.fillMaxWidth()
     if (onClick != null) base = base.pressScale(source, 0.98f)
-    base = base.then(fill).border(glassStroke(), shape)
+    base = base.then(fill)
     if (onClick != null) base = base.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
     Column(base.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(Spacing.sm), content = content)
 }
 
-/** Boton principal zafiro neón con halo y muelle al pulsar. Alto minimo de 52 dp. */
+/** Botón principal: zafiro liso con texto de alto contraste y muelle al pulsar. Alto mínimo de 52 dp. */
 @Composable
 fun GlowButton(
     text: String,
@@ -137,16 +132,16 @@ fun GlowButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
-    Box(modifier.then(if (enabled) Modifier.neonGlow(Glow.soft, 0.9f) else Modifier)) {
+    Box(modifier) {
         Row(
             Modifier.pressScale(source).heightIn(min = 52.dp).clip(MaterialTheme.shapes.medium)
-                .background(if (enabled) SapphireGradient else Brush.linearGradient(listOf(colors.surfaceContainerHighest, colors.surfaceContainerHighest)))
+                .background(if (enabled) colors.primary else colors.surfaceContainerHighest)
                 .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.xl),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
         ) {
-            val tint = if (enabled) OnSapphire else colors.onSurfaceVariant.copy(alpha = 0.7f)
+            val tint = if (enabled) colors.onPrimary else colors.onSurfaceVariant
             if (icon != null) Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, color = tint)
         }
@@ -179,7 +174,6 @@ fun PillChip(
         Row(
             Modifier.clip(MaterialTheme.shapes.small)
                 .background(if (selected) colors.primaryContainer else colors.surfaceContainerHigh)
-                .border(BorderStroke(1.dp, if (selected) colors.primary.copy(alpha = 0.7f) else colors.outlineVariant), MaterialTheme.shapes.small)
                 .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
                 .semantics { this.selected = selected }
                 .padding(horizontal = Spacing.lg, vertical = 8.dp),

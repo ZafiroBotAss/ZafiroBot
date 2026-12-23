@@ -128,7 +128,7 @@ class AppUpdater(
     /** Android comprueba la firma antes de instalar; los datos de la app se conservan. */
     fun install(apk: File) {
         val intent = if (!context.packageManager.canRequestPackageInstalls()) {
-            // Primer uso: el usuario debe permitir instalar desde Z4firo y volver a pulsar.
+            // Primer uso: el usuario debe permitir instalar desde Zafiro y volver a pulsar.
             Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${context.packageName}"),

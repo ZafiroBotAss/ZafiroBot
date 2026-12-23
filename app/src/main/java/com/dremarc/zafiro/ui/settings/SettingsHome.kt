@@ -114,7 +114,8 @@ internal fun SettingsLanding(
                 }
             }
         } else {
-            SetupCard(setup, onSetupAction)
+            // Con todo configurado la tarjeta no aporta nada: solo aparece si falta algún paso.
+            if (setup.done < setup.items.size) SetupCard(setup, onSetupAction)
             RowsCard {
                 SettingsCategory.entries.forEachIndexed { index, category ->
                     if (index > 0) RowDivider()

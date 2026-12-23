@@ -2,6 +2,16 @@ package com.dremarc.zafiro.ui.chat
 
 import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
@@ -213,6 +223,8 @@ fun ChatScreen(
                 onConversations = onOpenConversations,
                 onConnections = onOpenConnections,
                 onNewChat = { viewModel.newChat() },
+                // En un chat nuevo y vacío el botón «Nuevo chat» no haría nada: se oculta.
+                canStartNew = state.messages.isNotEmpty() || state.streamingText != null,
                 onRename = { renameTarget = it },
                 onDelete = { deleteTarget = it },
             )
@@ -269,7 +281,13 @@ fun ChatScreen(
         val streamingText = state.streamingText
         Box(Modifier.fillMaxSize()) {
             if (state.messages.isEmpty() && streamingText == null && !state.isGeneratingImage) {
-                EmptyChat(Modifier.padding(padding))
+                EmptyChat(
+                    modifier = Modifier.padding(padding),
+                    onSuggestion = { text ->
+                        viewModel.onDraftChange(text)
+                        viewModel.send()
+                    },
+                )
             } else {
                 LazyColumn(
                     state = listState,
@@ -376,6 +394,7 @@ private fun ChatTopBar(
     onConversations: () -> Unit,
     onConnections: (() -> Unit)?,
     onNewChat: () -> Unit,
+    canStartNew: Boolean,
     onRename: (Conversation) -> Unit,
     onDelete: (Conversation) -> Unit,
 ) {
@@ -399,12 +418,21 @@ private fun ChatTopBar(
             modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs),
         )
         if (onConnections != null) {
-            IconButton(onClick = onConnections) {
-                Icon(Icons.Filled.Link, contentDescription = tr("Conexiones, modelo y uso"), tint = Arena.textPrimary)
+            // Con etiqueta: el icono de enlace solo no decía a dónde lleva.
+            TextButton(onClick = onConnections, contentPadding = PaddingValues(horizontal = Spacing.md)) {
+                Icon(Icons.Filled.Hub, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(18.dp))
+                Text(
+                    tr("Conexiones"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Arena.accentText,
+                    modifier = Modifier.padding(start = Spacing.xs),
+                )
             }
         }
-        IconButton(onClick = onNewChat) {
-            Icon(ZIcons.NewChat, contentDescription = tr("Nuevo chat"), tint = Arena.textPrimary)
+        if (canStartNew) {
+            IconButton(onClick = onNewChat) {
+                Icon(ZIcons.NewChat, contentDescription = tr("Nuevo chat"), tint = Arena.textPrimary)
+            }
         }
         if (conversation != null) {
             var open by remember { mutableStateOf(false) }
@@ -430,13 +458,14 @@ private fun ChatTopBar(
 }
 
 @Composable
-private fun EmptyChat(modifier: Modifier = Modifier) {
+private fun EmptyChat(modifier: Modifier = Modifier, onSuggestion: (String) -> Unit) {
+    val suggestions = remember { com.dremarc.zafiro.ui.home.homeSuggestions().take(3) }
     Column(
-        modifier.fillMaxSize().padding(horizontal = Spacing.xxl),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.screenMargin, vertical = Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        PiscesLoader(size = 40.dp)
+        PiscesLoader(size = 64.dp, animating = false)
         Text(
             tr("Empieza una conversación"),
             style = MaterialTheme.typography.headlineSmall,
@@ -445,11 +474,27 @@ private fun EmptyChat(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(top = Spacing.lg),
         )
         Text(
-            tr("Escribe o dicta tu primera pregunta."),
+            tr("Escribe o dicta tu pregunta, o prueba una de estas:"),
             style = MaterialTheme.typography.bodyMedium,
             color = Arena.textSecondary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.sm),
+            modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.lg),
         )
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            suggestions.forEach { text ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .background(Arena.card)
+                        .clickable(role = Role.Button) { onSuggestion(text) }
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(18.dp))
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = Arena.textPrimary, modifier = Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
