@@ -72,6 +72,7 @@ class OpenAiCompatibleClient(
 
         // OpenAI retiró max_tokens en sus modelos que razonan.
         var completionTokens = provider == FreeProvider.OPENAI
+        val browse = settings.providerWebSearch && provider == FreeProvider.GROQ
 
         val fitted = native?.let { LocalPrompt.fit(settings.systemPrompt, history, userText, attachments) }
         val lease = native?.open()
@@ -84,7 +85,8 @@ class OpenAiCompatibleClient(
                 .header("accept", "text/event-stream")
                 .post(
                     OpenAiRequestBuilder.build(
-                        model = providerSettings.model,
+                        model = if (browse && !providerSettings.model.startsWith("openai/gpt-oss")) BROWSE_MODEL else providerSettings.model,
+                        browserSearch = browse,
                         systemPrompt = fitted?.system ?: settings.systemPrompt,
                         history = fitted?.history ?: history,
                         userText = fitted?.userText ?: userText,
@@ -224,6 +226,7 @@ class OpenAiCompatibleClient(
     }
 
     private companion object {
+        private const val BROWSE_MODEL = "openai/gpt-oss-20b"
         const val MAX_STRAY = 1000
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }

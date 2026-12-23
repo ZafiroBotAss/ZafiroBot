@@ -2,6 +2,7 @@ package com.dremarc.zafiro.data.localai
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.dremarc.zafiro.domain.model.NativeLease
 import com.dremarc.zafiro.domain.model.NativeLocal
 import com.dremarc.zafiro.domain.model.NativeLocalEngine
@@ -37,6 +38,7 @@ data class LocalAiState(
     val closable: Set<String> = emptySet(),
     val never: Set<String> = emptySet(),
     val phoneData: Boolean = false,
+    val webAnswers: Boolean = false,
 )
 
 class LocalAi private constructor(context: Context) : NativeLocalEngine {
@@ -61,6 +63,7 @@ class LocalAi private constructor(context: Context) : NativeLocalEngine {
                 closable = prefs.getStringSet(KEY_CLOSABLE, emptySet()).orEmpty().toSet(),
                 never = prefs.getStringSet(KEY_NEVER, emptySet()).orEmpty().toSet(),
                 phoneData = prefs.getBoolean(KEY_PHONE, false),
+                webAnswers = prefs.getBoolean(KEY_WEB, false),
             ),
         )
         state = _state.asStateFlow()
@@ -113,6 +116,17 @@ class LocalAi private constructor(context: Context) : NativeLocalEngine {
     fun setPhoneData(on: Boolean) {
         prefs.edit().putBoolean(KEY_PHONE, on).apply()
         _state.update { it.copy(phoneData = on) }
+    }
+
+    fun setWebAnswers(on: Boolean) {
+        prefs.edit().putBoolean(KEY_WEB, on).apply()
+        _state.update { it.copy(webAnswers = on) }
+    }
+
+    fun isOnline(): Boolean {
+        val manager = app.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     fun download(allowMetered: Boolean) {
@@ -247,6 +261,7 @@ class LocalAi private constructor(context: Context) : NativeLocalEngine {
         private const val KEY_CLOSABLE = "closable"
         private const val KEY_NEVER = "never_close"
         private const val KEY_PHONE = "phone_data"
+        private const val KEY_WEB = "web_answers"
         private const val SPACE_MARGIN = 200_000_000L
 
         private val CLIENT: OkHttpClient by lazy { OkHttpClient() }

@@ -16,6 +16,8 @@ import com.dremarc.zafiro.data.extensions.ExtensionsRepository
 import com.dremarc.zafiro.data.extensions.ExtensionsStore
 import com.dremarc.zafiro.data.freeai.LocalNotesStream
 import com.dremarc.zafiro.data.localai.LocalAi
+import com.dremarc.zafiro.data.localai.WebEscalation
+import com.dremarc.zafiro.data.localai.WebNeed
 import com.dremarc.zafiro.domain.model.NativeLocal
 import com.dremarc.zafiro.phonecontext.PhoneSnapshot
 import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
@@ -129,6 +131,12 @@ class AppContainer(context: Context) {
             ),
             openCode = OpenCodeAssistantRepository(proot),
             clock = SystemClock::elapsedRealtime,
+            web = object : WebEscalation {
+                private val local get() = LocalAi.shared(appContext)
+                override fun wanted(userText: String) =
+                    NativeLocal.engine != null && local.state.value.webAnswers && WebNeed.matches(userText)
+                override fun online() = local.isOnline()
+            },
         )
     }
     private val localPhone by lazy {

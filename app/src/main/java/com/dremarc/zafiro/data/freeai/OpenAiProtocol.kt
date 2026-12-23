@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
@@ -121,12 +122,17 @@ internal object OpenAiRequestBuilder {
         completionTokens: Boolean = false,
         maxTokens: Int = MAX_TOKENS,
         disableThinking: Boolean = false,
+        browserSearch: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
         if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
         put(if (completionTokens) "max_completion_tokens" else "max_tokens", maxTokens)
         if (reasoningEffort != null) put("reasoning_effort", reasoningEffort)
+        if (browserSearch) {
+            putJsonArray("tools") { addJsonObject { put("type", "browser_search") } }
+            put("tool_choice", "required")
+        }
         if (disableThinking) {
             put("temperature", 0.1)
             putJsonObject("chat_template_kwargs") { put("enable_thinking", false) }

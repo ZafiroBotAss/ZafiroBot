@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import com.dremarc.zafiro.domain.model.AppError
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.data.localai.WebEscalation
 
 /**
  * Reemplaza al antiguo SwitchingAssistantRepository. Elige la IA con [ChatRouter]:
@@ -45,6 +46,7 @@ class RoutingAssistantRepository(
     private val firstTextTimeoutMs: Long = FIRST_TEXT_TIMEOUT_MS,
     /** Reloj monótono en milisegundos. */
     clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val web: WebEscalation? = null,
 ) : AssistantRepository {
     private val cooldown = ProviderCooldown(clock)
 
@@ -72,6 +74,22 @@ class RoutingAssistantRepository(
         var freeError: ChatException? = null
         val outward = ResponseMarks.withoutNotes(history)
         val resting = mutableListOf<ChatProvider>()
+        if (route is ChatRoute.Free && route.providers == listOf<ChatProvider>(FreeProvider.LOCAL) &&
+            attachments.isEmpty() && web?.wanted(userText) == true
+        ) {
+            if (!web.online()) {
+                emit(StreamEvent.Engine(FreeProvider.LOCAL.label))
+                emit(StreamEvent.TextDelta(tr("Para responder esto, conéctate a una red.")))
+                return@flow
+            }
+            if (settings.freeSettingsFor(FreeProvider.GROQ).activeKeys.isNotEmpty()) {
+                val asked = settings.copy(
+                    systemPrompt = settings.systemPrompt.replace(privateBlocks, "").trim() + "\n\n" + WEB_RULE,
+                    providerWebSearch = true,
+                )
+                if (tryFree(FreeProvider.GROQ, false, asked, emptyList(), userText, emptyList(), Failure())) return@flow
+            }
+        }
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {
                 // El elegido a propósito se prueba siempre.
@@ -128,6 +146,8 @@ class RoutingAssistantRepository(
     }.buffer(Channel.RENDEZVOUS)
 
     private companion object {
+        val privateBlocks = Regex("(?s)<(datos_telefono|memoria_usuario)\\b.*?</\\1>")
+        const val WEB_RULE = "Busca en internet y responde corto y directo, sin marcas de cita."
         const val FIRST_TEXT_TIMEOUT_MS = 10_000L
         const val LOCAL_TIMEOUT_FACTOR = 4
         const val NATIVE_TIMEOUT_FACTOR = 15
@@ -151,6 +171,7 @@ class RoutingAssistantRepository(
         (if (strict) replies else replies.requireTextWithin(
             // Un modelo en el teléfono tarda más en arrancar.
             when {
+                settings.providerWebSearch -> firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR
                 provider == FreeProvider.LOCAL && NativeLocal.engine != null -> firstTextTimeoutMs * NATIVE_TIMEOUT_FACTOR
                 provider == FreeProvider.LOCAL || (provider is CustomProvider && provider.url.startsWith("http://")) -> firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR
                 else -> firstTextTimeoutMs

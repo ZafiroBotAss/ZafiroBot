@@ -1429,5 +1429,9 @@
   "Te queda {0} % de batería. Conviene cargar el teléfono.": "Il reste {0} % de batterie. Pensez à charger le téléphone.",
   "Para mañana tienes: {0}.": "Pour demain vous avez : {0}.",
   "Avisar si queda poca batería": "Avertir si la batterie est faible",
-  "Contarme a las 21:00 lo de mañana": "Me dire à 21 h ce qu'il y a demain"
+  "Contarme a las 21:00 lo de mañana": "Me dire à 21 h ce qu'il y a demain",
+  "Para responder esto, conéctate a una red.": "Pour répondre à cela, connectez-vous à un réseau.",
+  "Buscar en internet las preguntas difíciles": "Chercher sur internet les questions difficiles",
+  "Usa tu clave de Groq. Sale solo la pregunta, sin historial, notas ni calendario. Las preguntas sobre ti se quedan en el teléfono.": "Utilise votre clé Groq. Seule la question est envoyée, sans historique, notes ni agenda. Les questions sur vous restent sur le téléphone.",
+  "Soy Zafiro. Puedo responder preguntas, recordar lo que me digas y avisarte de eventos y pendientes. Por voz abro apps, llamo, pongo alarmas y música. Si lo activas, veo tu calendario y busco en internet.": "Je suis Zafiro. Je réponds aux questions, je retiens ce que vous me dites et je vous préviens des évènements et des tâches. À la voix, j'ouvre des applis, j'appelle, je règle des alarmes et je mets de la musique. Si vous l'activez, je vois votre agenda et je cherche sur internet."
 }

@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.data.freeai
 
+import com.dremarc.zafiro.data.localai.Capabilities
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.domain.model.ChatMessage
@@ -12,6 +13,7 @@ import com.dremarc.zafiro.phonecontext.PhoneSnapshot
 import com.dremarc.zafiro.vault.NoteRecall
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 
 class LocalNotesStream(
     private val inner: FreeProviderStream,
@@ -26,6 +28,7 @@ class LocalNotesStream(
         attachments: List<Attachment>,
     ): Flow<StreamEvent> {
         if (provider != FreeProvider.LOCAL) return inner.stream(provider, settings, history, userText, attachments)
+        if (attachments.isEmpty() && Capabilities.matches(userText)) return flowOf(StreamEvent.TextDelta(Capabilities.answer()))
         return flow {
             val notes = recall(userText)
             val previous = history.lastOrNull { it.role == Role.USER }?.text.orEmpty()

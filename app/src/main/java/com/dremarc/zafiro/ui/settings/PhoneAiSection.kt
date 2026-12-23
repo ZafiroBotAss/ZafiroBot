@@ -127,6 +127,12 @@ internal fun PhoneAiSection(engine: String, onUse: () -> Unit) {
                 },
             )
             MutedText(tr("Solo la IA del teléfono los lee. Sus respuestas con esos datos no se envían a la nube."))
+            SwitchRow(
+                title = tr("Buscar en internet las preguntas difíciles"),
+                checked = state.webAnswers,
+                onCheckedChange = local::setWebAnswers,
+            )
+            MutedText(tr("Usa tu clave de Groq. Sale solo la pregunta, sin historial, notas ni calendario. Las preguntas sobre ti se quedan en el teléfono."))
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (state.hasFiles && !busy) {
                 TextButton(onClick = { askDelete = true }, modifier = Modifier.heightIn(min = 48.dp)) {
