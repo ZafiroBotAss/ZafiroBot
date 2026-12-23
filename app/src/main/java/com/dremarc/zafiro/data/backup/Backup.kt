@@ -1,9 +1,16 @@
 package com.dremarc.zafiro.data.backup
 
 import com.dremarc.zafiro.i18n.tr
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
+import java.io.ByteArrayOutputStream
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.io.OutputStream
 
 /** Copia de seguridad en JSON. No incluye claves, sesión de Claude, imágenes ni Linux. */
 @Serializable
@@ -54,15 +61,47 @@ private val backupJson = Json {
     encodeDefaults = true
 }
 
-internal fun encodeBackup(backup: BackupFile): String = backupJson.encodeToString(backup)
+@OptIn(ExperimentalSerializationApi::class)
+internal fun writeBackup(backup: BackupFile, output: OutputStream) = backupJson.encodeToStream(backup, output)
+
+internal fun encodeBackup(backup: BackupFile): String =
+    ByteArrayOutputStream().also { writeBackup(backup, it) }.toString(Charsets.UTF_8.name())
 
 /** Lanza [IllegalArgumentException] con un mensaje en español si el archivo no sirve. */
-internal fun decodeBackup(text: String): BackupFile {
-    val backup = runCatching { backupJson.decodeFromString<BackupFile>(text) }.getOrNull()
+@OptIn(ExperimentalSerializationApi::class)
+internal fun readBackup(input: InputStream): BackupFile {
     // `format` tiene valor por defecto, así que además se exige que aparezca en el texto.
-    require(backup != null && backup.format == BackupFile.FORMAT && "\"${BackupFile.FORMAT}\"" in text) {
+    val marked = MarkerInputStream(input, "\"${BackupFile.FORMAT}\"".toByteArray())
+    val backup = try {
+        backupJson.decodeFromStream<BackupFile>(marked)
+    } catch (e: SerializationException) {
+        null
+    } catch (e: OutOfMemoryError) {
+        throw IllegalArgumentException(tr("El archivo es demasiado grande"))
+    }
+    require(backup != null && backup.format == BackupFile.FORMAT && marked.found) {
         tr("El archivo no es una copia de Zafiro")
     }
     require(backup.version <= BackupFile.VERSION) { tr("La copia es de una versión más nueva de la app") }
     return backup
+}
+
+internal fun decodeBackup(text: String): BackupFile = readBackup(text.byteInputStream())
+
+private class MarkerInputStream(input: InputStream, private val marker: ByteArray) : FilterInputStream(input) {
+    private var matched = 0
+    var found = false
+        private set
+
+    override fun read(): Int = super.read().also { if (it >= 0) scan(it.toByte()) }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { count ->
+        for (i in off until off + count) scan(b[i])
+    }
+
+    private fun scan(byte: Byte) {
+        if (found) return
+        matched = if (byte == marker[matched]) matched + 1 else if (byte == marker[0]) 1 else 0
+        found = matched == marker.size
+    }
 }
