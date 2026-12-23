@@ -2,7 +2,6 @@ package com.dremarc.zafiro.ui.chat
 
 import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -486,7 +485,7 @@ private fun EmptyChat(modifier: Modifier = Modifier, onSuggestion: (String) -> U
                     Modifier.fillMaxWidth().heightIn(min = 52.dp)
                         .clip(MaterialTheme.shapes.extraLarge)
                         .background(Arena.card)
-                        .clickable(role = Role.Button) { onSuggestion(text) }
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onSuggestion(text) }
                         .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
