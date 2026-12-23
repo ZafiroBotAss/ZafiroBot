@@ -26,6 +26,7 @@ import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.data.voice.TtsEngine
 import com.dremarc.zafiro.data.voice.Headphones
 import com.dremarc.zafiro.data.voice.VoiceTiming
+import com.dremarc.zafiro.domain.routing.ResponseMarks
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
 import com.dremarc.zafiro.phonecontext.PhoneContextSource
@@ -147,6 +148,7 @@ class VoiceController(
     private var forceExplicitRecognizer = false
     private var macroJob: Job? = null
     private val memory = VoiceMemory()
+    private var usedNotes = false
     /** Hay una orden ejecutándose o su resultado sonando: abrir otra app no debe cortarlo. */
     private var finishing = false
     private var panelClosed = false
@@ -508,7 +510,8 @@ class VoiceController(
         private: Boolean = command?.speaksPrivateText() ?: true,
     ) {
         val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro)
-        if (command != null && !panelClosed) memory.remember(heard, command, message)
+        if (command != null && !panelClosed && !usedNotes) memory.remember(heard, command, message)
+        usedNotes = false
         _state.update {
             it.copy(
                 reply = message,
@@ -575,7 +578,9 @@ class VoiceController(
         } catch (e: Exception) {
             return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → IA y claves → Otras IA."))
         }
-        val command = AiActionParser.interpret(raw, mods::resolveTool)?.let { data.guard(it, heard) }
+        usedNotes = raw.contains(ResponseMarks.NOTES.trim())
+        val trusted = if (usedNotes) data.copy(personal = true) else data
+        val command = AiActionParser.interpret(raw, mods::resolveTool)?.let { trusted.guard(it, heard) }
         if (stream != null && streamSpoke) {
             // Ya se dijo parte de una respuesta: nunca se cambia por una acción a mitad de frase.
             if (command is VoiceCommand.Reply) {

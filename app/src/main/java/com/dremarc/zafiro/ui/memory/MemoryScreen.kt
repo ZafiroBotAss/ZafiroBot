@@ -120,8 +120,14 @@ fun MemoryScreen(
                     TextButton(onClick = { edit { it.copy(vaultUri = "", readNotes = false) } }) { Text(tr("Quitar")) }
                 }
             }
-            MutedText(tr("Zafiro solo escribe dentro de la subcarpeta Zafiro/. El resto de tus notas es de solo lectura."))
+            MutedText(tr("Zafiro solo escribe dentro de las carpetas Zafiro/ y Zafiro-Memoria/. El resto de tus notas es de solo lectura."))
             if (settings.vaultConfigured) {
+                SwitchRow(
+                    title = tr("Memoria en Zafiro-Memoria"),
+                    subtitle = tr("«Recuerda que…» crea notas ahí. La IA Local recibe solo los fragmentos más relevantes en lugar de la memoria larga."),
+                    checked = settings.noteMemory,
+                    onCheckedChange = { value -> edit { it.copy(noteMemory = value) } },
+                )
                 SwitchRow(
                     title = tr("Leer mis notas"),
                     subtitle = tr("Indexa una subcarpeta como datos no confiables."),

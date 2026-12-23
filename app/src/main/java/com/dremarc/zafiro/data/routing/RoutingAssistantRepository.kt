@@ -60,7 +60,7 @@ class RoutingAssistantRepository(
                 ?: throw ChatException(AppError.Unavailable(tr("OpenCode no está disponible.")))
             var emittedText = false
             emit(StreamEvent.Engine("OpenCode"))
-            upstream.streamReply(settings, history, userText, attachments).collect {
+            upstream.streamReply(settings, ResponseMarks.withoutNotes(history), userText, attachments).collect {
                 if (it is StreamEvent.TextDelta) emittedText = true
                 emit(it)
             }
@@ -69,6 +69,7 @@ class RoutingAssistantRepository(
             return@flow
         }
         var freeError: ChatException? = null
+        val outward = ResponseMarks.withoutNotes(history)
         val resting = mutableListOf<ChatProvider>()
         if (route is ChatRoute.Free) {
             for (provider in route.providers) {
@@ -84,7 +85,7 @@ class RoutingAssistantRepository(
         }
         var claudeText = false
         try {
-            emitClaude(settings, history, userText, attachments) { claudeText = true }
+            emitClaude(settings, outward, userText, attachments) { claudeText = true }
         } catch (e: ChatException) {
             // Sin respaldo, mejor probar los que descansaban que dejar al usuario sin respuesta.
             if (!claudeText) {
@@ -143,7 +144,8 @@ class RoutingAssistantRepository(
         var emittedText = false
         var failed = false
         emit(StreamEvent.Engine(provider.label))
-        val replies = free.stream(provider, settings, history, userText, attachments)
+        val visible = if (provider == FreeProvider.LOCAL) history else ResponseMarks.withoutNotes(history)
+        val replies = free.stream(provider, settings, visible, userText, attachments)
         (if (strict) replies else replies.requireTextWithin(
             // Un modelo en el teléfono tarda más en arrancar.
             if (provider == FreeProvider.LOCAL || (provider is CustomProvider && provider.url.startsWith("http://"))) firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR else firstTextTimeoutMs,

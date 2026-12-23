@@ -1,6 +1,7 @@
 package com.dremarc.zafiro.memory
 
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.vault.NoteMemory
 import com.dremarc.zafiro.vault.VaultSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,6 +19,7 @@ class DefaultChatMemory(
     private val memory: MemoryService,
     private val vault: VaultSync?,
     private val scope: CoroutineScope,
+    private val notes: NoteMemory? = null,
 ) : ChatMemory {
     /** Guardado u olvido en curso: el prompt se arma después. */
     private var pending: Job? = null
@@ -31,8 +33,17 @@ class DefaultChatMemory(
         val previous = pending
         pending = scope.launch {
             previous?.join()
-            runCatching { MemoryFeedback.handle(memory, userText) }.getOrNull()?.let(onResult)
+            val feedback = runCatching { MemoryFeedback.handle(memory, userText) }.getOrNull()
+            val note = runCatching { syncNote(userText) }.getOrElse { tr("No pude actualizar la nota en Zafiro-Memoria.") }
+            (note ?: feedback)?.let(onResult)
         }
+    }
+
+    private suspend fun syncNote(userText: String): String? {
+        val store = notes ?: return null
+        ForgetParser.parse(userText)?.let { what -> return store.forget(what)?.let { tr("Olvidé: {0}", it) } }
+        val request = RememberParser.parse(userText) ?: return null
+        return if (store.remember(request.fact) == false) tr("No pude actualizar la nota en Zafiro-Memoria.") else null
     }
 
     override fun turnFinished(conversationId: String) = vault?.turnFinished(conversationId) ?: Unit

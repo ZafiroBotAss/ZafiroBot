@@ -57,10 +57,25 @@ object VaultPath {
 
 object VaultLayout {
     const val OWNED = "Zafiro"
+    const val LOCAL_NOTES = "Zafiro-Memoria"
     const val HISTORY = "Zafiro/Historial"
     const val MEMORY = "Zafiro/Memoria"
     const val PROPOSALS = "Zafiro/Propuestas"
     const val PENDING = "Zafiro/Pendientes.md"
+}
+
+suspend fun VaultAccess.markdownEntries(dir: String, max: Int, depth: Int = 0): List<VaultEntry> {
+    if (depth > 4) return emptyList()
+    val out = ArrayList<VaultEntry>()
+    for (entry in list(dir)) {
+        when {
+            entry.name.startsWith(".") -> Unit
+            entry.isDirectory -> out += markdownEntries(entry.path, max, depth + 1)
+            entry.name.endsWith(".md") -> out += entry
+        }
+        if (out.size >= max) break
+    }
+    return out.take(max)
 }
 
 class GuardedVault(private val inner: VaultAccess, private val owned: String = VaultLayout.OWNED) : VaultAccess {
