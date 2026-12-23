@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,8 @@ import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.theme.Spacing
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val MAX_RESULTS = 30
 
@@ -61,10 +64,12 @@ internal fun CustomProvidersSection(
     onEdit: ((AppSettings) -> AppSettings) -> Unit,
 ) {
     val context = LocalContext.current
-    val catalog = remember {
-        runCatching { context.assets.open(ProviderCatalog.ASSET).bufferedReader().use { it.readText() } }
-            .map(ProviderCatalog::parse)
-            .getOrDefault(emptyList())
+    val catalog by produceState(initialValue = emptyList<CatalogProvider>()) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { context.assets.open(ProviderCatalog.ASSET).bufferedReader().use { it.readText() } }
+                .map(ProviderCatalog::parse)
+                .getOrDefault(emptyList())
+        }
     }
     var adding by remember { mutableStateOf(false) }
 

@@ -12,7 +12,6 @@ import com.dremarc.zafiro.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 class BackupManager(
@@ -42,13 +41,14 @@ class BackupManager(
         )
         // "wt" trunca si el usuario elige sobrescribir un archivo.
         val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(tr("no se pudo escribir"))
-        stream.use { it.write(encodeBackup(backup).toByteArray()) }
+        stream.buffered().use { writeBackup(backup, it) }
         tr("Copia guardada: {0} conversaciones", saved.size)
     }
 
     /** Añade lo que falta; no borra nada ni toca las claves. */
     suspend fun import(uri: Uri): String = withContext(Dispatchers.IO) {
-        val backup = decodeBackup(readText(uri))
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("no se pudo leer"))
+        val backup = input.use(::readBackup)
         val existing = readConversations().map { it.signature() }.toMutableSet()
         var added = 0
         for (conversation in backup.conversations) {
@@ -105,23 +105,4 @@ class BackupManager(
         }
 
     private fun BackupConversation.signature() = "${messages.firstOrNull()?.createdAt}|${messages.firstOrNull()?.text}"
-
-    private fun readText(uri: Uri): String {
-        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("no se pudo leer"))
-        return stream.use { input ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                output.write(buffer, 0, read)
-                require(output.size() <= MAX_BYTES) { tr("El archivo es demasiado grande") }
-            }
-            output.toString(Charsets.UTF_8.name())
-        }
-    }
-
-    private companion object {
-        const val MAX_BYTES = 20 * 1024 * 1024
-    }
 }

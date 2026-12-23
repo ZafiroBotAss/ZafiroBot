@@ -36,7 +36,9 @@ object ReminderPlanner {
         val config = service.config()
         val now = System.currentTimeMillis()
         val events = if (config.nudgeEvents) DeviceReader.upcomingEvents(context, now) else emptyList()
-        val next = ProactivePolicy.nextCheck(now, config, events, service.all(), ProactiveState.load(context, now))
+        val next = ProactivePolicy.nextCheck(
+            now, config, events, service.all(), ProactiveState.load(context, now), service.deliveryAvailable(),
+        )
         ReminderAlarms.set(context, ReminderAlarms.ACTION_PROACTIVE, next?.let(service::deferForQuiet))
     }
 

@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 class BackupTest {
 
@@ -18,6 +19,16 @@ class BackupTest {
             city = "Lima",
         )
         assertEquals(backup, decodeBackup(encodeBackup(backup)))
+    }
+
+    @Test
+    fun largeExportCanBeImported() {
+        val message = BackupMessage("USER", "ñ".repeat(1024 * 1024), 1)
+        val backup = BackupFile(conversations = listOf(BackupConversation("Grande", List(11) { message })))
+        val output = ByteArrayOutputStream()
+        writeBackup(backup, output)
+        assertTrue(output.size() > 20 * 1024 * 1024)
+        assertEquals(backup, readBackup(output.toByteArray().inputStream()))
     }
 
     @Test

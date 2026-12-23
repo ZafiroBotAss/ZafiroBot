@@ -87,6 +87,14 @@ class ProactivePolicyTest {
     }
 
     @Test
+    fun nextCheckBacksOffWithoutNotifications() {
+        val tasks = listOf(task("a", at(7)))
+        assertEquals(at(12, 1), ProactivePolicy.nextCheck(at(12), on, emptyList(), tasks, emptyMap()))
+        assertEquals(at(12, 15), ProactivePolicy.nextCheck(at(12), on, emptyList(), tasks, emptyMap(), deliveryAvailable = false))
+        assertNull(ProactivePolicy.nextCheck(at(12), ReminderConfig(), emptyList(), tasks, emptyMap(), deliveryAvailable = false))
+    }
+
+    @Test
     fun eventJustAfterMidnightIsInsideTheWindow() {
         val now = at(23, 55)
         val late = CalendarEntry("Vuelo", now + 15 * 60_000L, now + 3 * 3_600_000L, false)

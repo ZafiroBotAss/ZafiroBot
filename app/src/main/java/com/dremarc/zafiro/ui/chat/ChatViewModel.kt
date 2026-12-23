@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -329,6 +330,7 @@ class ChatViewModel(
         )?.attach(withMemory) ?: withMemory
         val answer = StringBuilder()
         var sources: List<WebSource> = emptyList()
+        var pendingText: Job? = null
         // Puede haber más de uno: una IA externa que responde vacío y luego Claude.
         val consumed = mutableListOf<TokenUsage>()
         try {
@@ -340,7 +342,12 @@ class ChatViewModel(
                     is StreamEvent.Engine, is StreamEvent.Activity -> Unit
                     is StreamEvent.TextDelta -> {
                         answer.append(event.text)
-                        transient.update { it.copy(streamingText = answer.toString()) }
+                        if (pendingText?.isActive != true) {
+                            pendingText = viewModelScope.launch {
+                                delay(STREAM_PUBLISH_MS)
+                                transient.update { it.copy(streamingText = answer.toString()) }
+                            }
+                        }
                     }
                     is StreamEvent.Usage -> consumed += event.usage
                     is StreamEvent.Limits -> usageLog.updateLimits(event.limits)
@@ -359,6 +366,7 @@ class ChatViewModel(
             notify(AppError.Unknown(e.message ?: "desconocido").userMessage)
         } finally {
             // Runs even when the user pressed Stop: keep the partial answer.
+            pendingText?.cancel()
             withContext(NonCancellable) {
                 var messageId: Long? = null
                 if (answer.isNotEmpty()) {
@@ -450,5 +458,6 @@ class ChatViewModel(
         const val TITLE_MAX_LENGTH = 40
         const val IMAGINE_COMMAND = "/imagine"
         const val STOP_TIMEOUT_MS = 5_000L
+        const val STREAM_PUBLISH_MS = 100L
     }
 }

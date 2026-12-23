@@ -146,6 +146,10 @@ internal fun inlineMarkdown(source: String, codeBackground: Color): AnnotatedStr
 }
 
 @Composable
+private fun rememberInline(source: String, codeBackground: Color): AnnotatedString =
+    remember(source, codeBackground) { inlineMarkdown(source, codeBackground) }
+
+@Composable
 fun MarkdownText(
     text: String,
     modifier: Modifier = Modifier,
@@ -158,12 +162,12 @@ fun MarkdownText(
         blocks.forEach { block ->
             when (block) {
                 is MarkdownBlock.Paragraph -> Text(
-                    text = inlineMarkdown(block.text, codeBackground),
+                    text = rememberInline(block.text, codeBackground),
                     style = MaterialTheme.typography.bodyLarge,
                     color = color,
                 )
                 is MarkdownBlock.Heading -> Text(
-                    text = inlineMarkdown(block.text, codeBackground),
+                    text = rememberInline(block.text, codeBackground),
                     style = when (block.level) {
                         1 -> MaterialTheme.typography.headlineSmall
                         2 -> MaterialTheme.typography.titleLarge
@@ -182,7 +186,7 @@ fun MarkdownText(
                         modifier = Modifier.width(28.dp),
                     )
                     Text(
-                        text = inlineMarkdown(block.text, codeBackground),
+                        text = rememberInline(block.text, codeBackground),
                         style = MaterialTheme.typography.bodyLarge,
                         color = color,
                         modifier = Modifier.weight(1f),
