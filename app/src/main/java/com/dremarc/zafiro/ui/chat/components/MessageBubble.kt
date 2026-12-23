@@ -7,7 +7,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import com.dremarc.zafiro.i18n.tr
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +51,6 @@ import com.dremarc.zafiro.ui.common.NamedLogo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -268,11 +269,33 @@ private fun ReadingText(text: String) {
     }
 }
 
+private val imageCache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
+    override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+}
+
+private fun decodeScaled(path: String, width: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= width) sample *= 2
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = sample
+        if (bounds.outWidth / sample > width) {
+            inScaled = true
+            inDensity = bounds.outWidth / sample
+            inTargetDensity = width
+        }
+    }
+    return BitmapFactory.decodeFile(path, options)
+}
+
 @Composable
 private fun GeneratedImage(path: String) {
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = path) {
+    val width = LocalContext.current.resources.displayMetrics.widthPixels
+    val key = "$width:$path"
+    val bitmap by produceState(initialValue = imageCache.get(key)?.asImageBitmap(), key1 = key) {
         value = withContext(Dispatchers.IO) {
-            BitmapFactory.decodeFile(path)?.asImageBitmap()
+            (imageCache.get(key) ?: decodeScaled(path, width)?.also { imageCache.put(key, it) })?.asImageBitmap()
         }
     }
     bitmap?.let { image ->
