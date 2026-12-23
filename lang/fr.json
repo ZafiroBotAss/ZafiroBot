@@ -466,7 +466,6 @@
  "Callar": "Se taire",
  "Interrumpir hablando": "Interrompre en parlant",
  "Callarse cuando hablo": "Se taire quand je parle",
- "Si hablas mientras Zafiro habla, se calla y te escucha. Usa el micrófono mientras habla, con la cancelación de eco del teléfono. Funciona mejor con audífonos; con el altavoz puede cortarse solo. El botón Callar del panel funciona siempre.": "Si vous parlez pendant que Zafiro parle, il se tait et vous écoute. Il utilise le micro pendant qu'il parle, avec l'annulation d'écho du téléphone. Fonctionne mieux avec des écouteurs ; sur le haut-parleur, il peut s'arrêter tout seul. Le bouton Se taire du panneau fonctionne toujours.",
  "Historial": "Historique",
  "Listo": "Prêt",
  "Marcando a {0}. Pulsa llamar para terminar.": "Appel de {0}. Appuie sur appeler pour terminer.",
@@ -1378,5 +1377,7 @@
   "Zafiro solo toca las apps que actives aquí. Bancos y contraseñas nunca.": "Zafiro ne touche qu’aux applis activées ici. Jamais les banques ni les mots de passe.",
   "Diseño nuevo en azul zafiro, con pantallas más limpias y explicaciones detrás de un botón (i)": "Nouveau design bleu saphir, avec des écrans plus clairs et les explications derrière un bouton (i)",
   "El chat vacío trae sugerencias que puedes tocar": "La discussion vide propose des suggestions à toucher",
-  "La Terminal es siempre oscura y ya no muestra la barra inferior": "Le Terminal est toujours sombre et n’affiche plus la barre du bas"
+  "La Terminal es siempre oscura y ya no muestra la barra inferior": "Le Terminal est toujours sombre et n’affiche plus la barre du bas",
+  "Con audífonos: si hablas mientras Zafiro habla, se calla y te escucha. Con el altavoz no actúa, porque se oiría a sí mismo. El botón Callar del panel funciona siempre.": "Avec un casque : si vous parlez pendant que Zafiro parle, il se tait et vous écoute. Sur le haut-parleur, rien ne se passe, car il s’entendrait lui-même. Le bouton Se taire du panneau fonctionne toujours.",
+  "Zafiro ya no se corta al oír su propia voz: «Interrumpir hablando» ahora solo actúa con audífonos": "Zafiro ne se coupe plus en entendant sa propre voix : « Interrompre en parlant » n’agit désormais qu’avec un casque"
 }

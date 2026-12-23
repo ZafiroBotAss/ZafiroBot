@@ -24,6 +24,7 @@ import com.dremarc.zafiro.data.voice.SpeechText
 import com.dremarc.zafiro.system.AllowedAppsStore
 import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.data.voice.TtsEngine
+import com.dremarc.zafiro.data.voice.Headphones
 import com.dremarc.zafiro.data.voice.VoiceTiming
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
@@ -678,7 +679,8 @@ class VoiceController(
      * hablar ya va a escuchar (preguntas como "¿Confirmas?"), para no comerse tu "sí".
      */
     private fun armBargeIn(listenAfter: Boolean) {
-        if (!VoiceSession.canArmBargeIn(listenAfter, panelClosed, bargeInPrefs.enabled && hasAudioPermission())) {
+        val available = bargeInPrefs.enabled && hasAudioPermission() && Headphones.connected(app)
+        if (!VoiceSession.canArmBargeIn(listenAfter, panelClosed, available)) {
             bargeIn.stop()
             return
         }

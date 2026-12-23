@@ -466,7 +466,6 @@
  "Callar": "Calar",
  "Interrumpir hablando": "Interromper falando",
  "Callarse cuando hablo": "Calar quando eu falo",
- "Si hablas mientras Zafiro habla, se calla y te escucha. Usa el micrófono mientras habla, con la cancelación de eco del teléfono. Funciona mejor con audífonos; con el altavoz puede cortarse solo. El botón Callar del panel funciona siempre.": "Se você falar enquanto o Zafiro fala, ele se cala e escuta você. Usa o microfone enquanto fala, com o cancelamento de eco do telefone. Funciona melhor com fones de ouvido; no alto-falante pode parar sozinho. O botão Calar do painel sempre funciona.",
  "Historial": "Histórico",
  "Listo": "Pronto",
  "Marcando a {0}. Pulsa llamar para terminar.": "Discando para {0}. Toque em ligar para concluir.",
@@ -1378,5 +1377,7 @@
   "Zafiro solo toca las apps que actives aquí. Bancos y contraseñas nunca.": "O Zafiro só mexe nos apps que você ativar aqui. Bancos e senhas nunca.",
   "Diseño nuevo en azul zafiro, con pantallas más limpias y explicaciones detrás de un botón (i)": "Novo visual azul safira, com telas mais limpas e explicações atrás de um botão (i)",
   "El chat vacío trae sugerencias que puedes tocar": "O chat vazio traz sugestões para tocar",
-  "La Terminal es siempre oscura y ya no muestra la barra inferior": "O Terminal é sempre escuro e não mostra mais a barra inferior"
+  "La Terminal es siempre oscura y ya no muestra la barra inferior": "O Terminal é sempre escuro e não mostra mais a barra inferior",
+  "Con audífonos: si hablas mientras Zafiro habla, se calla y te escucha. Con el altavoz no actúa, porque se oiría a sí mismo. El botón Callar del panel funciona siempre.": "Com fones: se você falar enquanto o Zafiro fala, ele se cala e escuta. No alto-falante não faz nada, porque ouviria a si mesmo. O botão Calar do painel sempre funciona.",
+  "Zafiro ya no se corta al oír su propia voz: «Interrumpir hablando» ahora solo actúa con audífonos": "O Zafiro não se corta mais ao ouvir a própria voz: “Interromper falando” agora só funciona com fones"
 }

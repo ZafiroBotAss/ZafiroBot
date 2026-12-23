@@ -466,7 +466,6 @@
  "Callar": "Stop talking",
  "Interrumpir hablando": "Interrupt by speaking",
  "Callarse cuando hablo": "Stop when I talk",
- "Si hablas mientras Zafiro habla, se calla y te escucha. Usa el micrófono mientras habla, con la cancelación de eco del teléfono. Funciona mejor con audífonos; con el altavoz puede cortarse solo. El botón Callar del panel funciona siempre.": "If you talk while Zafiro is speaking, it stops and listens to you. It uses the microphone while speaking, with the phone's echo cancellation. Works best with headphones; on the speaker it may stop by itself. The Stop talking button in the panel always works.",
  "Historial": "History",
  "Listo": "Ready",
  "Marcando a {0}. Pulsa llamar para terminar.": "Dialing {0}. Tap call to finish.",
@@ -1378,5 +1377,7 @@
   "Zafiro solo toca las apps que actives aquí. Bancos y contraseñas nunca.": "Zafiro only touches the apps you enable here. Never banks or passwords.",
   "Diseño nuevo en azul zafiro, con pantallas más limpias y explicaciones detrás de un botón (i)": "New sapphire blue design, with cleaner screens and explanations behind an (i) button",
   "El chat vacío trae sugerencias que puedes tocar": "The empty chat offers suggestions you can tap",
-  "La Terminal es siempre oscura y ya no muestra la barra inferior": "The Terminal is always dark and no longer shows the bottom bar"
+  "La Terminal es siempre oscura y ya no muestra la barra inferior": "The Terminal is always dark and no longer shows the bottom bar",
+  "Con audífonos: si hablas mientras Zafiro habla, se calla y te escucha. Con el altavoz no actúa, porque se oiría a sí mismo. El botón Callar del panel funciona siempre.": "With headphones: if you talk while Zafiro speaks, it stops and listens. On the speaker it does nothing, because it would hear itself. The Stop talking button in the panel always works.",
+  "Zafiro ya no se corta al oír su propia voz: «Interrumpir hablando» ahora solo actúa con audífonos": "Zafiro no longer cuts itself off on hearing its own voice: “Interrupt by speaking” now only works with headphones"
 }

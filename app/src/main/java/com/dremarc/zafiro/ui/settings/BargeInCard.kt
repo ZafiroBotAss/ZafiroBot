@@ -32,8 +32,7 @@ internal fun BargeInCard() {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             MutedText(
                 tr(
-                    "Si hablas mientras Zafiro habla, se calla y te escucha. Usa el micrófono mientras habla, con la cancelación de eco del teléfono. " +
-                        "Funciona mejor con audífonos; con el altavoz puede cortarse solo. El botón Callar del panel funciona siempre."
+                    "Con audífonos: si hablas mientras Zafiro habla, se calla y te escucha. Con el altavoz no actúa, porque se oiría a sí mismo. El botón Callar del panel funciona siempre."
                 )
             )
             Row(
