@@ -1434,5 +1434,8 @@
   "Buscar en internet las preguntas difíciles": "Chercher sur internet les questions difficiles",
   "Usa tu clave de Groq. Sale solo la pregunta, sin historial, notas ni calendario. Las preguntas sobre ti se quedan en el teléfono.": "Utilise votre clé Groq. Seule la question est envoyée, sans historique, notes ni agenda. Les questions sur vous restent sur le téléphone.",
   "Soy Zafiro. Puedo responder preguntas, recordar lo que me digas y avisarte de eventos y pendientes. Por voz abro apps, llamo, pongo alarmas y música. Si lo activas, veo tu calendario y busco en internet.": "Je suis Zafiro. Je réponds aux questions, je retiens ce que vous me dites et je vous préviens des évènements et des tâches. À la voix, j'ouvre des applis, j'appelle, je règle des alarmes et je mets de la musique. Si vous l'activez, je vois votre agenda et je cherche sur internet.",
-  "Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.": "Oui. Demandez-le comme un ordre, par exemple : « ouvre WhatsApp » ou « envoie un message à ma mère pour dire que j'arrive ». Les alarmes, à la voix."
+  "Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.": "Oui. Demandez-le comme un ordre, par exemple : « ouvre WhatsApp » ou « envoie un message à ma mère pour dire que j'arrive ». Les alarmes, à la voix.",
+  "IA en el teléfono (Qwen): responde sin internet": "IA sur le téléphone (Qwen) : répond sans internet",
+  "Órdenes escritas en el chat: abrir apps, llamar y preparar mensajes": "Ordres écrits dans le chat : ouvrir des applis, appeler et préparer des messages",
+  "Memoria en tu carpeta de notas y avisos de batería y de mañana": "Mémoire dans votre dossier de notes, avec alertes de batterie et du lendemain"
 }

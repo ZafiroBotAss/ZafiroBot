@@ -1434,5 +1434,8 @@
   "Buscar en internet las preguntas difíciles": "Search the internet for hard questions",
   "Usa tu clave de Groq. Sale solo la pregunta, sin historial, notas ni calendario. Las preguntas sobre ti se quedan en el teléfono.": "Uses your Groq key. Only the question is sent, without history, notes or calendar. Questions about you stay on the phone.",
   "Soy Zafiro. Puedo responder preguntas, recordar lo que me digas y avisarte de eventos y pendientes. Por voz abro apps, llamo, pongo alarmas y música. Si lo activas, veo tu calendario y busco en internet.": "I'm Zafiro. I can answer questions, remember what you tell me and warn you about events and tasks. By voice I open apps, call, set alarms and play music. If you turn it on, I see your calendar and search the internet.",
-  "Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.": "Yes. Ask me as an order, for example: «open WhatsApp» or «send a message to my mum saying I'm on my way». Alarms work by voice."
+  "Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.": "Yes. Ask me as an order, for example: «open WhatsApp» or «send a message to my mum saying I'm on my way». Alarms work by voice.",
+  "IA en el teléfono (Qwen): responde sin internet": "On-phone AI (Qwen): answers without internet",
+  "Órdenes escritas en el chat: abrir apps, llamar y preparar mensajes": "Typed orders in chat: open apps, call and draft messages",
+  "Memoria en tu carpeta de notas y avisos de batería y de mañana": "Memory in your notes folder, plus battery and tomorrow alerts"
 }
