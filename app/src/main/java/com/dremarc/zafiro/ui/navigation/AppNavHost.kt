@@ -125,6 +125,13 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
         },
     )
 
+    LaunchedEffect(chatViewModel) {
+        chatViewModel.phoneCommands.collect {
+            container.voice.queueTyped(it)
+            showVoice = true
+        }
+    }
+
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = tabOf(backStackEntry?.destination?.route)
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0

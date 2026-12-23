@@ -170,6 +170,12 @@ class VoiceController(
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
     fun startListening() {
+        typed?.let { text ->
+            typed = null
+            panelClosed = false
+            process(text)
+            return
+        }
         panelClosed = false
         warmUp()
         listen()
@@ -225,6 +231,12 @@ class VoiceController(
         )
         recognizer = session
         usingExplicitRecognizer = session.explicit
+    }
+
+    @Volatile private var typed: String? = null
+
+    fun queueTyped(text: String) {
+        typed = text
     }
 
     fun stopListening() {

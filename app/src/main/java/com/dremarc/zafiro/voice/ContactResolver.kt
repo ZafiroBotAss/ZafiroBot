@@ -42,18 +42,29 @@ class ContactResolver(private val context: Context) {
                 if (name.isNotBlank() && number.isNotBlank()) rows += ResolvedContact(name, number)
             }
         }
-        return pick(rows, wanted)
+        return aliases(wanted).firstNotNullOfOrNull { pick(rows, it) }
     }
 
     internal companion object {
         private const val MAX_ROWS = 20_000
+        private val owner = Regex("^(?:a )?(?:mi|my) ")
+        private val families = listOf(
+            listOf("mama", "madre", "mami", "viejita", "ma"),
+            listOf("papa", "padre", "papi", "viejo", "pa"),
+        )
+
+        fun aliases(wantedFolded: String): List<String> {
+            val name = wantedFolded.replace(owner, "").trim()
+            val family = families.firstOrNull { name in it } ?: return listOf(name)
+            return listOf(name) + family.filter { it != name }
+        }
 
         /** Exacto antes que prefijo antes que contenido; el primero de cada grupo. */
         fun pick(rows: List<ResolvedContact>, wantedFolded: String): ResolvedContact? {
             val scored = rows.map { it to fold(it.name) }
             return scored.firstOrNull { it.second == wantedFolded }?.first
-                ?: scored.firstOrNull { it.second.startsWith(wantedFolded) || it.second.split(' ').any { w -> w == wantedFolded } }?.first
-                ?: scored.firstOrNull { wantedFolded in it.second }?.first
+                ?: scored.firstOrNull { (wantedFolded.length > 2 && it.second.startsWith(wantedFolded)) || it.second.split(' ').any { w -> w == wantedFolded } }?.first
+                ?: scored.firstOrNull { wantedFolded.length > 2 && wantedFolded in it.second }?.first
         }
     }
 }

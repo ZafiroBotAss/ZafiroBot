@@ -428,3 +428,16 @@ object CommandParser {
         return VoiceCommand.SetAlarm(hour, minute)
     }
 }
+
+object ChatCommands {
+    private const val MAX_APP_WORDS = 4
+
+    fun matches(text: String): Boolean {
+        if (text.contains('\n') || text.contains('?')) return false
+        return when (val command = CommandParser.parse(text)) {
+            is VoiceCommand.OpenApp -> command.name.split(' ').size <= MAX_APP_WORDS
+            is VoiceCommand.SendMessage, is VoiceCommand.Call -> true
+            else -> false
+        }
+    }
+}

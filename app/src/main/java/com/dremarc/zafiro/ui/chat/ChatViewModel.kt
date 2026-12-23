@@ -21,6 +21,7 @@ import com.dremarc.zafiro.domain.repository.ConversationRepository
 import com.dremarc.zafiro.domain.repository.MediaRepository
 import com.dremarc.zafiro.domain.repository.SettingsRepository
 import com.dremarc.zafiro.ui.common.UiEvent
+import com.dremarc.zafiro.voice.ChatCommands
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -102,6 +103,9 @@ class ChatViewModel(
     private val transient = MutableStateFlow(Transient())
     private val events = Channel<UiEvent>(Channel.BUFFERED)
     private var streamJob: Job? = null
+
+    private val commands = Channel<String>(Channel.BUFFERED)
+    val phoneCommands: Flow<String> = commands.receiveAsFlow()
 
     /** One-shot messages (snackbars). */
     val uiEvents: Flow<UiEvent> = events.receiveAsFlow()
@@ -237,6 +241,12 @@ class ChatViewModel(
 
         if (text.startsWith(IMAGINE_COMMAND, ignoreCase = true)) {
             generateImage(text.substring(IMAGINE_COMMAND.length).trim())
+            return
+        }
+
+        if (attachments.isEmpty() && ChatCommands.matches(text)) {
+            commands.trySend(text)
+            transient.update { it.copy(draft = "") }
             return
         }
 
