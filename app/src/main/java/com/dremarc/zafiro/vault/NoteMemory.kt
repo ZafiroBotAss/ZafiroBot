@@ -72,7 +72,7 @@ object NoteText {
         val body = comments.replace(text.take(MAX_FILE_CHARS), "").replace(listStart, "\n")
         return NoteChunker.chunk(body, CHUNK_CHARS, minChars = 3)
             .filterNot { it.startsWith("#") && it.length < 70 }
-            .map { NoteExcerpt(title, bullet.replace(it, "").trim()) }
+            .map { NoteExcerpt(title, bullet.replace(it, "").replace(NoteMerge.HUB, "").trim()) }
             .filter { it.text.isNotEmpty() }
             .take(MAX_CHUNKS)
     }
@@ -166,6 +166,7 @@ object NoteNaming {
 
 object NoteMerge {
     const val MARK = "%%zafiro%%"
+    const val HUB = "[[Neurona central]]"
     private val negations = setOf("no", "nunca", "jamas", "tampoco", "ni", "not", "never", "nao")
 
     fun factOf(line: String): String? =
@@ -173,7 +174,7 @@ object NoteMerge {
 
     fun merge(existing: String?, title: String, fact: String): String? {
         val entry = "- $fact $MARK"
-        if (existing.isNullOrBlank()) return "# $title\n\n$entry\n"
+        if (existing.isNullOrBlank()) return "# $title\n\n$entry\n\n$HUB\n"
         val lines = existing.split('\n')
         val wanted = TextNormalizer.normalize(fact)
         if (lines.any { TextNormalizer.normalize(it.replace(MARK, "").trim().removePrefix("- ")) == wanted }) return null
@@ -229,7 +230,8 @@ class NoteMemory(
         val vault = vaultProvider() ?: return
         val last = refreshedAt
         if (!force && last != null && refreshedVault == current.vaultUri && clock() - last < REFRESH_MILLIS) return
-        val entries = vault.markdownEntries(VaultLayout.LOCAL_NOTES, MAX_FILES)
+        val root = if (current.vaultUri.endsWith(OWN_VAULT)) "" else VaultLayout.LOCAL_NOTES
+        val entries = vault.markdownEntries(root, MAX_FILES)
         val known = index.notes()
         NoteChanges.deleted(known, entries).forEach { index.remove(it) }
         val byPath = known.associateBy { it.path }
@@ -301,6 +303,7 @@ class NoteMemory(
 
     private companion object {
         const val REFRESH_MILLIS = 30_000L
+        const val OWN_VAULT = "Zafiro.Obsidian"
         const val MAX_FILES = 500
         const val CANDIDATES = 200
     }
