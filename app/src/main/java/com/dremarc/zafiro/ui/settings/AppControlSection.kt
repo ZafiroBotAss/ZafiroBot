@@ -87,7 +87,7 @@ internal fun AppControlSection() {
                 Text(tr("Cargando apps…"), style = MaterialTheme.typography.bodyMedium)
                 return@Column
             }
-            val allowable = list.filter { store.canBeAllowed(it.packageName) }
+            val allowable = remember(list) { list.filter { store.canBeAllowed(it.packageName) } }
             val hidden = list.size - allowable.size
             OutlinedTextField(
                 value = filter,
@@ -96,10 +96,12 @@ internal fun AppControlSection() {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val query = TextNormalizer.normalize(filter)
-            val shown = allowable
-                .filter { query.isEmpty() || TextNormalizer.normalize(it.label).contains(query) }
-                .sortedWith(compareByDescending<AppEntry> { it.packageName.lowercase() in allowed }.thenBy { it.label.lowercase() })
+            val shown = remember(allowable, filter, allowed) {
+                val query = TextNormalizer.normalize(filter)
+                allowable
+                    .filter { query.isEmpty() || TextNormalizer.normalize(it.label).contains(query) }
+                    .sortedWith(compareByDescending<AppEntry> { it.packageName.lowercase() in allowed }.thenBy { it.label.lowercase() })
+            }
             shown.forEachIndexed { index, app ->
                 if (index > 0) HorizontalDivider()
                 SwitchRow(
