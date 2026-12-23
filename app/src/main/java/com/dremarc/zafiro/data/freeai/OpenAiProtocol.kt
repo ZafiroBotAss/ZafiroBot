@@ -128,7 +128,7 @@ internal object OpenAiRequestBuilder {
         put(if (completionTokens) "max_completion_tokens" else "max_tokens", maxTokens)
         if (reasoningEffort != null) put("reasoning_effort", reasoningEffort)
         if (disableThinking) {
-            put("temperature", 0.2)
+            put("temperature", 0.1)
             putJsonObject("chat_template_kwargs") { put("enable_thinking", false) }
         }
         if (thinking) {
