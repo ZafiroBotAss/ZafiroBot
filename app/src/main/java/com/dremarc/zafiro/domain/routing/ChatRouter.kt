@@ -33,6 +33,12 @@ sealed interface ChatRoute {
 object ResponseMarks {
     const val GOOGLE = "Mi Google"
 
+    const val NOTES = "\n\n_con notas de Zafiro-Memoria_"
+
+    fun withoutNotes(history: List<ChatMessage>): List<ChatMessage> = history.map {
+        if (it.role == Role.ASSISTANT && it.text.contains(NOTES.trim())) it.copy(text = "…") else it
+    }
+
     fun via(name: String): String = "\n\n_vía ${name}_"
 
     /** Va delante del texto: así queda aunque la respuesta se detenga o falle a medias. */

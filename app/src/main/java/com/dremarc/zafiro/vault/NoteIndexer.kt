@@ -9,19 +9,19 @@ import com.dremarc.zafiro.memory.MemorySource
 object NoteChunker {
     private val frontmatter = Regex("(?s)\\A---\\r?\\n.*?\\r?\\n---\\r?\\n?")
 
-    fun chunk(text: String, maxChars: Int = 400): List<String> {
+    fun chunk(text: String, maxChars: Int = 400, minChars: Int = 12): List<String> {
         val body = frontmatter.replaceFirst(text, "")
         val result = ArrayList<String>()
         for (block in body.split(Regex("\\n\\s*\\n"))) {
             val clean = block.replace(Regex("\\s+"), " ").trim()
-            if (clean.length < 12) continue
+            if (clean.length < minChars) continue
             var rest = clean
             while (rest.length > maxChars) {
                 val cut = rest.lastIndexOf(' ', maxChars).takeIf { it > maxChars / 2 } ?: maxChars
                 result += rest.take(cut).trim()
                 rest = rest.drop(cut).trim()
             }
-            if (rest.length >= 12) result += rest
+            if (rest.length >= minChars) result += rest
         }
         return result
     }
@@ -40,7 +40,7 @@ class NoteIndexer(
         if (root.isEmpty() || VaultPath.isUnder(root, VaultLayout.OWNED) || root.startsWith(".")) return 0
         var added = 0
         var chunks = 0
-        for (file in markdownFiles(root).take(maxFiles)) {
+        for (file in vault.markdownEntries(root, maxFiles).map { it.path }) {
             val text = vault.readText(file)?.take(maxFileChars) ?: continue
             for (piece in NoteChunker.chunk(text)) {
                 if (chunks++ >= maxChunks) return added
@@ -58,19 +58,5 @@ class NoteIndexer(
             }
         }
         return added
-    }
-
-    private suspend fun markdownFiles(dir: String, depth: Int = 0): List<String> {
-        if (depth > 4) return emptyList()
-        val out = ArrayList<String>()
-        for (entry in vault.list(dir)) {
-            when {
-                entry.name.startsWith(".") -> Unit
-                entry.isDirectory -> out += markdownFiles(entry.path, depth + 1)
-                entry.name.endsWith(".md") -> out += entry.path
-            }
-            if (out.size >= maxFiles) break
-        }
-        return out
     }
 }

@@ -14,6 +14,7 @@ import com.dremarc.zafiro.data.claudecode.ClaudeCodeAssistantRepository
 import com.dremarc.zafiro.data.claudecode.McpDiscovery
 import com.dremarc.zafiro.data.extensions.ExtensionsRepository
 import com.dremarc.zafiro.data.extensions.ExtensionsStore
+import com.dremarc.zafiro.data.freeai.LocalNotesStream
 import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
 import com.dremarc.zafiro.data.imagegen.PollinationsImageGenerator
 import com.dremarc.zafiro.data.linux.LinuxEnvironment
@@ -112,7 +113,7 @@ class AppContainer(context: Context) {
         RoutingAssistantRepository(
             anthropicApi = AnthropicAssistantRepository(httpClient, connections::forApi, connections::canvasContext),
             claudeCode = ClaudeCodeAssistantRepository(proot, connections::forClaudeCode),
-            free = OpenAiCompatibleClient(httpClient),
+            free = LocalNotesStream(OpenAiCompatibleClient(httpClient)) { noteMemory.recall(it) },
             openCode = OpenCodeAssistantRepository(proot),
             clock = SystemClock::elapsedRealtime,
         )
@@ -160,14 +161,21 @@ class AppContainer(context: Context) {
         state = com.dremarc.zafiro.vault.FilePendingStateStore(File(context.filesDir, "memory/pending-sync.json")),
         scope = appScope,
     )
+    val noteMemory: com.dremarc.zafiro.vault.NoteMemory = com.dremarc.zafiro.vault.NoteMemory(
+        vaultProvider,
+        memorySettings,
+        com.dremarc.zafiro.data.local.RoomNoteIndex(com.dremarc.zafiro.data.local.NoteIndexDatabase.create(context.applicationContext)),
+        actionGate,
+    )
     val chatMemory: com.dremarc.zafiro.memory.ChatMemory =
-        com.dremarc.zafiro.memory.DefaultChatMemory(memoryService, vaultSync, appScope)
+        com.dremarc.zafiro.memory.DefaultChatMemory(memoryService, vaultSync, appScope, noteMemory)
 
     init {
         ReminderRuntime.changeListener = { vaultSync.notePendingChanged() }
         appScope.launch {
             runCatching { memoryService.archiveStale() }
             runCatching { vaultSync.syncAll() }
+            runCatching { noteMemory.refresh(force = true) }
         }
     }
 
