@@ -22,6 +22,7 @@ class ZafiroApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        runCatching { com.dremarc.zafiro.data.localai.LocalAi.shared(this) }
         ReminderPlanner.schedule(this)
         runCatching {
             com.dremarc.zafiro.data.update.UpdateNoticeScheduler.apply(this, com.dremarc.zafiro.data.update.UpdateNoticePrefs(this).enabled)

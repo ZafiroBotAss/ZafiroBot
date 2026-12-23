@@ -35,6 +35,7 @@ internal enum class SettingsItem(
     BACKGROUND(ItemKind.PAGE, "Segundo plano", "Batería, inicio automático y última vez que funcionó", "hyperos xiaomi"),
     MODEL(ItemKind.PAGE, "Modelo", "Modelo que usa el chat"),
     FREE_AI(ItemKind.PAGE, "Otras IA", "Groq, Gemini, OpenAI, Mistral y muchas más", "claves api"),
+    PHONE_AI(ItemKind.PAGE, "IA en el teléfono (Qwen)", "Responde sin internet, dentro de tu teléfono", "local offline llama shizuku memoria"),
     CLAUDE(ItemKind.PAGE, "Claude Code", "Clave opcional y personalidad", "anthropic prompt"),
     APPEARANCE(ItemKind.PAGE, "Apariencia y chat", "Búsqueda web por defecto"),
     AI_CONTEXT(ItemKind.PAGE, "Qué puede ver la IA", "Pendientes, calendario, notificaciones y más", "privacidad datos"),
@@ -70,7 +71,7 @@ internal val SETTINGS_CATALOG: Map<SettingsCategory, CategoryLayout> = linkedMap
         advanced = listOf(SettingsItem.OVERLAY_ORB, SettingsItem.QUICK_ACCESS, SettingsItem.BACKGROUND),
     ),
     SettingsCategory.AI to CategoryLayout(
-        primary = listOf(SettingsItem.MODEL, SettingsItem.FREE_AI, SettingsItem.CLAUDE),
+        primary = listOf(SettingsItem.MODEL, SettingsItem.FREE_AI, SettingsItem.CLAUDE, SettingsItem.PHONE_AI),
         advanced = listOf(SettingsItem.APPEARANCE),
     ),
     SettingsCategory.PRIVACY to CategoryLayout(

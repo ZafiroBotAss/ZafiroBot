@@ -1,5 +1,9 @@
 # IA local con llama.cpp (proveedor "Local")
 
+## Opción nativa (sin Terminal)
+
+Ajustes → IA y claves → «IA en el teléfono (Qwen)» baja el motor oficial de llama.cpp (b13665) y el modelo, comprueba sus SHA-256 y arranca el servidor solo cuando se usa (127.0.0.1, puerto libre, clave aleatoria). Mientras está encendida sustituye al servidor manual descrito abajo.
+
 > **Sin probar.** Estos pasos no se han ejecutado en un teléfono. Las órdenes vienen de la documentación pública de llama.cpp. Pueden fallar por la versión de Ubuntu, la memoria o el tiempo de compilación.
 
 Zafiro llama a `llama-server` en `http://127.0.0.1:8080/v1` (API compatible con OpenAI). La conversación no sale del teléfono.

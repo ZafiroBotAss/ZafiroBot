@@ -79,6 +79,8 @@ data class FreeProviderSettings(
 
 /** Ajustes del proveedor con el modelo por defecto si el usuario lo dejó vacío. */
 fun AppSettings.freeSettingsFor(provider: FreeProvider): FreeProviderSettings {
+    val native = NativeLocal.engine
+    if (provider == FreeProvider.LOCAL && native != null) return FreeProviderSettings(listOf(native.apiKey), native.model)
     val stored = freeAi[provider] ?: FreeProviderSettings()
     return stored.copy(model = stored.model.ifBlank { provider.defaultModel })
 }

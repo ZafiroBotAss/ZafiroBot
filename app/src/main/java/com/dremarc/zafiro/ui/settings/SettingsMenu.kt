@@ -54,6 +54,7 @@ internal enum class SettingsPage(
     CLAUDE("Claude Code", "Clave opcional y personalidad", { ZIcons.Claude }, true),
     MODEL("Modelo", "Modelo que usa el chat", { Icons.Filled.Memory }, true),
     FREE_AI("Otras IA", "Groq, Gemini, OpenAI, Mistral y muchas más", { ZIcons.OpenRouter }, true),
+    PHONE_AI("IA en el teléfono (Qwen)", "Responde sin internet, dentro de tu teléfono", { Icons.Filled.Memory }, false),
     BACKGROUND("Segundo plano", "Batería, inicio automático y última vez que funcionó", { Icons.Filled.Notifications }, false),
     APP_CONTROL("Control de apps", "Apps que Zafiro puede tocar, con tu sí en cada paso", { ZIcons.Apps }, false),
     ABOUT("Actualizaciones", "Versión, novedades y GitHub", { Icons.Filled.SystemUpdate }, false),

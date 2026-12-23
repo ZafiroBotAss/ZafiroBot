@@ -8,6 +8,7 @@ import com.dremarc.zafiro.domain.model.ChatMessage
 import com.dremarc.zafiro.domain.model.ChatProvider
 import com.dremarc.zafiro.domain.model.CustomProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.NativeLocal
 import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.repository.AssistantRepository
@@ -128,6 +129,7 @@ class RoutingAssistantRepository(
     private companion object {
         const val FIRST_TEXT_TIMEOUT_MS = 10_000L
         const val LOCAL_TIMEOUT_FACTOR = 4
+        const val NATIVE_TIMEOUT_FACTOR = 15
     }
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
@@ -146,7 +148,11 @@ class RoutingAssistantRepository(
         val replies = free.stream(provider, settings, history, userText, attachments)
         (if (strict) replies else replies.requireTextWithin(
             // Un modelo en el teléfono tarda más en arrancar.
-            if (provider == FreeProvider.LOCAL || (provider is CustomProvider && provider.url.startsWith("http://"))) firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR else firstTextTimeoutMs,
+            when {
+                provider == FreeProvider.LOCAL && NativeLocal.engine != null -> firstTextTimeoutMs * NATIVE_TIMEOUT_FACTOR
+                provider == FreeProvider.LOCAL || (provider is CustomProvider && provider.url.startsWith("http://")) -> firstTextTimeoutMs * LOCAL_TIMEOUT_FACTOR
+                else -> firstTextTimeoutMs
+            },
         ))
             .onEach { if (it is StreamEvent.TextDelta) emittedText = true }
             .catch { e ->

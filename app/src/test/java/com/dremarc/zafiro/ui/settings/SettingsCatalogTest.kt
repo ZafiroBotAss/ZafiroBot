@@ -28,7 +28,7 @@ class SettingsCatalogTest {
     fun noLegacySettingIsLost() {
         val names = placed.map { it.name }.toSet()
         assertEquals(emptySet<String>(), legacy - names)
-        assertEquals(setOf("CLOUD_PRIVACY"), names - legacy)
+        assertEquals(setOf("CLOUD_PRIVACY", "PHONE_AI"), names - legacy)
     }
 
     @Test

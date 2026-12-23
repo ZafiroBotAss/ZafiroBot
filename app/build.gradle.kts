@@ -120,4 +120,7 @@ dependencies {
     // Voz sin conexión con Vosk: sin dependencias transitivas para no traer la JNA de escritorio.
     implementation(libs.vosk.android) { isTransitive = false }
     implementation(libs.jna) { artifact { type = "aar" } }
+
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 }

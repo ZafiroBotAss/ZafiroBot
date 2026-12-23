@@ -104,7 +104,7 @@ internal fun parseOpenAiUsage(payload: String): Triple<Long, Long, Long>? {
 
 /** Cuerpo de POST /chat/completions. Los adjuntos de imagen/PDF nunca llegan aquí (van a Claude). */
 internal object OpenAiRequestBuilder {
-    private const val MAX_TOKENS = 4096
+    const val MAX_TOKENS = 4096
 
     fun build(
         model: String,
@@ -119,12 +119,15 @@ internal object OpenAiRequestBuilder {
         reasoningEffort: String? = null,
         /** Envía el límite como `max_completion_tokens` en vez de `max_tokens`. */
         completionTokens: Boolean = false,
+        maxTokens: Int = MAX_TOKENS,
+        disableThinking: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
         if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
-        put(if (completionTokens) "max_completion_tokens" else "max_tokens", MAX_TOKENS)
+        put(if (completionTokens) "max_completion_tokens" else "max_tokens", maxTokens)
         if (reasoningEffort != null) put("reasoning_effort", reasoningEffort)
+        if (disableThinking) putJsonObject("chat_template_kwargs") { put("enable_thinking", false) }
         if (thinking) {
             // Valores del ejemplo de NVIDIA para este modelo.
             put("temperature", 1)

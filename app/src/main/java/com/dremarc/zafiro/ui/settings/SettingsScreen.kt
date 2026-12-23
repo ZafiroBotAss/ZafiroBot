@@ -59,6 +59,7 @@ import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.UiEvent
 import com.dremarc.zafiro.domain.model.ClaudeModel
+import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.ui.theme.Spacing
 
 private val MODEL_SUGGESTIONS = ClaudeModel.values().map { it.id }
@@ -282,6 +283,10 @@ fun SettingsScreen(
                     }
                 }
                 SettingsPage.FREE_AI -> FreeAiSection(draft = draft, onEdit = viewModel::edit)
+                SettingsPage.PHONE_AI -> PhoneAiSection(engine = draft.engine) {
+                    viewModel.edit { it.copy(engine = FreeProvider.LOCAL.id) }
+                    viewModel.save()
+                }
                 SettingsPage.APPEARANCE -> SectionCard {
                     SwitchRow(
                         title = tr("Búsqueda web activada por defecto"),
