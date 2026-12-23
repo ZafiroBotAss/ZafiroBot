@@ -1422,5 +1422,12 @@
   "Ocultar apps": "Masquer les applis",
   "Elegir apps": "Choisir des applis",
   "Se pueden cerrar": "Peuvent être fermées",
-  "Nunca cerrar": "Ne jamais fermer"
+  "Nunca cerrar": "Ne jamais fermer",
+  "Qwen puede ver calendario y pendientes": "Qwen peut voir l'agenda et les tâches",
+  "Solo la IA del teléfono los lee. Sus respuestas con esos datos no se envían a la nube.": "Seule l'IA du téléphone les lit. Ses réponses avec ces données ne sont pas envoyées au cloud.",
+  "Aprendí: {0}. Puedes borrarlo en Memoria.": "J'ai appris : {0}. Vous pouvez l'effacer dans Mémoire.",
+  "Te queda {0} % de batería. Conviene cargar el teléfono.": "Il reste {0} % de batterie. Pensez à charger le téléphone.",
+  "Para mañana tienes: {0}.": "Pour demain vous avez : {0}.",
+  "Avisar si queda poca batería": "Avertir si la batterie est faible",
+  "Contarme a las 21:00 lo de mañana": "Me dire à 21 h ce qu'il y a demain"
 }

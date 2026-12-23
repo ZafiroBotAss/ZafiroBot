@@ -35,8 +35,12 @@ object ResponseMarks {
 
     const val NOTES = "\n\n_con notas de Zafiro-Memoria_"
 
+    const val PHONE = "\n\n_con datos de tu teléfono_"
+
+    fun usedLocalData(text: String): Boolean = text.contains(NOTES.trim()) || text.contains(PHONE.trim())
+
     fun withoutNotes(history: List<ChatMessage>): List<ChatMessage> = history.map {
-        if (it.role == Role.ASSISTANT && it.text.contains(NOTES.trim())) it.copy(text = "…") else it
+        if (it.role == Role.ASSISTANT && usedLocalData(it.text)) it.copy(text = "…") else it
     }
 
     fun via(name: String): String = "\n\n_vía ${name}_"

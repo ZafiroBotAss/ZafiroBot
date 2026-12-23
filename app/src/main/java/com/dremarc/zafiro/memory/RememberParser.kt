@@ -31,3 +31,21 @@ object RememberParser {
         return RememberRequest(fact, kind)
     }
 }
+
+object AboutMeParser {
+    private const val MAX_TEXT = 160
+    private val lead = "^\\s*(?:(?:oye|hola|bueno|zafiro|z4firo)[,.!\\s]+)*(?:a\\s+m[ií]\\s+|yo\\s+)?"
+    private val statement = Regex(
+        lead + "(?:me llamo|mi (?:nombre|cumpleaños|carrera|trabajo|equipo|ciudad) es|mi [\\p{L} ]{2,30} favorit[oa] es|" +
+            "(?:no )?me (?:gusta|gustan|encanta|encantan)|prefiero|estudio en|estudio la|trabajo (?:en|como|de)|vivo en|" +
+            "soy (?:al[eé]rgic[oa]|vegetarian[oa]|vegan[oa]|estudiante)|odio)\\s+\\S.*$",
+        setOf(RegexOption.IGNORE_CASE),
+    )
+    private val reaction = Regex("(?i)\\b(?:es[oe]|esa|esos|esas|esto|este|esta|c[oó]mo|tu|tus|que)\\b|[?¿\\n]")
+
+    fun parse(text: String): RememberRequest? {
+        val input = text.trim().trimEnd('.', '!', ' ')
+        if (input.length > MAX_TEXT || reaction.containsMatchIn(input) || !statement.matches(input)) return null
+        return RememberRequest(input, MemoryKind.SEMANTIC)
+    }
+}

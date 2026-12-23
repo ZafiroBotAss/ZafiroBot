@@ -36,6 +36,7 @@ data class LocalAiState(
     val error: String? = null,
     val closable: Set<String> = emptySet(),
     val never: Set<String> = emptySet(),
+    val phoneData: Boolean = false,
 )
 
 class LocalAi private constructor(context: Context) : NativeLocalEngine {
@@ -59,6 +60,7 @@ class LocalAi private constructor(context: Context) : NativeLocalEngine {
                 hasFiles = files.root.exists(),
                 closable = prefs.getStringSet(KEY_CLOSABLE, emptySet()).orEmpty().toSet(),
                 never = prefs.getStringSet(KEY_NEVER, emptySet()).orEmpty().toSet(),
+                phoneData = prefs.getBoolean(KEY_PHONE, false),
             ),
         )
         state = _state.asStateFlow()
@@ -106,6 +108,11 @@ class LocalAi private constructor(context: Context) : NativeLocalEngine {
         _state.update { it.copy(enabled = enabled, error = null) }
         register()
         if (!enabled) server.stop()
+    }
+
+    fun setPhoneData(on: Boolean) {
+        prefs.edit().putBoolean(KEY_PHONE, on).apply()
+        _state.update { it.copy(phoneData = on) }
     }
 
     fun download(allowMetered: Boolean) {
@@ -239,6 +246,7 @@ class LocalAi private constructor(context: Context) : NativeLocalEngine {
         private const val KEY_API = "api_key"
         private const val KEY_CLOSABLE = "closable"
         private const val KEY_NEVER = "never_close"
+        private const val KEY_PHONE = "phone_data"
         private const val SPACE_MARGIN = 200_000_000L
 
         private val CLIENT: OkHttpClient by lazy { OkHttpClient() }

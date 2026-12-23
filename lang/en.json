@@ -1422,5 +1422,12 @@
   "Ocultar apps": "Hide apps",
   "Elegir apps": "Choose apps",
   "Se pueden cerrar": "Can be closed",
-  "Nunca cerrar": "Never close"
+  "Nunca cerrar": "Never close",
+  "Qwen puede ver calendario y pendientes": "Qwen can see calendar and tasks",
+  "Solo la IA del teléfono los lee. Sus respuestas con esos datos no se envían a la nube.": "Only the on-phone AI reads them. Its replies with that data are not sent to the cloud.",
+  "Aprendí: {0}. Puedes borrarlo en Memoria.": "I learned: {0}. You can delete it in Memory.",
+  "Te queda {0} % de batería. Conviene cargar el teléfono.": "You have {0} % battery left. You should charge the phone.",
+  "Para mañana tienes: {0}.": "For tomorrow you have: {0}.",
+  "Avisar si queda poca batería": "Warn when the battery is low",
+  "Contarme a las 21:00 lo de mañana": "Tell me about tomorrow at 9 pm"
 }

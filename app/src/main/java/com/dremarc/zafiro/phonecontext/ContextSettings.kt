@@ -36,3 +36,8 @@ class FileContextSettingsStore(private val file: File) : ContextSettingsStore {
         file.writeText(json.encodeToString(settings))
     }
 }
+
+class LocalOnlyContextSettings(private val base: ContextSettingsStore) : ContextSettingsStore {
+    override fun load(): ContextSettings = base.load().copy(tasks = true, reminders = true, dateTime = true, calendar = true)
+    override fun save(settings: ContextSettings) = base.save(settings)
+}

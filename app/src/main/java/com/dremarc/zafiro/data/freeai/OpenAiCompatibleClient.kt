@@ -87,7 +87,7 @@ class OpenAiCompatibleClient(
                         model = providerSettings.model,
                         systemPrompt = fitted?.system ?: settings.systemPrompt,
                         history = fitted?.history ?: history,
-                        userText = userText,
+                        userText = fitted?.userText ?: userText,
                         attachments = fitted?.attachments ?: attachments,
                         includeUsage = includeUsage,
                         reasoningEffort = if (includeUsage) provider.reasoningEffort else null,

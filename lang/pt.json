@@ -1422,5 +1422,12 @@
   "Ocultar apps": "Ocultar apps",
   "Elegir apps": "Escolher apps",
   "Se pueden cerrar": "Podem ser fechados",
-  "Nunca cerrar": "Nunca fechar"
+  "Nunca cerrar": "Nunca fechar",
+  "Qwen puede ver calendario y pendientes": "Qwen pode ver a agenda e as pendências",
+  "Solo la IA del teléfono los lee. Sus respuestas con esos datos no se envían a la nube.": "Só a IA do telefone os lê. As respostas com esses dados não são enviadas para a nuvem.",
+  "Aprendí: {0}. Puedes borrarlo en Memoria.": "Aprendi: {0}. Você pode apagar em Memória.",
+  "Te queda {0} % de batería. Conviene cargar el teléfono.": "Resta {0} % de bateria. Convém carregar o telefone.",
+  "Para mañana tienes: {0}.": "Para amanhã você tem: {0}.",
+  "Avisar si queda poca batería": "Avisar quando a bateria estiver fraca",
+  "Contarme a las 21:00 lo de mañana": "Contar às 21h o que há amanhã"
 }

@@ -8,12 +8,15 @@ import android.content.BroadcastReceiver
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.Build
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.ZafiroApplication
+import com.dremarc.zafiro.phonecontext.BatteryInfo
 import com.dremarc.zafiro.phonecontext.CalendarEntry
 import com.dremarc.zafiro.system.BackgroundHealth
 import com.dremarc.zafiro.system.Heartbeat
@@ -104,11 +107,11 @@ object ReminderAlerts {
     fun proactive(context: Context) {
         val service = ReminderRuntime.get(context)
         val config = service.config()
-        if (config.nudgeEvents || config.nudgeOverdue) {
+        if (config.anyNudge) {
             val now = System.currentTimeMillis()
-            val events = if (config.nudgeEvents) DeviceReader.upcomingEvents(context, now) else emptyList()
+            val events = if (config.nudgeEvents || config.nudgeTomorrow) DeviceReader.upcomingEvents(context, now) else emptyList()
             val last = ProactiveState.load(context, now)
-            val nudge = ProactivePolicy.decide(now, ZoneId.systemDefault(), config, events, service.all(), last)
+            val nudge = ProactivePolicy.decide(now, ZoneId.systemDefault(), config, events, service.all(), last, DeviceReader.battery(context))
             if (nudge != null && service.deliveryAvailable()) {
                 val spoken = speakIfAllowed(context, service, nudge.text)
                 ReminderNotifications.showNudge(context, nudge.text, offerListen = !spoken)
@@ -139,6 +142,14 @@ object DeviceReader {
             inCall = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION ||
                 mode == AudioManager.MODE_RINGTONE,
         )
+    }
+
+    fun battery(context: Context): BatteryInfo? {
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        if (level < 0 || scale <= 0) return null
+        return BatteryInfo(level * 100 / scale, intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
     }
 
     /** Eventos de hoy del calendario, para el resumen de la mañana. */

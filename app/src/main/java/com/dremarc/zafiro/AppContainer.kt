@@ -15,6 +15,9 @@ import com.dremarc.zafiro.data.claudecode.McpDiscovery
 import com.dremarc.zafiro.data.extensions.ExtensionsRepository
 import com.dremarc.zafiro.data.extensions.ExtensionsStore
 import com.dremarc.zafiro.data.freeai.LocalNotesStream
+import com.dremarc.zafiro.data.localai.LocalAi
+import com.dremarc.zafiro.domain.model.NativeLocal
+import com.dremarc.zafiro.phonecontext.PhoneSnapshot
 import com.dremarc.zafiro.data.freeai.OpenAiCompatibleClient
 import com.dremarc.zafiro.data.imagegen.PollinationsImageGenerator
 import com.dremarc.zafiro.data.linux.LinuxEnvironment
@@ -113,9 +116,26 @@ class AppContainer(context: Context) {
         RoutingAssistantRepository(
             anthropicApi = AnthropicAssistantRepository(httpClient, connections::forApi, connections::canvasContext),
             claudeCode = ClaudeCodeAssistantRepository(proot, connections::forClaudeCode),
-            free = LocalNotesStream(OpenAiCompatibleClient(httpClient)) { noteMemory.recall(it) },
+            free = LocalNotesStream(
+                OpenAiCompatibleClient(httpClient),
+                recall = { noteMemory.recall(it) },
+                phone = { request, previous ->
+                    if (NativeLocal.engine != null && LocalAi.shared(appContext).state.value.phoneData) {
+                        localPhone.snapshot(request, previous, toolsActive = false)
+                    } else {
+                        PhoneSnapshot.EMPTY
+                    }
+                },
+            ),
             openCode = OpenCodeAssistantRepository(proot),
             clock = SystemClock::elapsedRealtime,
+        )
+    }
+    private val localPhone by lazy {
+        com.dremarc.zafiro.phonecontext.AndroidPhoneContext(
+            appContext,
+            com.dremarc.zafiro.phonecontext.LocalOnlyContextSettings(contextSettings),
+            reminders, { radar.data.value }, memoryService,
         )
     }
     val memorySettings: com.dremarc.zafiro.memory.MemorySettingsStore =

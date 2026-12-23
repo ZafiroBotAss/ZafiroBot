@@ -19,7 +19,10 @@ data class ReminderConfig(
     /** Avisar de pendientes vencidos, como mucho cada 4 horas (apagado por defecto). */
     val nudgeOverdue: Boolean = false,
     val nudgeLeadMinutes: Int = 20,
+    val nudgeBattery: Boolean = false,
+    val nudgeTomorrow: Boolean = false,
 ) {
+    val anyNudge: Boolean get() = nudgeEvents || nudgeOverdue || nudgeBattery || nudgeTomorrow
     val quiet: QuietHours get() = QuietHours(quietEnabled, quietStartMinute, quietEndMinute)
 }
 

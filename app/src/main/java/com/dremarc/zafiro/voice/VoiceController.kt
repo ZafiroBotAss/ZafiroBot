@@ -26,6 +26,7 @@ import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.data.voice.TtsEngine
 import com.dremarc.zafiro.data.voice.Headphones
 import com.dremarc.zafiro.data.voice.VoiceTiming
+import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.routing.ResponseMarks
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
@@ -553,7 +554,7 @@ class VoiceController(
         streamSpoke = false
         streamCut = 0
         val raw = try {
-            withTimeoutOrNull(AI_TIMEOUT_MS) {
+            withTimeoutOrNull(if (planner.engine == FreeProvider.LOCAL.id) AI_TIMEOUT_MS * 2 else AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
                     val out = StringBuilder()
                     assistant.streamReply(planner, context, heard, emptyList()).collect { event ->
@@ -578,7 +579,7 @@ class VoiceController(
         } catch (e: Exception) {
             return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → IA y claves → Otras IA."))
         }
-        usedNotes = raw.contains(ResponseMarks.NOTES.trim())
+        usedNotes = ResponseMarks.usedLocalData(raw)
         val trusted = if (usedNotes) data.copy(personal = true) else data
         val command = AiActionParser.interpret(raw, mods::resolveTool)?.let { trusted.guard(it, heard) }
         if (stream != null && streamSpoke) {

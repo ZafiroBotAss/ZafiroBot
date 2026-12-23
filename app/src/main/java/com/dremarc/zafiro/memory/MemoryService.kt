@@ -93,6 +93,12 @@ class MemoryService(
         return remember(request.fact, MemorySource.USER, request.kind, importance = EXPLICIT_IMPORTANCE)
     }
 
+    suspend fun captureAboutMe(userText: String): RememberOutcome? {
+        if (!enabled()) return null
+        val request = AboutMeParser.parse(userText) ?: return null
+        return remember(request.fact, MemorySource.USER, request.kind)
+    }
+
     suspend fun relevant(query: String, limit: Int = RELEVANT_LIMIT): List<MemoryItem> {
         if (FtsQuery.build(query) == null) return emptyList()
         val candidates = repository.search(query, setOf(MemoryStatus.ACTIVE), CANDIDATE_LIMIT)

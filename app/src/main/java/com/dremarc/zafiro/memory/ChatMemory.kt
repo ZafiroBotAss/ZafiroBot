@@ -42,7 +42,7 @@ class DefaultChatMemory(
     private suspend fun syncNote(userText: String): String? {
         val store = notes ?: return null
         ForgetParser.parse(userText)?.let { what -> return store.forget(what)?.let { tr("Olvidé: {0}", it) } }
-        val request = RememberParser.parse(userText) ?: return null
+        val request = RememberParser.parse(userText) ?: AboutMeParser.parse(userText) ?: return null
         return if (store.remember(request.fact) == false) tr("No pude actualizar la nota en Zafiro-Memoria.") else null
     }
 
@@ -60,7 +60,10 @@ object MemoryFeedback {
                 ForgetOutcome.NotFound -> tr("No encontré ese recuerdo. Puedes revisarlos en Ajustes → Asistente y «Zafiro» → Memoria.")
             }
         }
-        if (RememberParser.parse(userText) == null) return null
+        if (RememberParser.parse(userText) == null) {
+            val learned = memory.captureAboutMe(userText) as? RememberOutcome.Added ?: return null
+            return tr("Aprendí: {0}. Puedes borrarlo en Memoria.", learned.item.text)
+        }
         if (!memory.enabled()) return tr("La memoria está apagada. Actívala en Ajustes → Asistente y «Zafiro» → Memoria.")
         return when (val outcome = memory.captureExplicit(userText)) {
             is RememberOutcome.Added -> tr("Lo recordaré: {0}", outcome.item.text)

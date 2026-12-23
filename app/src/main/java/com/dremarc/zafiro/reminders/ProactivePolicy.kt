@@ -1,11 +1,12 @@
 package com.dremarc.zafiro.reminders
 
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.phonecontext.BatteryInfo
 import com.dremarc.zafiro.phonecontext.CalendarEntry
 import java.time.Instant
 import java.time.ZoneId
 
-enum class NudgeKind { EVENT_SOON, OVERDUE }
+enum class NudgeKind { EVENT_SOON, OVERDUE, BATTERY, TOMORROW }
 
 /** Un aviso propio de Zafiro. [key] evita repetirlo; se guarda con la hora en que se dio. */
 data class Nudge(val kind: NudgeKind, val text: String, val key: String)
@@ -30,10 +31,13 @@ object ProactivePolicy {
         events: List<CalendarEntry>,
         tasks: List<PendingTask>,
         last: Map<String, Long>,
+        battery: BatteryInfo? = null,
     ): Nudge? {
         if (config.quiet.contains(Instant.ofEpochMilli(now).atZone(zone).toLocalTime())) return null
         if (config.nudgeEvents) eventSoon(now, config, events, last)?.let { return it }
         if (config.nudgeOverdue) overdue(now, tasks, last)?.let { return it }
+        if (config.nudgeBattery) lowBattery(now, battery, last)?.let { return it }
+        if (config.nudgeTomorrow) tomorrow(now, zone, events, tasks, last)?.let { return it }
         return null
     }
 
@@ -61,6 +65,31 @@ object ProactivePolicy {
         return Nudge(NudgeKind.OVERDUE, text, OVERDUE_KEY)
     }
 
+    private fun lowBattery(now: Long, battery: BatteryInfo?, last: Map<String, Long>): Nudge? {
+        if (battery == null || battery.charging || battery.percent > LOW_BATTERY) return null
+        if (now - (last[BATTERY_KEY] ?: 0L) < OVERDUE_COOLDOWN_MS) return null
+        return Nudge(NudgeKind.BATTERY, tr("Te queda {0} % de batería. Conviene cargar el teléfono.", battery.percent), BATTERY_KEY)
+    }
+
+    private fun tomorrow(
+        now: Long,
+        zone: ZoneId,
+        events: List<CalendarEntry>,
+        tasks: List<PendingTask>,
+        last: Map<String, Long>,
+    ): Nudge? {
+        val local = Instant.ofEpochMilli(now).atZone(zone)
+        if (local.hour < TOMORROW_HOUR) return null
+        val day = local.toLocalDate().plusDays(1)
+        val key = "tomorrow:$day"
+        if (key in last) return null
+        fun isTomorrow(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate() == day
+        val titles = events.filter { !it.allDay && it.title.isNotBlank() && isTomorrow(it.begin) }.map { it.title } +
+            tasks.filter { task -> task.isActive && task.dueAt?.let(::isTomorrow) == true }.map { it.title }
+        if (titles.isEmpty()) return null
+        return Nudge(NudgeKind.TOMORROW, tr("Para mañana tienes: {0}.", titles.take(MAX_LISTED).joinToString(", ")), key)
+    }
+
     fun overdueTasks(now: Long, tasks: List<PendingTask>): List<PendingTask> =
         tasks.filter { it.isActive && it.dueAt != null && it.dueAt < now - OVERDUE_GRACE_MS }
 
@@ -72,9 +101,16 @@ object ProactivePolicy {
         tasks: List<PendingTask>,
         last: Map<String, Long>,
         deliveryAvailable: Boolean = true,
+        zone: ZoneId = ZoneId.systemDefault(),
     ): Long? {
-        if (!config.nudgeEvents && !config.nudgeOverdue) return null
+        if (!config.anyNudge) return null
         var next = now + RECHECK_MS
+        if (config.nudgeBattery) next = minOf(next, now + BATTERY_CHECK_MS)
+        if (config.nudgeTomorrow) {
+            val local = Instant.ofEpochMilli(now).atZone(zone)
+            val evening = local.toLocalDate().atTime(TOMORROW_HOUR, 0).atZone(zone).toInstant().toEpochMilli()
+            if (evening > now) next = minOf(next, evening)
+        }
         if (config.nudgeEvents) {
             val lead = config.nudgeLeadMinutes.coerceIn(5, 120) * 60_000L
             val gapEnds = (last.filterKeys { it.startsWith(EVENT_PREFIX) }.values.maxOrNull() ?: 0L) + EVENT_GAP_MS
@@ -97,6 +133,11 @@ object ProactivePolicy {
 
     fun eventKey(event: CalendarEntry): String = EVENT_PREFIX + event.begin + ":" + event.title.hashCode()
 
+    const val BATTERY_KEY = "battery"
+    const val BATTERY_CHECK_MS = 30 * 60_000L
+    const val LOW_BATTERY = 20
+    const val TOMORROW_HOUR = 21
+    private const val MAX_LISTED = 4
     private const val EVENT_PREFIX = "event:"
     private const val SLACK_MS = 2 * 60_000L
     private const val KEEP_MS = 24 * 3_600_000L

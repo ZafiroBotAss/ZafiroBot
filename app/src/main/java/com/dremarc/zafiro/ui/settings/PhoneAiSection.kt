@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.ui.settings
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,6 +60,7 @@ internal fun PhoneAiSection(engine: String, onUse: () -> Unit) {
     var askMetered by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
     val busy = state.step != null
+    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     fun startDownload() {
         if (local.isMetered()) askMetered = true else local.download(allowMetered = false)
@@ -114,6 +118,15 @@ internal fun PhoneAiSection(engine: String, onUse: () -> Unit) {
                     }
                 }
             }
+            SwitchRow(
+                title = tr("Qwen puede ver calendario y pendientes"),
+                checked = state.phoneData,
+                onCheckedChange = { on ->
+                    local.setPhoneData(on)
+                    if (on) askCalendar.launch(Manifest.permission.READ_CALENDAR)
+                },
+            )
+            MutedText(tr("Solo la IA del teléfono los lee. Sus respuestas con esos datos no se envían a la nube."))
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (state.hasFiles && !busy) {
                 TextButton(onClick = { askDelete = true }, modifier = Modifier.heightIn(min = 48.dp)) {

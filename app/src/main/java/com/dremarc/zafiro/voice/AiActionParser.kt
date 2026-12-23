@@ -3,6 +3,7 @@ package com.dremarc.zafiro.voice
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.ChatProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.NativeLocal
 import com.dremarc.zafiro.domain.model.chosenProvider
 import com.dremarc.zafiro.domain.model.freeSettingsFor
 import com.dremarc.zafiro.i18n.tr
@@ -68,6 +69,7 @@ object AiActionParser {
         val chosen = settings.chosenProvider()
         // Un proveedor de pago elegido se respeta. Con los gratis, el enrutador prueba todos.
         if (chosen != null && chosen.paid && settings.freeSettingsFor(chosen).apiKey.isNotBlank()) return base
+        if (chosen == FreeProvider.LOCAL && NativeLocal.engine != null) return base
         return if (plannerProvider(settings) != null) {
             base.copy(engine = AppSettings.ENGINE_AUTO, freeAiEnabled = true)
         } else {

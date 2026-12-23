@@ -258,6 +258,16 @@ fun PendingScreen(reminders: ReminderService, onBack: () -> Unit) {
             checked = config.nudgeOverdue,
             onCheckedChange = { value -> change { reminders.updateConfig { it.copy(nudgeOverdue = value) } } },
         )
+        SwitchRow(
+            title = tr("Avisar si queda poca batería"),
+            checked = config.nudgeBattery,
+            onCheckedChange = { value -> change { reminders.updateConfig { it.copy(nudgeBattery = value) } } },
+        )
+        SwitchRow(
+            title = tr("Contarme a las 21:00 lo de mañana"),
+            checked = config.nudgeTomorrow,
+            onCheckedChange = { value -> change { reminders.updateConfig { it.copy(nudgeTomorrow = value) } } },
+        )
         MutedText(tr("Zafiro avisa unos 20 minutos antes de un evento del calendario y, como mucho cada 4 horas, de los pendientes vencidos. Nunca en las horas de silencio; solo avisa, no hace nada por ti."))
         Column {
             TextButton(
