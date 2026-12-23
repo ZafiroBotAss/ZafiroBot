@@ -28,7 +28,8 @@ class LocalNotesStream(
         attachments: List<Attachment>,
     ): Flow<StreamEvent> {
         if (provider != FreeProvider.LOCAL) return inner.stream(provider, settings, history, userText, attachments)
-        if (attachments.isEmpty() && Capabilities.matches(userText)) return flowOf(StreamEvent.TextDelta(Capabilities.answer()))
+        val fixed = if (attachments.isEmpty()) Capabilities.reply(userText) else null
+        if (fixed != null) return flowOf(StreamEvent.TextDelta(fixed))
         return flow {
             val notes = recall(userText)
             val previous = history.lastOrNull { it.role == Role.USER }?.text.orEmpty()

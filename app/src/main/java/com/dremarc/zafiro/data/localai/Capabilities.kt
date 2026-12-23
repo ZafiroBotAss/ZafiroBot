@@ -12,9 +12,23 @@ object Capabilities {
             """(?:\W+(?:tu|hoy|por mi|zafiro|z4firo|en mi telefono))*\W*$""",
     )
 
-    fun matches(text: String): Boolean = text.length <= MAX_CHARS && question.matches(fold(text))
+    private val order = Regex(
+        """^\W*(?:(?:hola|oye|zafiro|z4firo|y)\W+)*(?:tu )?(?:me )?(?:puedes|sabes) (?:mandar|enviar|poner|abrir|llamar)\b.*""",
+    )
 
-    fun answer(): String = tr(
+    fun matches(text: String): Boolean = reply(text) != null
+
+    fun reply(text: String): String? {
+        if (text.length > MAX_CHARS) return null
+        val folded = fold(text)
+        if (question.matches(folded)) return answer()
+        if (text.trimEnd().endsWith("?") && order.matches(folded)) {
+            return tr("Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.")
+        }
+        return null
+    }
+
+    private fun answer(): String = tr(
         "Soy Zafiro. Puedo responder preguntas, recordar lo que me digas y avisarte de eventos y pendientes. Por voz abro apps, llamo, pongo alarmas y música. Si lo activas, veo tu calendario y busco en internet.",
     )
 }

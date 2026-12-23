@@ -14,7 +14,7 @@ object WebNeed {
         """\b(?:busca\w*|internet|noticias?|precio|cuanto (?:cuesta|vale)|cotizacion|dolar|clima|pronostico|""" +
             """quien(?:es)? (?:es|fue|son|fueron|gano|invento|descubrio|escribio)|que paso|cuando (?:fue|es|sale|salio|nacio|murio|empezo|termino)|""" +
             """donde (?:queda|esta|nacio)|resultado del?|ultim[oa]s?|actual(?:es|mente)?|este ano|202[5-9]|""" +
-            """explica\w*|como (?:se hace|funciona|puedo|instalo|configuro)|por que|compara\w*|diferencia entre|historia de|""" +
+            """explica\w*|como (?:se hace|se prepara|funciona|puedo|hago|tomo|preparo|instalo|configuro)|por que|compara\w*|diferencia entre|historia de|""" +
             """recomienda\w*|receta|search|news|price|who (?:is|was|won)|explain|how (?:do|does|to)|why)\b""",
     )
 
