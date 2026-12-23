@@ -1,23 +1,60 @@
 name: Release APK
+# Solo a mano. Firma con la clave de siempre y crea un borrador: publicar es decisión del dueño.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: release
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Z4firo.apk
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: Z4firo.apk
-          name: Z4firo ${{ github.ref_name }}
-          body: APK de depuración. Instálalo y pega tu API key de Anthropic en Ajustes.
+      - name: Probar y compilar
+        run: sh ./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug
+      - name: Firmar y comprobar el certificado
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ZAFIRO_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ZAFIRO_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ZAFIRO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ZAFIRO_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          ks="$RUNNER_TEMP/firma.keystore"
+          trap 'rm -f "$ks"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$ks"
+          "$tools/zipalign" -f -p 4 app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out Z4firo.apk "$RUNNER_TEMP/alineada.apk"
+          cert=$("$tools/apksigner" verify --print-certs Z4firo.apk | awk '/certificate SHA-256 digest/ {print $NF; exit}')
+          case "$cert" in
+            fd92d898*872d) echo "Certificado correcto." ;;
+            *) echo "::error::El certificado no es el de siempre. No se crea nada."; exit 1 ;;
+          esac
+          version=$("$tools/aapt" dump badging Z4firo.apk | sed -n "s/^package:.* versionCode='\([0-9]*\)' versionName='\([^']*\)'.*/\1 \2/p")
+          echo "VERSION_CODE=${version% *}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${version#* }" >> "$GITHUB_ENV"
+      - name: Crear borrador de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="build-$VERSION_CODE"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if grep -qx "$tag" <<< "$existing"; then
+            echo "::notice::Ya existe el release $tag. No se toca."
+            exit 0
+          fi
+          gh release create "$tag" --draft --target "$GITHUB_SHA" \
+            --title "Zafiro $VERSION_NAME" \
+            --notes "Borrador de Zafiro $VERSION_NAME (versionCode $VERSION_CODE). Revisar antes de publicar." \
+            Z4firo.apk lang/en.json lang/fr.json lang/pt.json lang/index.json
