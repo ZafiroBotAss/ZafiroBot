@@ -8,7 +8,7 @@ import android.net.Uri
 
 fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Z4firo", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText("Zafiro", text))
 }
 
 fun openUrl(context: Context, url: String) {

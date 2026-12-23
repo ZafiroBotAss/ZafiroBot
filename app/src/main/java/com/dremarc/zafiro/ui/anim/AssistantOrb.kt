@@ -58,8 +58,8 @@ private const val ORB_RING_STROKE = 2.5f
 private const val ORB_BOX = 160f
 private const val ORB_HIGHLIGHT_ALPHA = 0.9f
 
-private val OrbTerracotta = Color(0xFFC2643C)
-private val OrbHighlight = Color(0xFFD98A63)
+private val OrbTerracotta = Color(0xFF2E6BF0) // zafiro (nombre heredado)
+private val OrbHighlight = Color(0xFF7FA8FF)
 
 private enum class Seg { Ease, Linear, Hold }
 

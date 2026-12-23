@@ -1,7 +1,6 @@
 package com.dremarc.zafiro.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +23,11 @@ import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +47,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
@@ -73,15 +70,17 @@ internal val HomeBottomPadding = 112.dp
 
 private class HomeTile(val title: String, val detail: String, val icon: ImageVector, val onClick: () -> Unit)
 
+/**
+ * Inicio: una sola acción principal (hablar), el día de hoy con pendientes y avisos reales de Radar,
+ * e ideas. Escribir, Radar y Terminal no se repiten aquí: ya están en la barra inferior.
+ */
 @Composable
 fun HomeScreen(
     onTalk: () -> Unit,
-    onWrite: () -> Unit,
     onOpenPending: () -> Unit,
     onOpenRadar: () -> Unit,
     onOpenWhatsApp: () -> Unit,
     onOpenUsage: () -> Unit,
-    onOpenTerminal: () -> Unit,
     onSuggestion: (String) -> Unit,
     loadToday: suspend () -> TodaySummary?,
     modifier: Modifier = Modifier,
@@ -111,11 +110,7 @@ fun HomeScreen(
                     Icon(ZIcons.Mic, contentDescription = null, modifier = Modifier.size(24.dp))
                     Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.sm))
                 }
-                HomeBlock.WRITE -> OutlinedButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Icon(Icons.Filled.Keyboard, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Text(tr("Escribir un mensaje"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Spacing.sm))
-                }
-                HomeBlock.TODAY -> TodayCard(today, onOpenPending)
+                HomeBlock.TODAY -> TodayCard(today, onOpenPending, onOpenRadar)
                 HomeBlock.IDEAS -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(
                         tr("Ideas rápidas"),
@@ -130,10 +125,8 @@ fun HomeScreen(
                     if (showMore) {
                         val tiles = HomeTool.entries.map { tool ->
                             when (tool) {
-                                HomeTool.RADAR -> HomeTile(tr("Radar"), tr("Tu día de un vistazo"), Icons.Filled.Schedule, onOpenRadar)
                                 HomeTool.WHATSAPP -> HomeTile("WhatsApp", tr("Resume y responde"), Icons.Filled.Forum, onOpenWhatsApp)
                                 HomeTool.USAGE -> HomeTile(tr("Uso"), tr("Tokens y límites"), Icons.Filled.DataUsage, onOpenUsage)
-                                HomeTool.TERMINAL -> HomeTile(tr("Terminal"), tr("Linux y herramientas"), Icons.Filled.Terminal, onOpenTerminal)
                             }
                         }
                         tiles.chunked(2).forEach { pair ->
@@ -149,29 +142,55 @@ fun HomeScreen(
     }
 }
 
+/** Hoy: pendientes propios y avisos de Radar. Si no hay nada real, una sola fila compacta. */
 @Composable
-private fun TodayCard(today: TodaySummary?, onOpen: () -> Unit) {
+private fun TodayCard(today: TodaySummary?, onOpenPending: () -> Unit, onOpenRadar: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val text = when {
+    val onlyRadar = today != null && today.count == 0 && today.undated == 0 && today.alerts > 0
+    val onOpen = if (onlyRadar) onOpenRadar else onOpenPending
+    val compact = today == null || today.isEmpty
+    val tasksLine = when {
         today == null -> tr("Mirando tus pendientes…")
-        today.count == 0 && today.undated == 0 -> tr("Nada pendiente para hoy.")
+        today.isEmpty -> tr("Nada pendiente para hoy")
+        today.count == 0 && today.undated == 0 -> null
         today.count == 0 -> tr("Nada con hora para hoy. {0} sin fecha.", today.undated)
         today.count == 1 -> tr("1 pendiente para hoy: {0}", today.next.orEmpty())
         else -> tr("{0} pendientes para hoy. Lo próximo: {1}", today.count, today.next.orEmpty())
     }
-    Column(
-        modifier = Modifier.fillMaxWidth().pressScale(source).heightIn(min = 72.dp)
+    val alertsLine = when {
+        today == null || today.alerts == 0 -> null
+        today.alerts == 1 -> tr("1 aviso en Radar: {0}", today.firstAlert.orEmpty())
+        else -> tr("{0} avisos en Radar. El primero: {1}", today.alerts, today.firstAlert.orEmpty())
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().pressScale(source).heightIn(min = if (compact) 56.dp else 72.dp)
             .clip(Arena.cardShape)
             .background(Arena.card)
-            .border(Arena.borderWidth, Arena.border, Arena.cardShape)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = tr("Ver pendientes"), onClick = onOpen)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = if (onlyRadar) tr("Abrir Radar") else tr("Ver pendientes"),
+                onClick = onOpen,
+            )
             .semantics(mergeDescendants = true) { }
-            .padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            .padding(horizontal = Spacing.lg, vertical = if (compact) Spacing.md else Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(tr("Hoy"), style = MaterialTheme.typography.titleMedium, color = Arena.textPrimary)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Arena.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(tr("Ver pendientes"), style = MaterialTheme.typography.labelLarge, color = Arena.accentText)
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Arena.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Schedule, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tr("Hoy"), style = MaterialTheme.typography.titleSmall, color = Arena.textPrimary)
+            if (tasksLine != null) {
+                Text(tasksLine, style = MaterialTheme.typography.bodyMedium, color = Arena.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (alertsLine != null) {
+                Text(alertsLine, style = MaterialTheme.typography.bodyMedium, color = Arena.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -181,16 +200,15 @@ private fun MoreToggle(expanded: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .clip(Arena.cardShape)
-            .border(Arena.borderWidth, Arena.border, Arena.cardShape)
             .clickable(role = Role.Button) { onChange(!expanded) }
             .semantics { stateDescription = state }
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .padding(horizontal = Spacing.xs, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(tr("Más cosas"), style = MaterialTheme.typography.titleMedium, color = Arena.textPrimary)
-            Text(tr("Radar, WhatsApp, uso, Terminal y más ideas"), style = MaterialTheme.typography.bodySmall, color = Arena.textSecondary)
+            Text(tr("Más cosas"), style = MaterialTheme.typography.titleSmall, color = Arena.textPrimary)
+            Text(tr("WhatsApp, uso y más ideas"), style = MaterialTheme.typography.bodySmall, color = Arena.textSecondary)
         }
         Icon(
             if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
@@ -205,17 +223,16 @@ private fun HomeTileCard(tile: HomeTile, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val label = tile.title + ". " + tile.detail
     Column(
-        modifier = modifier.pressScale(source).heightIn(min = 132.dp)
+        modifier = modifier.pressScale(source).heightIn(min = 120.dp)
             .clip(Arena.cardShape)
             .background(Arena.card)
-            .border(Arena.borderWidth, Arena.border, Arena.cardShape)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = tile.onClick)
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Arena.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(tile.icon, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Arena.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(tile.icon, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(22.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(tile.title, style = MaterialTheme.typography.titleMedium, color = Arena.textPrimary, maxLines = 1)
@@ -230,19 +247,22 @@ private fun HomeTileCard(tile: HomeTile, modifier: Modifier = Modifier) {
     }
 }
 
+/** Idea rápida: tarjeta blanca con icono y flecha en zafiro, para que se lea como algo que se puede tocar. */
 @Composable
 private fun SuggestionChip(text: String, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shape = MaterialTheme.shapes.extraLarge
-    Box(
-        Modifier.fillMaxWidth().pressScale(source).heightIn(min = 48.dp)
+    Row(
+        Modifier.fillMaxWidth().pressScale(source).heightIn(min = 52.dp)
             .clip(shape)
-            .background(Arena.sand)
-            .border(Arena.borderWidth, Arena.border, shape)
+            .background(Arena.card)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        contentAlignment = Alignment.CenterStart,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Arena.textPrimary, textAlign = TextAlign.Start)
+        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(18.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Arena.textPrimary, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Arena.textSecondary, modifier = Modifier.size(18.dp))
     }
 }

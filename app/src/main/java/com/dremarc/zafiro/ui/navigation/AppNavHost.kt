@@ -128,7 +128,11 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = tabOf(backStackEntry?.destination?.route)
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val barVisible = currentTab != null && !imeVisible
+    // Sin barra en la Terminal (más espacio y sin toques accidentales con el teclado)
+    // ni en las subpantallas de Ajustes, que ya tienen su botón de volver.
+    var settingsSubpage by rememberSaveable { mutableStateOf(false) }
+    val barVisible = currentTab != null && !imeVisible && currentTab != ArenaTab.Terminal &&
+        !(currentTab == ArenaTab.Settings && settingsSubpage)
 
     Column(Modifier.fillMaxSize().background(Arena.background)) {
         Box(
@@ -156,20 +160,23 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         {
                             withContext(Dispatchers.IO) {
                                 runCatching {
-                                    com.dremarc.zafiro.ui.home.todaySummary(container.reminders.open(), System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+                                    com.dremarc.zafiro.ui.home.todaySummary(
+                                        container.reminders.open(),
+                                        System.currentTimeMillis(),
+                                        java.time.ZoneId.systemDefault(),
+                                        radarAlerts = container.radar.data.value.items.map { it.title },
+                                    )
                                 }.getOrNull()
                             }
                         }
                     }
                     HomeScreen(
                         onTalk = { showVoice = true },
-                        onWrite = { navController.selectTab(ArenaTab.Chat) },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         loadToday = loadToday,
                         onOpenRadar = { navController.selectTab(ArenaTab.Radar) },
                         onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
                         onOpenUsage = { navController.navigate(Routes.USAGE) },
-                        onOpenTerminal = { navController.selectTab(ArenaTab.Terminal) },
                         onSuggestion = { text ->
                             chatViewModel.newChat()
                             chatViewModel.onDraftChange(text)
@@ -322,6 +329,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         onOpenMemory = { navController.navigate(Routes.MEMORY) },
                         onBack = { navController.selectTab(ArenaTab.Home) },
+                        onSubpageChange = { settingsSubpage = it },
                     )
                 }
             }

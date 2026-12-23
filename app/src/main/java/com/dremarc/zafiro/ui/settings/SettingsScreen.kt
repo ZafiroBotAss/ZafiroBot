@@ -77,6 +77,8 @@ fun SettingsScreen(
     onOpenMessages: () -> Unit = {},
     onOpenPending: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
+    /** Avisa si hay una subpantalla abierta (con su botón de volver) para ocultar la barra inferior. */
+    onSubpageChange: (Boolean) -> Unit = {},
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -87,6 +89,7 @@ fun SettingsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var showDisclosure by remember { mutableStateOf(false) }
     BackHandler(enabled = page != null || category != null) { if (page != null) page = null else category = null }
+    LaunchedEffect(page, category) { onSubpageChange(page != null || category != null) }
     val context = LocalContext.current
     val tick = rememberResumeTick()
     val setup = rememberSetupList(tick)

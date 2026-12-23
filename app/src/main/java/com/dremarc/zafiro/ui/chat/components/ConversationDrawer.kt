@@ -172,7 +172,7 @@ fun ConversationDrawer(
             ) {
                 Icon(ZIcons.Gem, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                 // La marca va en Manrope: marca nítida a este tamaño.
-                Text("Z4firo", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = TextFont, fontWeight = FontWeight.Bold))
+                Text("Zafiro", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = TextFont, fontWeight = FontWeight.Bold))
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(MaterialTheme.shapes.medium).background(SapphireGradient)

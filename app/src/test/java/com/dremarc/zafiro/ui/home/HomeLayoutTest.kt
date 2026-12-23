@@ -3,6 +3,7 @@ package com.dremarc.zafiro.ui.home
 import com.dremarc.zafiro.reminders.PendingTask
 import com.dremarc.zafiro.reminders.TaskStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,8 +25,9 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun everyOldShortcutIsStillReachable() {
-        assertEquals(setOf("RADAR", "WHATSAPP", "USAGE", "TERMINAL"), HomeTool.entries.map { it.name }.toSet())
+    fun homeShortcutsDoNotRepeatTheTabBar() {
+        // Radar y Terminal salen de Inicio porque ya tienen pestaña en la barra inferior.
+        assertEquals(setOf("WHATSAPP", "USAGE"), HomeTool.entries.map { it.name }.toSet())
         val all = homeSuggestions { it }
         assertEquals(all, quickIdeas(all) + moreIdeas(all))
         assertTrue(quickIdeas(all).size <= QUICK_IDEAS)
@@ -53,5 +55,18 @@ class HomeLayoutTest {
         assertEquals(0, summary.count)
         assertNull(summary.next)
         assertEquals(0, summary.undated)
+    }
+
+    @Test
+    fun radarAlertsCountEvenWithoutTasks() {
+        val summary = todaySummary(emptyList(), at(22, 10), zone, listOf("Railway: prueba vencida", " ", "TikTok"))
+        assertEquals(2, summary.alerts)
+        assertEquals("Railway: prueba vencida", summary.firstAlert)
+        assertFalse(summary.isEmpty)
+    }
+
+    @Test
+    fun noTasksAndNoAlertsIsEmpty() {
+        assertTrue(todaySummary(emptyList(), at(22, 10), zone).isEmpty)
     }
 }

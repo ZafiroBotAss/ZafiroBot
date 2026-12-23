@@ -1,10 +1,10 @@
-# Guía de usuario de Z4firo (Zafiro)
+# Guía de usuario de Zafiro
 
 Esta guía es para ti, que acabas de instalar la app. No hace falta saber de programación.
 
 ## 1. Qué es y qué necesitas
 
-Z4firo es un asistente personal para Android. Charlas con una IA, y la app puede resumir tus mensajes de WhatsApp, revisar tu Google y recordarte cosas.
+Zafiro es un asistente personal para Android. Charlas con una IA, y la app puede resumir tus mensajes de WhatsApp, revisar tu Google y recordarte cosas.
 
 Lo que usa por dentro es **Claude Code**, un programa de Claude que corre dentro de un Linux que la app instala en tu teléfono.
 
@@ -34,7 +34,7 @@ Necesitas:
 
 ## 3. Chatear
 
-El chat está en la pantalla principal. Escribe en el campo "Pregunta a Z4firo…" y pulsa la flecha para enviar. Mientras responde, el botón cambia a "Detener respuesta".
+El chat está en la pantalla principal. Escribe en el campo "Pregunta a Zafiro…" y pulsa la flecha para enviar. Mientras responde, el botón cambia a "Detener respuesta".
 
 ### Elegir modelo
 
@@ -85,7 +85,7 @@ Aquí puedes usar otras IA además de Claude para charlas sencillas.
 
 ### Qué es una API key
 
-Una **API key** (clave) es como una contraseña que te da un proveedor de IA para que una app use su servicio a tu nombre. Se la pides al proveedor, la copias y la pegas en Z4firo. **Guárdala en secreto.**
+Una **API key** (clave) es como una contraseña que te da un proveedor de IA para que una app use su servicio a tu nombre. Se la pides al proveedor, la copias y la pegas en Zafiro. **Guárdala en secreto.**
 
 ### Obtener una clave
 
@@ -188,7 +188,7 @@ Resumen del día para tu ciudad: clima, dólar y próximo feriado. Cambia la ciu
 Lee tus mensajes **desde las notificaciones** (WhatsApp no te da otra forma). Para eso:
 
 1. Entra a WhatsApp y enciende **Leer mensajes de las notificaciones**.
-2. Pulsa **Dar acceso a notificaciones** y activa Z4firo en la lista de Android.
+2. Pulsa **Dar acceso a notificaciones** y activa Zafiro en la lista de Android.
 3. Los mensajes aparecen cuando WhatsApp muestra una notificación.
 4. **Resumir mensajes** hace un resumen. **Redactar con Claude** escribe una respuesta.
 5. Los mensajes no se guardan en el teléfono ni van a IA gratis. Solo van a Claude cuando pulsas Resumir o Redactar.
@@ -243,7 +243,7 @@ El español viene incluido. Los demás idiomas se descargan al elegirlos (**Actu
 | Local no responde | Comprueba que `llama-server` siga en marcha en la Terminal y que la clave sea la de `--api-key`. Mira [IA-LOCAL.md](IA-LOCAL.md). La primera respuesta puede tardar. |
 | Terminal atascada en la instalación | Verifica que tengas Wi-Fi y espacio. Pulsa **Reintentar**. Si Android pide un permiso, actívalo y pulsa **Instalar** de nuevo. |
 | No puedo activar el acceso a notificaciones (Xiaomi / MIUI) | Android bloquea el interruptor ("ajustes restringidos"). En la pantalla de WhatsApp pulsa **Información de la app**, abre el menú de los tres puntos y permite los ajustes restringidos. Luego vuelve a **Dar acceso a notificaciones**. (Los pasos exactos varían por versión de MIUI; sin verificar) |
-| Se corta con la pantalla apagada | Desactiva la optimización de batería para Z4firo en los ajustes de Android. (Ruta exacta según tu marca; sin verificar) |
+| Se corta con la pantalla apagada | Desactiva la optimización de batería para Zafiro en los ajustes de Android. (Ruta exacta según tu marca; sin verificar) |
 | Quiero la última versión | **Ajustes → Actualizaciones → Buscar actualización**. Verás "Novedades de esta versión". |
 | Las notificaciones del Radar no llegan | Pulsa **Activar notificaciones** en Radar y revisa la batería. |
 

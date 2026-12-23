@@ -25,6 +25,7 @@ import com.dremarc.zafiro.system.BackgroundFix
 import com.dremarc.zafiro.system.BackgroundHealth
 import com.dremarc.zafiro.system.BackgroundSystem
 import com.dremarc.zafiro.system.Heartbeat
+import com.dremarc.zafiro.ui.common.ShortHelp
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.ZIcons
@@ -49,7 +50,11 @@ internal fun BackgroundSection() {
 
     SectionCard(title = tr("Funcionar en segundo plano"), icon = ZIcons.Settings) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            MutedText(tr("HyperOS y MIUI cierran apps para ahorrar batería. Si Zafiro se cierra, la palabra «Zafiro» y los avisos dejan de funcionar."))
+            ShortHelp(
+                summary = tr("Evita que el teléfono cierre a Zafiro."),
+                title = tr("Funcionar en segundo plano"),
+                details = listOf(tr("HyperOS y MIUI cierran apps para ahorrar batería. Si Zafiro se cierra, la palabra «Zafiro» y los avisos dejan de funcionar.")),
+            )
             Text(tr("Última vez que funcionó"), style = MaterialTheme.typography.titleSmall)
             Text(
                 if (wakeOn) tr("Escucha de «Zafiro»: {0}", BackgroundHealth.ago(Heartbeat.last(context, BackgroundHealth.WAKE), now))

@@ -110,7 +110,7 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
             if (!hasAccess) {
                 SectionCard {
                     Text(
-                        tr("Falta el acceso a notificaciones. Actívalo para Z4firo."),
+                        tr("Falta el acceso a notificaciones. Actívalo para Zafiro."),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Button(

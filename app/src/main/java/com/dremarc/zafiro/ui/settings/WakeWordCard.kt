@@ -30,6 +30,7 @@ import com.dremarc.zafiro.data.voice.VoskState
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.system.QuickAccess
 import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.ShortHelp
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -53,8 +54,14 @@ internal fun WakeWordCard(refresh: Int) {
 
     SectionCard(title = tr("Despertar con «Zafiro»"), icon = ZIcons.Wave) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            MutedText(
-                tr("Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha."),
+            ShortHelp(
+                summary = tr("Di «Zafiro» y te escucha. El micrófono queda encendido."),
+                title = tr("Despertar con «Zafiro»"),
+                details = listOf(
+                    tr("Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha."),
+                    tr("Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo."),
+                    tr("Gasta algo de batería: el micrófono queda encendido con una notificación fija. Puedes apagarlo desde esa notificación."),
+                ),
             )
             Row(
                 modifier = Modifier
@@ -90,9 +97,13 @@ internal fun WakeWordCard(refresh: Int) {
                     Text(tr("Seguir conversando sin decir «Zafiro»"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(checked = keepGoing, onCheckedChange = null)
                 }
-                MutedText(tr("Apagado es más estricto: cada orden empieza con «Zafiro». Encendido, tras cada respuesta te sigue escuchando unos segundos, y puede tomar lo que dices a otra persona."))
-                MutedText(tr("Si el teléfono suena fuerte (un vídeo o música), usa audífonos o baja el volumen: el altavoz se mezcla con tu voz y no se puede separar del todo."))
-                MutedText(tr("Gasta algo de batería: el micrófono queda encendido con una notificación fija. Puedes apagarlo desde esa notificación."))
+                ShortHelp(
+                    summary = tr("Apagado, cada orden empieza con «Zafiro»."),
+                    title = tr("Seguir conversando sin decir «Zafiro»"),
+                    details = listOf(
+                        tr("Apagado es más estricto: cada orden empieza con «Zafiro». Encendido, tras cada respuesta te sigue escuchando unos segundos, y puede tomar lo que dices a otra persona."),
+                    ),
+                )
                 if (!canOpen) {
                     MutedText(
                         tr("Para que el panel se abra solo sobre otras apps, elige a Zafiro como asistente predeterminado o permite «Mostrar sobre otras apps». Si no, te llega un aviso para tocar."),

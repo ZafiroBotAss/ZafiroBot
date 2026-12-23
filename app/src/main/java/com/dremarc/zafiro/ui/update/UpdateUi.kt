@@ -187,7 +187,7 @@ private fun UpdateCard(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
                         IconBadge(Icons.Filled.SystemUpdate)
-                        Text("Z4firo", style = MaterialTheme.typography.headlineSmall)
+                        Text("Zafiro", style = MaterialTheme.typography.headlineSmall)
                     }
                     content()
                     LinkButton("GitHub: DDREMARC", GITHUB_URL)

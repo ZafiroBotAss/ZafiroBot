@@ -67,7 +67,7 @@ private val ArenaColors = lightColorScheme(
     primary = Arena.accentFilled,
     onPrimary = Arena.onAccent,
     primaryContainer = Arena.accentSoft,
-    onPrimaryContainer = Color(0xFF4A200E),
+    onPrimaryContainer = Color(0xFF0B2A66),
     inversePrimary = Arena.accent,
     secondary = Arena.textPrimary,
     onSecondary = Arena.card,
@@ -99,6 +99,11 @@ private val ArenaColors = lightColorScheme(
     onErrorContainer = Color(0xFF410E0B),
 )
 
+/** Colores fijos de la Terminal: siempre oscura, también con el tema claro de la app. */
+internal val TerminalColorScheme get() = DarkColors
+internal val TerminalBackground = Color(0xFF0D1117)
+internal val TerminalBar = Color(0xFF161B22)
+
 /** Zafiro a cian neón: acciones principales y mensajes propios. Encima va siempre [OnSapphire]. */
 val SapphireGradient = Brush.linearGradient(listOf(Color(0xFF3F7DFF), Color(0xFF4D8DFF), Color(0xFF22D3EE)))
 val OnSapphire = Color(0xFF020A1F)
@@ -115,7 +120,7 @@ val TextFont = variableFamily(R.font.manrope)
 val DisplayFont = TextFont
 val ReadingFont = TextFont
 
-// Sin ligaduras ("fi" dejaba la i de Z4firo sin punto), cifras alineadas y tracking algo negativo en títulos.
+// Sin ligaduras ("fi" dejaba la i de Zafiro sin punto), cifras alineadas y tracking algo negativo en títulos.
 private val ZafiroTypography = Typography().run {
     fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "liga 0, lnum")
     fun TextStyle.text() = copy(fontFamily = TextFont, fontFeatureSettings = "liga 0")

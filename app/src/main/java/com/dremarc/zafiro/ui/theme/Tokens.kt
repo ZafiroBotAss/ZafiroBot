@@ -22,21 +22,21 @@ object Radius {
     val sheet = 20.dp
 }
 
-/** Tema claro Arena: colores, medidas de tarjeta y logo. Las pantallas leen de aquí o de MaterialTheme, nunca literales. */
+/** Tema claro Zafiro (antes Arena): blancos fríos y azul zafiro. Colores, medidas de tarjeta y logo. Las pantallas leen de aquí o de MaterialTheme, nunca literales. */
 object Arena {
     val background = Color(ArenaHex.BACKGROUND)
     val sand = Color(ArenaHex.SAND)
     val sandDeep = Color(ArenaHex.SAND_DEEP)
     val card = Color(ArenaHex.CARD)
     val textPrimary = Color(ArenaHex.INK)
-    /** Tinta al 66 % (el 60 % del diseño daba 3,99:1; con 66 % pasa 4,5:1 sobre fondo, tarjeta y arena). */
+    /** Tinta al 68 %: pasa 5,5:1 o más sobre fondo, tarjeta y relleno suave. */
     val textSecondary = Color(ArenaHex.INK).copy(alpha = ArenaHex.TEXT_SECONDARY_ALPHA)
     val border = Color(ArenaHex.INK).copy(alpha = ArenaHex.BORDER_ALPHA)
-    /** Terracota de marca: decoración, iconos y texto grande. Con texto blanco encima usar [accentFilled]. */
+    /** Azul zafiro de marca: decoración, iconos y texto grande. Con texto blanco encima usar [accentFilled]. */
     val accent = Color(ArenaHex.ACCENT)
-    /** Terracota algo más oscura para fondos de botón y pestaña activa con texto [onAccent] (4,6:1). */
+    /** Zafiro oscuro para fondos de botón con texto [onAccent] (6,7:1). */
     val accentFilled = Color(ArenaHex.ACCENT_FILLED)
-    /** Terracota para texto pequeño sobre fondo claro (4,9:1). */
+    /** Zafiro para texto pequeño y enlaces sobre fondo claro (7,2:1). */
     val accentText = Color(ArenaHex.ACCENT_TEXT)
     val accentSoft = Color(ArenaHex.ACCENT_SOFT)
     val onAccent = Color(ArenaHex.ON_ACCENT)

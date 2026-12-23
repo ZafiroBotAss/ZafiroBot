@@ -135,7 +135,6 @@ fun AssistantMessage(
                     .fillMaxWidth()
                     .clip(AssistantBubbleShape)
                     .background(Arena.card)
-                    .border(Arena.borderWidth, Arena.border, AssistantBubbleShape)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

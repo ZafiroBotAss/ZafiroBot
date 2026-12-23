@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +32,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.ui.theme.Glow
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
 
-/** Pantalla secundaria: barra acrílica con volver; el contenido pasa por detrás al desplazar. */
+/** Pantalla secundaria: barra sólida con volver y el contenido debajo. */
 @Composable
 fun ScreenColumn(
     title: String,
@@ -49,7 +48,7 @@ fun ScreenColumn(
         topBar = { AcrylicTopBar(haze, title, onBack) },
         snackbarHost = snackbarHost,
     ) { padding ->
-        Box(Modifier.fillMaxSize().haze(haze)) {
+        Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
@@ -60,28 +59,30 @@ fun ScreenColumn(
     }
 }
 
-/** Volver y título en pastillas acrílicas sobre el contenido marcado con `Modifier.haze`. */
+/**
+ * Barra de pantalla secundaria: volver y título sobre un fondo sólido. El contenido empieza debajo,
+ * sin vidrio ni pastillas flotantes (al desplazar ya no se ve borroso ni encimado). [haze] se ignora;
+ * queda para no romper a quien la llama.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun AcrylicTopBar(haze: HazeState, title: String, onBack: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding()
+            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        AcrylicBox(haze, CircleShape) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
         }
-        AcrylicBox(haze, CircleShape, Modifier.weight(1f, fill = false)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = 10.dp).semantics { heading() },
-            )
-        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(end = Spacing.md).semantics { heading() },
+        )
     }
 }
 
@@ -114,7 +115,7 @@ fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier) {
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxSize().neonGlow(Glow.soft, 0.8f),
+            modifier = Modifier.fillMaxSize(),
         ) {}
         Icon(
             icon,

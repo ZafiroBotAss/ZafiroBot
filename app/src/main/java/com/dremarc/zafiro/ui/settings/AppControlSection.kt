@@ -33,6 +33,8 @@ import com.dremarc.zafiro.system.AppEntry
 import com.dremarc.zafiro.system.InstalledApps
 import com.dremarc.zafiro.system.SystemBridge
 import com.dremarc.zafiro.system.TextNormalizer
+import com.dremarc.zafiro.ui.common.MutedText
+import com.dremarc.zafiro.ui.common.ShortHelp
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -53,9 +55,13 @@ internal fun AppControlSection() {
 
     SectionCard(title = tr("Control de apps"), icon = ZIcons.Apps) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Text(
-                tr("Zafiro solo toca las apps que actives aquí. Te muestra y te dice lo que va a hacer; cuánto te pregunta lo eliges en «Nivel de confirmación». Bancos, contraseñas y apps con tus datos personales nunca se pueden activar."),
-                style = MaterialTheme.typography.bodyMedium,
+            ShortHelp(
+                summary = tr("Zafiro solo toca las apps que actives aquí. Bancos y contraseñas nunca."),
+                title = tr("Control de apps"),
+                details = listOf(
+                    tr("Zafiro solo toca las apps que actives aquí. Te muestra y te dice lo que va a hacer; cuánto te pregunta lo eliges en «Nivel de confirmación». Bancos, contraseñas y apps con tus datos personales nunca se pueden activar."),
+                    tr("En todos los niveles: solo apps de tu lista, nunca bancos, contraseñas ni navegadores, nada con la pantalla bloqueada, como mucho 8 pasos y 2 minutos, y paro si cambias de app. Lo que parezca enviar, pagar o borrar siempre te lo pregunto con botón."),
+                ),
             )
             if (!accessibility) {
                 Text(
@@ -151,11 +157,7 @@ private fun ConfirmationLevelCard(store: AllowedAppsStore) {
                     }
                 }
             }
-            Text(
-                tr("En todos los niveles: solo apps de tu lista, nunca bancos, contraseñas ni navegadores, nada con la pantalla bloqueada, como mucho 8 pasos y 2 minutos, y paro si cambias de app. Lo que parezca enviar, pagar o borrar siempre te lo pregunto con botón."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            MutedText(tr("Lo que parezca enviar, pagar o borrar siempre te lo pregunto."))
         }
     }
 }

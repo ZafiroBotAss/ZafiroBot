@@ -8,6 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import com.dremarc.zafiro.ui.common.HelpTip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,26 +98,41 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
             Text(briefing?.weather ?: tr("Clima: sin datos"))
             Text(briefing?.dollar ?: tr("Dólar: sin datos"))
             Text(briefing?.holiday?.let { tr("Próximo feriado: {0}", it) } ?: tr("Feriado: sin datos"))
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = radar::refreshBriefing) { Text(tr("Actualizar")) }
                 TextButton(onClick = { editingCity = true }) { Text(tr("Cambiar ciudad")) }
+                Spacer(Modifier.weight(1f))
+                // Las fuentes de datos van detrás de la (i): no hace falta leerlas cada vez.
+                HelpTip(
+                    title = tr("De dónde salen estos datos"),
+                    details = listOf(tr("Gratis: Open-Meteo.com · exchangerate-api.com · Nager.Date")),
+                )
             }
-            MutedText(tr("Gratis: Open-Meteo.com · exchangerate-api.com · Nager.Date"))
         }
 
         SectionCard(title = tr("Aviso diario"), icon = Icons.Filled.Schedule) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Resumen a las %02d:00").format(data.dailyHour), Modifier.weight(1f))
-                TextButton(onClick = {
-                    TimePickerDialog(context, { _, hour, _ -> radar.setDaily(true, hour) }, data.dailyHour, 0, true)
-                        .show()
-                }) { Text(tr("Hora")) }
-                Switch(checked = data.dailyEnabled, onCheckedChange = { radar.setDaily(it) })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Resumen a las %02d:00").format(data.dailyHour), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(
+                        onClick = {
+                            TimePickerDialog(context, { _, hour, _ -> radar.setDaily(true, hour) }, data.dailyHour, 0, true)
+                                .show()
+                        },
+                        contentPadding = PaddingValues(horizontal = 0.dp),
+                    ) { Text(tr("Cambiar hora")) }
+                }
+                // Con thumbContent el círculo tiene el mismo tamaño encendido y apagado: proporción estándar.
+                Switch(
+                    checked = data.dailyEnabled,
+                    onCheckedChange = { radar.setDaily(it) },
+                    thumbContent = {},
+                )
             }
         }
 
         SectionCard(title = tr("Pendientes de Google"), icon = Icons.Filled.Checklist) {
-            Button(
+            FilledTonalButton(
                 onClick = radar::refreshItems,
                 enabled = !status.loadingItems,
                 modifier = Modifier.fillMaxWidth(),
@@ -134,12 +154,44 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
                 ) {
                     Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text(item.title, style = MaterialTheme.typography.titleSmall)
-                        if (item.detail.isNotBlank()) MutedText(item.detail)
+                        if (item.detail.isNotBlank()) {
+                            Text(
+                                item.detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         val due = item.due?.let { dueMillis(it) }
                         MutedText(listOfNotNull(item.source.ifBlank { null }, due?.let(::format)).joinToString(" · "))
-                        Row {
-                            TextButton(onClick = { newReminder = item.title }) { Text(tr("Recordarme")) }
-                            TextButton(onClick = { radar.dismiss(item) }) { Text(tr("Descartar")) }
+                        // Dos acciones con forma de botón: la principal con relleno y la otra con icono.
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                            FilledTonalButton(
+                                onClick = { newReminder = item.title },
+                                contentPadding = PaddingValues(horizontal = Spacing.md),
+                                modifier = Modifier.heightIn(min = 40.dp),
+                            ) {
+                                Icon(Icons.Filled.Alarm, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(tr("Recordarme"), modifier = Modifier.padding(start = Spacing.xs))
+                            }
+                            TextButton(
+                                onClick = { radar.dismiss(item) },
+                                contentPadding = PaddingValues(horizontal = Spacing.md),
+                                modifier = Modifier.heightIn(min = 40.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    tr("Descartar"),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = Spacing.xs),
+                                )
+                            }
                         }
                     }
                 }
