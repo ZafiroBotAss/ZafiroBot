@@ -66,8 +66,6 @@ import com.dremarc.zafiro.ui.theme.Spacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 
 /** Capacidad del chat que se enciende o apaga. */
 private class Tool(val label: String, val icon: ImageVector, val active: Boolean, val onChange: (Boolean) -> Unit)
@@ -95,7 +93,6 @@ fun Composer(
     extensionsEnabled: Boolean = false,
     onToggleExtensions: (Boolean) -> Unit = {},
     onOpenVoice: (() -> Unit)? = null,
-    bottomChrome: Dp = 0.dp,
     modelSelector: @Composable () -> Unit = {},
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -106,9 +103,6 @@ fun Composer(
         Tool(tr("Extensiones"), ZIcons.Apps, extensionsEnabled, onToggleExtensions),
     )
     val shape = RoundedCornerShape(Arena.cardRadius + 4.dp)
-    val density = LocalDensity.current
-    val imeOpen = WindowInsets.ime.getBottom(density) > 0
-    val bottomPadding = if (imeOpen) 0.dp else bottomChrome
 
     Column(
         modifier = Modifier
@@ -118,7 +112,6 @@ fun Composer(
                     .union(WindowInsets.navigationBars)
                     .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             )
-            .padding(bottom = bottomPadding)
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm),
     ) {
         Column(

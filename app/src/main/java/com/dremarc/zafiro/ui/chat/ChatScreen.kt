@@ -267,7 +267,6 @@ fun ChatScreen(
                 onToggleExtensions = { enable ->
                     if (enable && !hasExtensions) viewModel.notify(tr("Añade una extensión en Ajustes primero")) else viewModel.setExtensions(enable)
                 },
-                bottomChrome = ArenaChrome.tabBarHeight,
                 modelSelector = {
                     ModelChoiceChip(
                         label = engineLabel(state.settings, tr("Auto"), state.messages, state.attachments),
