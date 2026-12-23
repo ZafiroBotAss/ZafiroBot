@@ -27,6 +27,14 @@ object LocalPrompt {
     private val dynamic = Regex("(?s)<(datos_telefono|memoria_usuario)\\b.*?</\\1>")
     private val footer = Regex("(?:\\n\\n_(?:vía|con) [^\\n]*_)+\\s*$")
 
+    private val timeWords = Regex("(?i)\\b(hora|d[ií]a|fecha|hoy|ayer|ma[nñ]ana|semana|mes|a[nñ]o|time|date|today|tomorrow)\\b")
+
+    private fun useful(block: String, userText: String): Boolean {
+        if (!block.startsWith("<datos_telefono")) return true
+        val onlyClock = block.lines().drop(2).dropLast(1).all { it.startsWith("Ahora:") }
+        return !onlyClock || timeWords.containsMatchIn(userText)
+    }
+
     fun system(prompt: String): String = prompt
         .replace(AppSettings.DEFAULT_SYSTEM_PROMPT, SHORT)
         .replace(WHATSAPP_RULE, "")
@@ -38,7 +46,7 @@ object LocalPrompt {
 
     fun fit(prompt: String, history: List<ChatMessage>, userText: String, attachments: List<Attachment>): LocalRequest {
         val system = system(prompt)
-        val extra = dynamic.findAll(prompt).map { it.value.replace(PhoneSnapshotBuilder.HEADER, SHORT_DATA_HEADER) }.toList()
+        val extra = dynamic.findAll(prompt).map { it.value }.filter { useful(it, userText) }.map { it.replace(PhoneSnapshotBuilder.HEADER, SHORT_DATA_HEADER) }.toList()
         val text = (extra + userText).joinToString("\n\n")
         var room = MAX_FILE_CHARS
         val files = attachments.map {

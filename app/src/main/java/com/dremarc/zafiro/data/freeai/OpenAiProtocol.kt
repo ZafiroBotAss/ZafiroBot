@@ -127,7 +127,10 @@ internal object OpenAiRequestBuilder {
         if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
         put(if (completionTokens) "max_completion_tokens" else "max_tokens", maxTokens)
         if (reasoningEffort != null) put("reasoning_effort", reasoningEffort)
-        if (disableThinking) putJsonObject("chat_template_kwargs") { put("enable_thinking", false) }
+        if (disableThinking) {
+            put("temperature", 0.2)
+            putJsonObject("chat_template_kwargs") { put("enable_thinking", false) }
+        }
         if (thinking) {
             // Valores del ejemplo de NVIDIA para este modelo.
             put("temperature", 1)

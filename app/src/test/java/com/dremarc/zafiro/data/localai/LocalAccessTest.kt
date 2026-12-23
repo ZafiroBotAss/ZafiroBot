@@ -24,11 +24,18 @@ class LocalAccessTest {
 
     @Test
     fun `phone data moves from the system prompt to the user message`() {
-        val block = "${PhoneSnapshotBuilder.HEADER}\nAhora: lun\n${PhoneSnapshotBuilder.FOOTER}"
+        val block = "${PhoneSnapshotBuilder.HEADER}\nAhora: lun\nBatería: 15 %\n${PhoneSnapshotBuilder.FOOTER}"
         val request = LocalPrompt.fit("Base\n\n$block", emptyList(), "hola", emptyList())
         assertEquals("Base", request.system)
         assertTrue(request.userText.startsWith(LocalPrompt.SHORT_DATA_HEADER))
         assertTrue(request.userText.endsWith("hola"))
+    }
+
+    @Test
+    fun `a clock only block is sent just for time questions`() {
+        val block = "${PhoneSnapshotBuilder.HEADER}\nAhora: lun\n${PhoneSnapshotBuilder.FOOTER}"
+        assertEquals("cuanto es 1+1", LocalPrompt.fit("Base\n\n$block", emptyList(), "cuanto es 1+1", emptyList()).userText)
+        assertTrue(LocalPrompt.fit("Base\n\n$block", emptyList(), "qué hora es", emptyList()).userText.contains("Ahora:"))
     }
 
     @Test
