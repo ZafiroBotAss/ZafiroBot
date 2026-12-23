@@ -71,6 +71,7 @@ object ProactivePolicy {
         events: List<CalendarEntry>,
         tasks: List<PendingTask>,
         last: Map<String, Long>,
+        deliveryAvailable: Boolean = true,
     ): Long? {
         if (!config.nudgeEvents && !config.nudgeOverdue) return null
         var next = now + RECHECK_MS
@@ -83,7 +84,8 @@ object ProactivePolicy {
         if (config.nudgeOverdue && overdueTasks(now, tasks).isNotEmpty()) {
             next = minOf(next, (last[OVERDUE_KEY] ?: 0L) + OVERDUE_COOLDOWN_MS)
         }
-        return maxOf(next, now + MIN_DELAY_MS)
+        val floor = if (deliveryAvailable) MIN_DELAY_MS else ReminderPlanner.RETRY_NO_CHANNEL_MILLIS
+        return maxOf(next, now + floor)
     }
 
     /** Desde cuándo y hasta cuándo se leen eventos: las próximas 24 h, no solo lo que queda de hoy. */
