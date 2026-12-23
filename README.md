@@ -1,4 +1,4 @@
-# Z4firo
+# Zafiro
 
 [**Descargar el APK**](https://github.com/ZafiroBotAss/ZafiroBot/releases/latest/download/Z4firo.apk) · [Todas las versiones](https://github.com/ZafiroBotAss/ZafiroBot/releases)
 

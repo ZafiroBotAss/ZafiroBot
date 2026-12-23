@@ -55,7 +55,7 @@ internal fun WakeWordCard(refresh: Int) {
     SectionCard(title = tr("Despertar con «Zafiro»"), icon = ZIcons.Wave) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             ShortHelp(
-                summary = tr("Di «Zafiro» y te escucha una orden."),
+                summary = tr("Di «Zafiro» y te escucha. El micrófono queda encendido."),
                 title = tr("Despertar con «Zafiro»"),
                 details = listOf(
                     tr("Di «Zafiro» y te escucha una orden; luego vuelve a esperar la palabra. En reposo solo reconoce «Zafiro» al empezar la frase, sin internet y sin enviar audio a la IA. Durante una llamada no escucha."),

@@ -70,6 +70,7 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
     MaterialTheme(colorScheme = TerminalColorScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
     Scaffold(
         containerColor = TerminalBackground,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
             TopAppBar(
                 title = { Text(tr("Terminal")) },

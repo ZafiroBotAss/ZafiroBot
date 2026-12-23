@@ -93,7 +93,7 @@ internal fun rememberResumeTick(): Int {
 @Composable
 internal fun VoiceIntroNote() {
     ShortHelp(
-        summary = tr("Todo es opcional y lo activas tú."),
+        summary = tr("Opcional. Nada sale del teléfono salvo lo que le pides a la IA."),
         title = tr("Privacidad"),
         details = listOf(tr("Todo es opcional y lo activas tú. Nada sale del teléfono salvo lo que tú le pides a la IA; Zafiro no guarda ni registra lo que lee.")),
     )

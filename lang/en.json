@@ -1370,5 +1370,10 @@
  "Todo es opcional y lo activas tú.": "Everything is optional and you turn it on.",
  "WhatsApp, uso y más ideas": "WhatsApp, usage and more ideas",
  "Zafiro solo toca las apps que actives aquí.": "Zafiro only touches the apps you turn on here.",
- "{0} avisos en Radar. El primero: {1}": "{0} Radar alerts. First: {1}"
+ "{0} avisos en Radar. El primero: {1}": "{0} Radar alerts. First: {1}",
+  "Espera a que termine la respuesta.": "Wait for the reply to finish.",
+  "Envía o borra lo que ya escribiste antes de usar una sugerencia.": "Send or clear what you typed before using a suggestion.",
+  "Di «Zafiro» y te escucha. El micrófono queda encendido.": "Say “Zafiro” and it listens. The microphone stays on.",
+  "Opcional. Nada sale del teléfono salvo lo que le pides a la IA.": "Optional. Nothing leaves the phone except what you ask the AI.",
+  "Zafiro solo toca las apps que actives aquí. Bancos y contraseñas nunca.": "Zafiro only touches the apps you enable here. Never banks or passwords."
 }

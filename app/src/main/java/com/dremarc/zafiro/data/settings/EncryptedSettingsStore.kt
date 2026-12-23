@@ -58,6 +58,7 @@ class EncryptedSettingsStore(context: Context) : SettingsRepository, VoiceKeySto
         model = prefs.getString(KEY_MODEL, null)?.takeIf { it.isNotBlank() }
             ?: AppSettings.DEFAULT_MODEL,
         systemPrompt = prefs.getString(KEY_SYSTEM_PROMPT, null)
+            ?.replace("Eres Z4firo,", "Eres Zafiro,")
             ?: AppSettings.DEFAULT_SYSTEM_PROMPT,
         webSearchEnabled = prefs.getBoolean(KEY_WEB_SEARCH, false),
         googleEnabled = prefs.getBoolean(KEY_GOOGLE, false),

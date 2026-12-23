@@ -84,7 +84,7 @@ fun ArenaTabBar(
     Surface(
         modifier = modifier.fillMaxWidth().height(BarHeight),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = Arena.card,
         shadowElevation = 4.dp,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight().padding(BarInset)) {
@@ -104,7 +104,7 @@ fun ArenaTabBar(
                     .width(itemWidth)
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(Arena.accentFilled),
             )
             Row(
                 Modifier.fillMaxWidth().fillMaxHeight().selectableGroup(),
@@ -132,7 +132,7 @@ private fun TabItem(
     modifier: Modifier = Modifier,
 ) {
     val label = tab.label()
-    val tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    val tint = if (selected) Arena.onAccent else Arena.textSecondary
     Column(
         modifier = modifier
             .fillMaxHeight()

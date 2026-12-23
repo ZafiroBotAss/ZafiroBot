@@ -56,7 +56,7 @@ internal fun AppControlSection() {
     SectionCard(title = tr("Control de apps"), icon = ZIcons.Apps) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             ShortHelp(
-                summary = tr("Zafiro solo toca las apps que actives aquí."),
+                summary = tr("Zafiro solo toca las apps que actives aquí. Bancos y contraseñas nunca."),
                 title = tr("Control de apps"),
                 details = listOf(
                     tr("Zafiro solo toca las apps que actives aquí. Te muestra y te dice lo que va a hacer; cuánto te pregunta lo eliges en «Nivel de confirmación». Bancos, contraseñas y apps con tus datos personales nunca se pueden activar."),

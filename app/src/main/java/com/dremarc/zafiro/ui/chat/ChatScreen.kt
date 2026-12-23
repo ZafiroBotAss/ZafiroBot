@@ -283,8 +283,17 @@ fun ChatScreen(
                 EmptyChat(
                     modifier = Modifier.padding(padding),
                     onSuggestion = { text ->
-                        viewModel.onDraftChange(text)
-                        viewModel.send()
+                        when {
+                            state.isStreaming || state.isGeneratingImage ->
+                                viewModel.notify(tr("Espera a que termine la respuesta."))
+                            state.draft.isNotBlank() || state.attachments.isNotEmpty() ->
+                                viewModel.notify(tr("Envía o borra lo que ya escribiste antes de usar una sugerencia."))
+                            else -> {
+                                dictated = null
+                                viewModel.onDraftChange(text)
+                                viewModel.send()
+                            }
+                        }
                     },
                 )
             } else {
