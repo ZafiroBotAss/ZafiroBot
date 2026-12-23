@@ -1,6 +1,4 @@
 package com.dremarc.zafiro.ui.update
-cat > app/src/main/java/com/dremarc/zafiro/ui/update/Changelog.kt <<'EOF'
-package com.dremarc.zafiro.ui.update
 
 /** Novedades de la versión instalada (1.34.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
