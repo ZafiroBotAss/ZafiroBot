@@ -409,7 +409,10 @@ object SystemBridge {
         delay(600)
         if (!waitFor(stepTimeoutMs) { typeText(message) }) return SendResult(SendStatus.FAILED, "escribir mensaje")
 
-        if (!confirmedSend) return SendResult(SendStatus.READY_TO_SEND, "mensaje escrito")
+        // En WhatsApp nunca se pulsa Enviar, aunque llegue confirmedSend: lo envía el usuario.
+        if (!confirmedSend || !WhatsAppSendPolicy.mayPressSend(packageName)) {
+            return SendResult(SendStatus.READY_TO_SEND, "mensaje escrito")
+        }
         if (activePackage() != packageName) return SendResult(SendStatus.FAILED, "app cambiada")
         if (!stepClick(stepTimeoutMs, SEND_LABELS, exact = true)) return SendResult(SendStatus.FAILED, "enviar")
         return SendResult(SendStatus.SENT, "enviado")
