@@ -21,9 +21,7 @@ import com.dremarc.zafiro.system.AllowedAppsStore
 import com.dremarc.zafiro.system.AppAccess
 import com.dremarc.zafiro.system.SystemAppControl
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URLEncoder
 
 data class ActionResult(val ok: Boolean, val message: String)
@@ -210,32 +208,11 @@ class PhoneActions(
                 val url = LinkBuilder.whatsApp(command.number, command.text)
                 val opened = WHATSAPP_PACKAGES.any { view(url, it) } || view(url)
                 if (!opened) return ActionResult(false, tr("No puedo abrir WhatsApp."))
-                if (control.isAvailable && pressSendInWhatsApp(control)) {
-                    return ActionResult(true, tr("Mensaje enviado a {0}.", who))
-                }
+                // Zafiro nunca pulsa Enviar en WhatsApp: deja el chat abierto con el texto escrito
+                // y el usuario lo envía él mismo (pedido del dueño). Ver WhatsAppSendPolicy.
                 ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
             }
         }
-    }
-
-    /**
-     * Ya confirmado por el usuario: espera a que el chat de WhatsApp esté en primer plano y pulsa
-     * Enviar solo allí. Si otra app ocupa la pantalla, no pulsa nada.
-     */
-    private suspend fun pressSendInWhatsApp(control: PhoneControl): Boolean {
-        val inWhatsApp = withTimeoutOrNull(SEND_WAIT_MS) {
-            while (control.activePackage() !in WHATSAPP_PACKAGES) delay(POLL_MS)
-            true
-        } ?: false
-        if (!inWhatsApp) return false
-        return withTimeoutOrNull(SEND_WAIT_MS) {
-            var sent = false
-            while (!sent && control.activePackage() in WHATSAPP_PACKAGES) {
-                sent = SEND_LABELS.any { control.clickByText(it, exact = true) }
-                if (!sent) delay(POLL_MS)
-            }
-            sent
-        } ?: false
     }
 
     private fun alarm(command: VoiceCommand.SetAlarm): ActionResult {
@@ -397,13 +374,10 @@ class PhoneActions(
     }
 
     private companion object {
-        const val SEND_WAIT_MS = 8_000L
-        const val POLL_MS = 300L
         val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
         const val YOUTUBE_PACKAGE = PlaybackPolicy.YOUTUBE_PACKAGE
         const val MAX_LISTED_APPS = 25
         const val MAX_NOTIFICATIONS = 8
-        val SEND_LABELS = listOf("Enviar", "Send", "Envoyer")
     }
 }
 

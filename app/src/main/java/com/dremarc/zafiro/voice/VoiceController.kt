@@ -150,6 +150,10 @@ class VoiceController(
     private var macroJob: Job? = null
     private val memory = VoiceMemory()
     private var usedNotes = false
+    /** La última respuesta de la IA se armó con datos del teléfono o notas: no va a la voz en la nube. */
+    private var replyUsedPrivateData = false
+    /** El contexto corto de voz guarda un turno que llevaba datos del teléfono. */
+    private var privateTurnInMemory = false
     /** Hay una orden ejecutándose o su resultado sonando: abrir otra app no debe cortarlo. */
     private var finishing = false
     private var panelClosed = false
@@ -255,6 +259,7 @@ class VoiceController(
     fun closeSession() {
         panelClosed = true
         memory.clear()
+        privateTurnInMemory = false
         awaitingBodyFor = null
         if (!finishing) {
             gate.cancel()
@@ -523,8 +528,18 @@ class VoiceController(
         private: Boolean = command?.speaksPrivateText() ?: true,
     ) {
         val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro)
-        if (command != null && !panelClosed && !usedNotes) memory.remember(heard, command, message)
+        val speakPrivately = VoicePrivacy.speakPrivately(
+            commandIsPrivate = private,
+            usedPhoneData = replyUsedPrivateData,
+            usedLocalNotes = usedNotes,
+            privateTurnInContext = false,
+        )
+        if (command != null && !panelClosed && !usedNotes) {
+            memory.remember(heard, command, message)
+            if (replyUsedPrivateData) privateTurnInMemory = true
+        }
         usedNotes = false
+        replyUsedPrivateData = false
         _state.update {
             it.copy(
                 reply = message,
@@ -540,7 +555,7 @@ class VoiceController(
             tail != null && moreComing -> streamEnd(tail)
             // La voz falló a mitad: no se repite lo ya dicho; el texto queda en pantalla.
             tail != null -> spokenDone()
-            else -> say(message, listenAfter = false, private = private)
+            else -> say(message, listenAfter = false, private = speakPrivately)
         }
     }
 
@@ -558,8 +573,12 @@ class VoiceController(
     private suspend fun askAi(heard: String, fallback: VoiceCommand? = null): VoiceCommand {
         AiActionParser.plannerProblem(settings.settings.value)?.let { return VoiceCommand.Reply(it) }
         val context = memory.history()
+        // Si el contexto caducó, ya no lleva turnos con datos del teléfono.
+        if (context.isEmpty()) privateTurnInMemory = false
         val previous = context.lastOrNull { it.role == Role.USER }?.text.orEmpty()
         val data = phoneContext?.snapshot(heard, previous) ?: PhoneSnapshot.EMPTY
+        // Desde ya: si la respuesta se corta y se dice a medias, tampoco va a la voz en la nube.
+        replyUsedPrivateData = data.personal || privateTurnInMemory
         val persona = VoicePersona.prompt(styleStore.style, phoneContext?.userName())
         val planner = data.attach(AiActionParser.plannerSettings(settings.settings.value, mods.plannerTools(), persona))
         val stream = if (voice.engine == TtsEngine.SYSTEM) ReplyStream() else null
@@ -592,6 +611,12 @@ class VoiceController(
             return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → IA y claves → Otras IA."))
         }
         usedNotes = ResponseMarks.usedLocalData(raw)
+        replyUsedPrivateData = VoicePrivacy.speakPrivately(
+            commandIsPrivate = false,
+            usedPhoneData = data.personal,
+            usedLocalNotes = usedNotes,
+            privateTurnInContext = privateTurnInMemory,
+        )
         val trusted = if (usedNotes) data.copy(personal = true) else data
         val command = AiActionParser.interpret(raw, mods::resolveTool)?.let { trusted.guard(it, heard) }
         if (stream != null && streamSpoke) {
