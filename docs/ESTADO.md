@@ -6,7 +6,7 @@ Aplicación Android de asistente personal (Kotlin, Jetpack Compose, Material 3).
 
 ## 1. Cómo usar este archivo
 
-1. **Antes de proponer una idea, búscala aquí**, primero en la lista de la sección 3 y después en la sección 2.
+1. **Antes de proponer una idea, búscala aquí** (y en `docs/MAPA-FUNCIONES.md`, que dice en qué orden seguir), primero en la lista de la sección 3 y después en la sección 2.
 2. Si ya existe, no la propongas como nueva. Puedes proponer mejorarla o probarla, diciendo qué parte.
 3. Si está en la sección 4 (pendiente o en espera), no la empieces sin que el dueño lo pida.
 4. Lee la sección 5 antes de proponer algo que envíe, toque, borre o saque datos del teléfono.
@@ -91,7 +91,7 @@ Todo **apagado por defecto**. Ajustes > IA y claves > «IA en el teléfono (Qwen
 | Función | Estado | Código | Dónde en la app |
 |---|---|---|---|
 | Panel de voz: preguntar, conversar, recordar el hilo unos minutos (solo en memoria), hasta 3 acciones por frase | Hecho, sin probar en teléfono (sin prueba registrada) | `voice/`, `ui/voice/` | Inicio > Hablar, o botón de onda en el Chat |
-| Órdenes: abrir apps (con alias y búsqueda aproximada) y webs, llamar, mensajes por WhatsApp o SMS, alarmas, temporizadores, navegación, búsqueda web, música, video, control de lo que suena y volumen, listar apps, leer notificaciones, pendientes | Hecho, sin probar en teléfono | `voice/CommandParser.kt`, `PhoneActions.kt`, `MediaControl.kt`, `data/youtube/` | Voz. En WhatsApp, con accesibilidad activada y número conocido, la app pulsa Enviar tras tu sí; si no, lo deja escrito |
+| Órdenes: abrir apps (con alias y búsqueda aproximada) y webs, llamar, mensajes por WhatsApp o SMS, alarmas, temporizadores, navegación, búsqueda web, música, video, control de lo que suena y volumen, listar apps, leer notificaciones, pendientes | Hecho, sin probar en teléfono | `voice/CommandParser.kt`, `PhoneActions.kt`, `MediaControl.kt`, `data/youtube/` | Voz. En WhatsApp la app nunca pulsa Enviar: deja el texto escrito y lo envías tú (rama `claude/project-thread-gsxvzn`, sin probar en teléfono; `system/WhatsAppSendPolicy.kt`) |
 | Contactos: «mi mamá» y «mi papá» encuentran variantes (madre, mami, etc.) | Hecho, sin probar en teléfono | `voice/ContactResolver.kt` | Llamadas y mensajes |
 | Estilo de voz: amigable, neutral o breve | Hecho, sin probar en teléfono | `voice/VoiceStyle.kt` | Ajustes > Voz y micrófono |
 | Voz del teléfono, velocidad, muestra y «Solo voces sin conexión» | Hecho, sin probar en teléfono | `data/voice/SpeechVoice.kt`, `VoiceSelection.kt` | Ajustes > Voz y micrófono > Voz de las respuestas |
@@ -206,12 +206,12 @@ Orbe sobre apps de video, falsas activaciones de «Zafiro» con videos, voz en l
 |---|---|
 | Huella para herramientas de Conexiones que cambian cosas | El dueño no lo ha decidido |
 | Bot de WhatsApp por terminal | **En espera, no empezar**: riesgo de suspensión del número |
-| Quitar todo envío por WhatsApp y dejar solo copiar (`docs/MEJORAS-WHATSAPP.md`) | Plan escrito y no aplicado: hoy la app sí puede responder tras confirmar. Preguntar antes de tocar |
+| Quitar todo envío por WhatsApp y dejar solo copiar (`docs/MEJORAS-WHATSAPP.md`) | Aplicado solo en la voz (ya no pulsa Enviar). Siguen abiertos la respuesta desde la notificación, la tarjeta del chat, `whatsapp_mensaje` del puente y el bloqueo en Control de apps. Preguntar antes de tocar |
 | Rama `depuracion-revision` (4 commits fuera de `main`): ajuste de rigor al escuchar con video o música, confianza mínima de Vosk, enfriamiento de `MediaGuard` y tolerancia a fallos del servicio en primer plano | Sin integrar. Parte puede estar ya cubierta por la escucha estricta de 1.32.0; **no se ha comparado** |
 
 ### 4.3 Límites conocidos
 
-- Con las voces en la nube activadas, algunas respuestas de la IA por voz basadas en datos del teléfono pueden leerse con la voz en la nube aunque «Contenido privado en la nube» esté apagado. Por corregir.
+- ~~Con las voces en la nube activadas, algunas respuestas de la IA por voz basadas en datos del teléfono pueden leerse con la voz en la nube aunque «Contenido privado en la nube» esté apagado.~~ Corregido en la rama `claude/project-thread-gsxvzn` (`voice/VoicePrivacy.kt`), sin probar en teléfono.
 - El límite de tamaño de las peticiones del servidor de voz está incompleto. Por corregir.
 - Los releases se publican como APK de depuración firmada con la clave habitual, mediante un flujo manual. `assembleRelease` falla (R8 y Tink); este fallo se conoce de una sesión anterior y no se ha vuelto a comprobar.
 - El historial del chat se envía sin tope a la API de Claude y a las otras IA en la nube. Claude Code y OpenCode sí lo recortan (20 mensajes, 12 000 caracteres), igual que la IA local.
