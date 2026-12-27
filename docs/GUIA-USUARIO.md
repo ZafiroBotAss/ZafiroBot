@@ -1,6 +1,8 @@
 # Guía de usuario de Zafiro
 
-Esta guía es para ti, que acabas de instalar la app. No hace falta saber de programación.
+Esta guía es para ti, que acabas de instalar la app. No hace falta saber de programación. Si aún no la instalaste o solo vienes a probarla, empieza por el [README](../README.md).
+
+Abajo hay cinco pestañas: **Inicio, Chat, Radar, Terminal y Ajustes**. Los nombres de esta guía son los de la versión 1.34.0.
 
 ## 1. Qué es y qué necesitas
 
@@ -12,16 +14,18 @@ Necesitas:
 
 - Un teléfono Android 8 o superior con procesador **arm64** (casi todos los de los últimos años).
 - **Wi-Fi** para la primera instalación (la descarga es grande).
-- Una **cuenta de Claude** (para iniciar sesión en Claude Code). Las funciones de Claude dependen de tu plan.
+- Para que responda Claude, una **cuenta de Claude con plan de pago**: el plan gratis no incluye Claude Code. Sin ella puedes usar otra IA (sección 4) o la IA dentro del teléfono (**Ajustes → IA y claves → IA en el teléfono (Qwen)**).
 
 ## 2. Primer arranque
 
-1. Abre la app y toca el menú (☰).
-2. Entra en **Terminal**.
+Estos pasos son para usar Claude. Si vas a usar otra IA, pasa a la sección 4.
+
+1. Abre la app.
+2. Toca la pestaña **Terminal**.
 3. Verás "Linux no está instalado". Conéctate a Wi-Fi y pulsa **Instalar Linux**.
 4. Espera. La app descarga Ubuntu y luego instala Claude Code con su instalador oficial.
 5. Cuando termine tendrás una pantalla de comandos. Escribe `claude` y pulsa Enter.
-6. Claude te mostrará un enlace para iniciar sesión. Ábrelo, entra con tu cuenta de Claude y vuelve a la app.
+6. Claude te mostrará un enlace para iniciar sesión. Toca **ABRIR ENLACE** en la barra de teclas, entra con tu cuenta de Claude y vuelve a la app.
 7. Vuelve al chat y escribe tu primer mensaje.
 
 **Por qué tarda minutos y gasta datos:** se descarga un sistema Linux completo y Claude Code. Es una sola vez. No uses datos móviles si tu plan es limitado.
@@ -72,14 +76,14 @@ Toca el botón **+** ("Adjuntar y herramientas"):
 - Una frase puede pedir hasta 3 cosas, y se hacen en orden. Las **llamadas** y los **mensajes** piden tu confirmación antes de ejecutarse.
 - El asistente recuerda el hilo de la conversación de voz durante unos minutos. Ese contexto solo está en memoria: se borra al cerrar el panel o tras 5 minutos sin hablar.
 - Las preguntas las responde una IA: una con clave (sección 4) o Claude. Si no hay ninguna IA disponible, Zafiro te lo dice.
-- Voz y velocidad: **Ajustes → Asistente predeterminado → Voz de las respuestas**. Elige una voz de la lista, pulsa **Escuchar muestra** y ajusta la velocidad. **Solo voces sin conexión** evita las voces en línea, que envían el texto a Google.
+- Voz y velocidad: **Ajustes → Voz y micrófono → Voz de las respuestas**. Elige una voz de la lista, pulsa **Escuchar muestra** y ajusta la velocidad. **Solo voces sin conexión** evita las voces en línea, que envían el texto a Google.
 - La app también puede leer respuestas en voz alta (botón **Leer en voz alta** de cada respuesta).
 
 ### Imágenes con /imagine
 
 Escribe `/imagine` y una descripción, por ejemplo `/imagine un zafiro brillante`. También sirve el botón **Crear imagen**. Las imágenes las genera **Pollinations**, un servicio independiente de Anthropic.
 
-## 4. Ajustes → Otras IA
+## 4. Ajustes → IA y claves → Otras IA
 
 Aquí puedes usar otras IA además de Claude para charlas sencillas.
 
@@ -108,7 +112,7 @@ Cuidado: **Groq** (con q) y **Grok** (con k, de xAI) son empresas distintas. Par
 
 ### Pegar la clave
 
-1. Ve a **Ajustes → Otras IA**.
+1. Ve a **Ajustes → IA y claves → Otras IA** y enciende **Usar otras IA para chat simple**.
 2. Abre el proveedor (toca su nombre).
 3. Pega la clave en "Clave de …". El ojo (**Mostrar** / **Ocultar**) deja ver lo que pegaste.
 4. Pulsa **Guardar**.
@@ -154,9 +158,9 @@ Cada proveedor trae un modelo por defecto (se ve en gris). Si dejas el campo **M
 - Los planes gratis pueden usar lo que envías para mejorar sus modelos. **No envíes datos privados ni sensibles** con ellos.
 - "Pasar estas claves a la Terminal" está **apagado** por defecto. Si lo enciendes, los programas de la Terminal podrán leer tus claves. La clave de Anthropic nunca se pasa.
 
-### Ajustes → Claude
+### Ajustes → IA y claves → Claude Code
 
-Ahí hay una clave de Anthropic **opcional**. Vacía, el chat usa Claude Code de la Terminal. También puedes cambiar el modelo, la personalidad (prompt del sistema) y, en "Apariencia y chat", el tema y la búsqueda web por defecto.
+Ahí hay una clave de Anthropic **opcional**. Vacía, el chat usa Claude Code de la Terminal. También puedes cambiar la personalidad (prompt del sistema). El modelo está en **IA y claves → Modelo**, y el tema y la búsqueda web por defecto, en **IA y claves → Más opciones → Apariencia y chat**.
 
 ## 5. Terminal → Herramientas de IA
 
@@ -171,11 +175,17 @@ Pulsa **Instalar** y espera ("Instalando… puede tardar varios minutos"). Usa W
 
 Para que usen tus claves, enciende "Pasar estas claves a la Terminal" en Otras IA, guarda y usa **Reiniciar terminal**.
 
-No encontré un editor T-Code en esta versión, así que no se describe aquí.
+También está **T-Code**, un editor de código para la terminal que ya viene en la app. Más detalle en [DETALLES.md](DETALLES.md#t-code-en-la-terminal).
 
 ## 6. Otras pantallas
 
-Se abren desde el menú (☰).
+Dónde está cada una:
+
+- **Radar**: en su pestaña.
+- **WhatsApp** y **Uso**: en **Inicio → Más cosas**.
+- **Memoria**: en **Ajustes → Asistente y «Zafiro» → Memoria**.
+- **Mi Google**: en el botón **+** del chat.
+- **Extensiones**: en **Ajustes → Conexiones y apps → Extensiones**.
 
 ### Radar
 Resumen del día para tu ciudad: clima, dólar y próximo feriado. Cambia la ciudad con **Cambiar ciudad**. También tiene:
@@ -196,7 +206,7 @@ Lee tus mensajes **desde las notificaciones** (WhatsApp no te da otra forma). Pa
 **Regla de oro: nada se envía sin tu confirmación.** Si pides un mensaje desde el chat, aparece una tarjeta "Mensaje de WhatsApp" que puedes editar. Si el contacto tiene una notificación activa, se responde desde ella tras confirmar con **Enviar**. Si no, **Abrir WhatsApp** lo prepara y tú pulsas enviar allí.
 
 ### Memoria
-Ajustes → **Memoria**.
+**Ajustes → Asistente y «Zafiro» → Memoria**.
 
 - **Usar memoria** está activado por defecto. Para guardar algo, escribe en el chat «recuerda que…» seguido de lo que quieras recordar. Zafiro lo usa en los chats siguientes cuando viene al caso.
 - Cada recuerdo se puede **Fijar** (quedan arriba en la lista) o **Borrar**. El campo de búsqueda filtra la lista. Si un recuerdo parece una instrucción dirigida a la IA, queda en cuarentena hasta que pulses **Aprobar**.
@@ -221,17 +231,17 @@ Para usarlas, activa **Extensiones** en el botón **+** del chat. Un chat con ex
 
 ## 7. Copia de seguridad e idioma
 
-**Ajustes → Copia de seguridad**
+**Ajustes → Avanzado → Copia de seguridad**
 
 - **Exportar copia**: guarda conversaciones, ajustes y recordatorios en un archivo JSON.
 - **Restaurar copia**: la recupera.
 - No incluye claves, sesión de Claude, memoria, carpeta de Obsidian, imágenes ni Linux. El archivo **no va cifrado**: guárdalo en un lugar seguro.
 
-**Ajustes → Idioma · Language**
+**Ajustes → Avanzado → Idioma · Language**
 
 El español viene incluido. Los demás idiomas se descargan al elegirlos (**Actualizar lista** busca nuevos).
 
-**Ajustes → Almacenamiento** muestra el espacio usado y deja **Vaciar caché**.
+**Ajustes → Avanzado → Más opciones → Almacenamiento** muestra el espacio usado y deja **Vaciar caché**.
 
 ## 8. Si algo falla
 
@@ -244,7 +254,7 @@ El español viene incluido. Los demás idiomas se descargan al elegirlos (**Actu
 | Terminal atascada en la instalación | Verifica que tengas Wi-Fi y espacio. Pulsa **Reintentar**. Si Android pide un permiso, actívalo y pulsa **Instalar** de nuevo. |
 | No puedo activar el acceso a notificaciones (Xiaomi / MIUI) | Android bloquea el interruptor ("ajustes restringidos"). En la pantalla de WhatsApp pulsa **Información de la app**, abre el menú de los tres puntos y permite los ajustes restringidos. Luego vuelve a **Dar acceso a notificaciones**. (Los pasos exactos varían por versión de MIUI; sin verificar) |
 | Se corta con la pantalla apagada | Desactiva la optimización de batería para Zafiro en los ajustes de Android. (Ruta exacta según tu marca; sin verificar) |
-| Quiero la última versión | **Ajustes → Actualizaciones → Buscar actualización**. Verás "Novedades de esta versión". |
+| Quiero la última versión | **Ajustes → Avanzado → Actualizaciones → Buscar actualización**. Verás "Novedades de esta versión". |
 | Las notificaciones del Radar no llegan | Pulsa **Activar notificaciones** en Radar y revisa la batería. |
 
 ## 9. Privacidad
