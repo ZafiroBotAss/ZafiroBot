@@ -31,7 +31,7 @@ android {
         // por la restricción de ejecución desde el directorio de datos (Android 10+).
         targetSdk = 28
         versionCode = 34
-        versionName = "1.35.0"
+        versionName = "2.0.0"
 
         // Solo arm64-v8a: el motor Linux y el PTY de Termux se prueban solo en ese ABI.
         ndk {
