@@ -162,4 +162,30 @@ class CommandParserTest {
     @Test fun es_verWithoutMusicNounIsNotMusic() = assertNull(parse("quiero ver cómo está el clima"))
     @Test fun es_verVideoStaysAi() = assertNull(parse("ver un video de cocina"))
     @Test fun es_videoWithTopicAfterPonStaysAi() = assertNull(parse("pon el video de MrBeast sobre la isla"))
+    private fun media(a: MediaAction) = VoiceCommand.MediaControl(a)
+    @Test fun es_unToqueSubeBaja() {
+        assertEquals(media(MediaAction.VOLUME_UP), parse("sube un toque"))
+        assertEquals(media(MediaAction.VOLUME_DOWN), parse("baja un toque el volumen"))
+    }
+    @Test fun es_rolaEsCancion() {
+        assertEquals(VoiceCommand.PlayMusic("Queen"), parse("pon una rola de Queen"))
+        assertEquals(media(MediaAction.NEXT), parse("pon otra rola"))
+    }
+    @Test fun es_muyFuerteMuyBajo() {
+        assertEquals(media(MediaAction.VOLUME_DOWN), parse("está muy fuerte"))
+        assertEquals(media(MediaAction.VOLUME_UP), parse("no se escucha"))
+    }
+    @Test fun es_ponlaDeNuevoLaDeAntes() {
+        assertEquals(media(MediaAction.RESTART), parse("ponla de nuevo"))
+        assertEquals(media(MediaAction.PREVIOUS), parse("pon la de antes"))
+        assertEquals(media(MediaAction.NEXT), parse("pon otra"))
+    }
+    @Test fun es_colloquialMediaInsideSentencesIsNotControl() {
+        listOf(
+            "dile a ana que esta muy fuerte la música",
+            "no se escucha bien el mensaje",
+            "dile a ana que no se oye",
+            "pon otra vez el mensaje de ana",
+        ).forEach { assertFalse(it, parse(it) is VoiceCommand.MediaControl) }
+    }
 }

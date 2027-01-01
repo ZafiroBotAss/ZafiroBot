@@ -183,7 +183,7 @@ object CommandParser {
         MediaAction.NEXT to media(
             "pasa(?:me)? (?:a )?(?:la )?siguiente|pasa (?:a )?(?:la )?otra|" +
                 "(?:pon|pone|poner)(?:me|la|lo)? (?:la )?siguiente|cambia(?:r)? de (?:cancion|musica|tema)|" +
-                "(?:pon(?:me)? )?otra (?:cancion|musica|tema)|(?:chanson |piste |musique )suivante",
+                "(?:pon(?:me)? )?otra (?:cancion|musica|tema|rola)|pon(?:me)? otra|(?:chanson |piste |musique )suivante",
         ),
         MediaAction.NEXT to mediaNoun(
             "(?:la )?siguiente|pasa(?:me)? (?:a )?(?:la )?siguiente|salta(?:r|la|lo)?|skip|next|proxima|" +
@@ -191,13 +191,13 @@ object CommandParser {
         ),
         MediaAction.PREVIOUS to media(
             "retrocede|(?:vuelve|regresa)(?: a)?(?: la)? anterior|(?:cancion |musica |tema )anterior|(?:regresa(?:r)?|vuelve)(?: a)?(?: la)? (?:cancion|musica|tema) anterior|" +
-                "pon(?:me)? (?:la )?anterior|volta(?: para)?(?: a)? (?:musica|cancao) anterior|(?:chanson |musique )precedente?",
+                "pon(?:me)? (?:la )?anterior|(?:pon(?:me)? )?la de antes|volta(?: para)?(?: a)? (?:musica|cancao) anterior|(?:chanson |musique )precedente?",
         ),
         MediaAction.PREVIOUS to mediaNoun(
             "(?:la )?anterior|regresa(?:r)?|vuelve(?: a)?(?: la)? anterior|previous|go back|(?:la |le )?precedente?|" +
                 "reviens(?: a)?(?: la)? precedente?|volta(?: para)?(?: a)?(?: anterior)?",
         ),
-        MediaAction.RESTART to media("play it again|replay|rejoue(?:r)?"),
+        MediaAction.RESTART to media("play it again|replay|rejoue(?:r)?|pon(?:la|lo) (?:de nuevo|otra vez)|repit(?:ela|elo)"),
         MediaAction.RESTART to mediaNoun(
             "repite|repetir|repeat|restart|start over|empieza(?: de nuevo| otra vez| desde el inicio)?|" +
                 "empezar de nuevo|desde el (?:inicio|principio)|del principio|desde el comienzo|from the beginning|recomeca(?:r)?|" +
@@ -205,12 +205,14 @@ object CommandParser {
         ),
         MediaAction.VOLUME_UP to media(
             "subele|subelo|subela|mas volumen|mas fuerte|mas alto|plus fort|plus haut|plus de volume|mais alto|mais forte|" +
-                "mais volume|louder|more volume|turn it up|volume up",
+                "mais volume|louder|more volume|turn it up|volume up|no se (?:escucha|oye)|(?:esta )?muy bajo|" +
+                "(?:sube|subele|subir)(?: (?:el|al|la))?(?: (?:volumen|musica))? (?:un )?toque(?:cito)?",
         ),
         MediaAction.VOLUME_UP to mediaNoun("sube|subir|aumenta(?:r)?|aumente|sobe|monte|augmente|turn up|increase|raise"),
         MediaAction.VOLUME_DOWN to media(
             "bajale|bajalo|bajala|menos volumen|mas bajo|menos fuerte|moins fort|moins de volume|plus bas|mais baixo|" +
-                "menos volume|turn it down|volume down|quieter|softer",
+                "menos volume|turn it down|volume down|quieter|softer|(?:esta )?muy (?:fuerte|alto)|" +
+                "(?:baja|bajale|bajar)(?: (?:el|al|la))?(?: (?:volumen|musica))? (?:un )?toque(?:cito)?",
         ),
         MediaAction.VOLUME_DOWN to mediaNoun(
             "baja|bajar|abaixa(?:r)?|abaixe|diminui(?:r)?|diminua|diminue|baisse|turn down|lower|reduce|reduis",
@@ -258,7 +260,7 @@ object CommandParser {
     private const val MUSIC_SEARCH_VERB =
         "me buscas|me busques|busca(?:me)?|buscar(?:me)?|buscas|busques?|encuentra(?:me)?|encuentras|encuentres?|encontrar(?:me)?"
     private const val MUSIC_OPEN_VERB = "abre(?:me)?|abrir(?:me)?"
-    private const val MUSIC_NOUN_WORDS = "cancion|canciones|musica|tema|temas|video|videos|clip|clips"
+    private const val MUSIC_NOUN_WORDS = "cancion|canciones|rola|rolas|musica|tema|temas|video|videos|clip|clips"
     private val MUSIC_REQUEST = Regex(
         """^(?:($MUSIC_PLAY_VERB)|($MUSIC_SEARCH_VERB)|($MUSIC_OPEN_VERB))\s+(?:(?:me|te|a|al)\s+)?""" +
             """(?:(?:el|la|los|las|un|una|unos|unas|algun|alguna|otro|otra|ese|esa|este|esta|mi|mis|tu|un poco de|algo de)\s+)*""" +

@@ -6,7 +6,7 @@ data class CleanedQuery(val query: String, val app: String = "", val kind: Query
 
 object QueryCleaner {
     private const val ARTICLES = "el|la|los|las|un|una|unos|unas|algo de|algo|the|a|an|some|le|les|une|des|o|os|um|uma|mi|mis|my"
-    private const val MUSIC_NOUNS = "cancion|canciones|musica|tema|temas|cancao|cancoes|song|songs|music|track|tracks|chanson|chansons|musique|artista|artist|artiste|album|disco"
+    private const val MUSIC_NOUNS = "cancion|canciones|musica|tema|temas|cancao|cancoes|rola|rolas|song|songs|music|track|tracks|chanson|chansons|musique|artista|artist|artiste|album|disco"
     private const val VIDEO_NOUNS = "video|videos|clip|clips|videoclip|vid"
     private const val OTHER_NOUNS = "lugar|sitio|place|lieu|lugares"
     private const val PREPS = "de|del|of|by|from|por|sobre|about|da|do|du|para|for"

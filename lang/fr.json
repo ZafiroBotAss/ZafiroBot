@@ -1468,5 +1468,11 @@
   "a {0}": "vers {0}",
   "elige uno": "choisis-en un",
   "Cálido y cercano: «Listo.» al hacer algo, una o dos frases al conversar.": "Chaleureux et proche : « Fait. » quand je fais quelque chose, une ou deux phrases en conversation.",
-  "Tardó mucho. Repítelo.": "Ça a pris trop de temps. Répète."
+  "Tardó mucho. Repítelo.": "Ça a pris trop de temps. Répète.",
+  "¿Quisiste decir {0}?": "Tu voulais dire {0} ?",
+  "¿Cuál: {0}?": "Lequel : {0} ?",
+  "Personas que nombras": "Personnes que tu nommes",
+  "Di «mi jefe» o «mamá» y Zafiro sabe a quién llamas. Se queda en el teléfono.": "Dis « mon chef » ou « maman » et Zafiro sait qui tu appelles. Ça reste sur le téléphone.",
+  "Cómo le dices": "Comment tu l'appelles",
+  "Nombre en tus contactos": "Nom dans tes contacts"
 }

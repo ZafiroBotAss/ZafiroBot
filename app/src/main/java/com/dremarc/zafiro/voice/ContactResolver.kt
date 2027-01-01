@@ -16,6 +16,28 @@ class ContactResolver(private val context: Context) {
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
+    /** Nombres de los contactos con teléfono, sin repetir; vacío sin permiso. Solo para corregir un nombre por sonido. */
+    suspend fun names(): List<String> {
+        if (!hasPermission()) return emptyList()
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val found = LinkedHashSet<String>()
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext() && found.size < MAX_ROWS) {
+                        cursor.getString(0)?.takeIf { it.isNotBlank() }?.let(found::add)
+                    }
+                }
+                found.toList()
+            }.getOrDefault(emptyList())
+        }
+    }
+
     suspend fun find(query: String): ResolvedContact? {
         if (!hasPermission() || query.isBlank()) return null
         return withContext(Dispatchers.IO) {
