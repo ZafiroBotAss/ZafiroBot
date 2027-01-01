@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import com.dremarc.zafiro.ui.common.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +35,11 @@ internal fun TranscriptCard() {
     val context = LocalContext.current
     val store = remember { TranscriptStore.get(context) }
     val corrections by store.corrections.collectAsStateWithLifecycle()
+    val artists by store.artists.collectAsStateWithLifecycle()
     var raw by remember { mutableStateOf(store.raw) }
+    var artist by remember { mutableStateOf("") }
+    var heardText by remember { mutableStateOf("") }
+    var meantText by remember { mutableStateOf("") }
 
     SectionCard(title = tr("Transcripción")) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -49,7 +54,41 @@ internal fun TranscriptCard() {
                 },
             )
             HorizontalDivider()
+            Text(tr("Artistas favoritos"), style = MaterialTheme.typography.titleSmall)
+            MutedText(tr("Ayudan a entender sus nombres al pedir música. Se quedan en el teléfono."))
+            artists.forEach { name ->
+                Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    val label = tr("Borrar «{0}»", name)
+                    TextButton(
+                        onClick = { store.removeArtist(name) },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
+                    ) { Text(tr("Borrar")) }
+                }
+            }
+            OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text(tr("Artista")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(
+                onClick = {
+                    store.addArtist(artist)
+                    artist = ""
+                },
+                enabled = artist.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(tr("Añadir artista")) }
+            HorizontalDivider()
             Text(tr("Correcciones aprendidas"), style = MaterialTheme.typography.titleSmall)
+            OutlinedTextField(value = heardText, onValueChange = { heardText = it }, label = { Text(tr("Lo que oye")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = meantText, onValueChange = { meantText = it }, label = { Text(tr("Lo que querías decir")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(
+                onClick = {
+                    if (store.addPair(heardText, meantText)) {
+                        heardText = ""
+                        meantText = ""
+                    }
+                },
+                enabled = heardText.isNotBlank() && meantText.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(tr("Añadir corrección")) }
             if (corrections.isEmpty()) {
                 MutedText(tr("Aún no hay. Si corriges una palabra de un dictado antes de enviarlo, Zafiro la recuerda."))
             } else {

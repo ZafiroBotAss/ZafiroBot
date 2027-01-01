@@ -250,6 +250,30 @@ object CommandParser {
             """(?:(?:sobre|acerca de|about|for|por|pour|de)\s+)?(.+)$""",
     )
 
+    // Formas verbales extra para pedir una canción: "pongas", "póngame", "oír", "me buscas"... Exigen un sustantivo
+    // musical (o de video) justo después, así "ponte a estudiar" o "pon el volumen al 50" no entran.
+    private const val MUSIC_PLAY_VERB =
+        "pon(?:er(?:me)?|ga(?:s|n|mos|me)?|te|me|le)?|reproduc(?:ir|e(?:me)?)|reproduzca(?:s|me)?|toc(?:ar(?:me)?|a(?:me)?)|toques?|" +
+            "dale play a|oir(?:me)?|oigas?|escuch(?:ar|a|es)(?:me)?|ver(?:me)?|veas?|mira(?:r)?|mires?"
+    private const val MUSIC_SEARCH_VERB =
+        "me buscas|me busques|busca(?:me)?|buscar(?:me)?|buscas|busques?|encuentra(?:me)?|encuentras|encuentres?|encontrar(?:me)?"
+    private const val MUSIC_OPEN_VERB = "abre(?:me)?|abrir(?:me)?"
+    private const val MUSIC_NOUN_WORDS = "cancion|canciones|musica|tema|temas|video|videos|clip|clips"
+    private val MUSIC_REQUEST = Regex(
+        """^(?:($MUSIC_PLAY_VERB)|($MUSIC_SEARCH_VERB)|($MUSIC_OPEN_VERB))\s+(?:(?:me|te|a|al)\s+)?""" +
+            """(?:(?:el|la|los|las|un|una|unos|unas|algun|alguna|otro|otra|ese|esa|este|esta|mi|mis|tu|un poco de|algo de)\s+)*""" +
+            """(?:(?:ultima|ultimo|nueva|nuevo|nuevas|nuevos|mejor|buena|buen|favorita|favorito)\s+)*""" +
+            """(($MUSIC_NOUN_WORDS)\b.*)$""",
+    )
+    private val TOPIC_WORD = Regex("""\b(?:sobre|acerca|about)\b""")
+    // "una canción de X" sin verbo (también lo que queda tras quitar el relleno "mira").
+    private val BARE_SONG = Regex("""^(?:(?:(?:una|la)\s+)?(?:cancion|musica)|un\s+tema)\s+(?:de|del)\s+(.+)$""")
+    private val OPEN_APP_AND = Regex(
+        """^(?:abre(?:me)?|abrir|open|abra|lanza(?:r)?|inicia(?:r)?)\s+(?:(?:la|el)\s+)?(?:(?:app|aplicacion)\s+(?:de\s+)?)?""" +
+            """(spotify|youtube music|yt music|youtube|deezer|amazon music|apple music)\s+y\s+(?:(?:luego|despues|ahi)\s+)?""" +
+            """(?:(pon(?:me)?|reproduce(?:me)?|toca|play)|(busca(?:me)?|search|encuentra(?:me)?))\s+(.+)$""",
+    )
+
     private val YES = setOf(
         "si", "yes", "yeah", "yep", "ok", "okay", "vale", "dale", "claro", "confirmo", "confirma", "confirmado",
         "adelante", "hazlo", "sim", "oui", "go", "afirmativo", "correcto", "envialo", "mandalo", "sure",
@@ -332,6 +356,16 @@ object CommandParser {
             val channel = m.group(1)
             if (channel.isNotEmpty()) return VoiceCommand.PlayVideo(channel)
         }
+        OPEN_APP_AND.find(folded)?.let { m ->
+            val verb = if (m.groups[2] != null) "pon" else "busca"
+            val sub = parse("$verb ${m.group(4)} en ${folded.substring(m.groups[1]!!.range)}")
+            if (sub is VoiceCommand.PlayMusic || sub is VoiceCommand.PlayVideo) return sub
+        }
+        MUSIC_REQUEST.find(folded)?.let { m -> musicRequest(m, original)?.let { return it } }
+        BARE_SONG.find(folded)?.let { m ->
+            val cleaned = QueryCleaner.clean(m.group(1))
+            if (cleaned.query.isNotEmpty() && QueryCleaner.isPlausible(cleaned.query)) return VoiceCommand.PlayMusic(cleaned.query, cleaned.app)
+        }
         if (VIDEO_WORD.containsMatchIn(folded) && (OPEN.containsMatchIn(folded) || PLAY.containsMatchIn(folded))) return null
         OPEN.find(folded)?.let { return VoiceCommand.OpenApp(appName(it.group(1))) }
         OPEN_SOFT.find(folded)?.let { m ->
@@ -348,6 +382,26 @@ object CommandParser {
         }
         SEARCH.find(folded)?.let { return searchCommand(it.group(1)) }
         return null
+    }
+
+    private fun musicRequest(m: MatchResult, original: String): VoiceCommand? {
+        val isSearch = m.groups[2] != null
+        val isOpen = m.groups[3] != null
+        val noun = m.groups[5]!!.value
+        val isVideo = noun.startsWith("video") || noun.startsWith("clip")
+        val tail = original.substring(m.groups[4]!!.range.first)
+        // Los videos solo se piden con "pon…" o "busca…"; "ver un video" y "abre un video" siguen su camino de siempre.
+        if (isVideo && (isOpen || (!isSearch && !m.groups[1]!!.value.startsWith("pon")))) return null
+        if (isVideo && !isSearch && TOPIC_WORD.containsMatchIn(fold(tail))) return null
+        val cleaned = QueryCleaner.clean(tail)
+        val query = if (fold(cleaned.query) == noun) "" else cleaned.query
+        if (isVideo) return if (query.isEmpty()) null else VoiceCommand.PlayVideo("", query, false)
+        if (query.isEmpty()) {
+            if (isOpen) return null
+            return if (isSearch) VoiceCommand.Reply(tr("¿Cuál?")) else VoiceCommand.PlayMusic("", cleaned.app)
+        }
+        if (isSearch && fold(cleaned.app) == "youtube") return VoiceCommand.PlayVideo("", query, false)
+        return VoiceCommand.PlayMusic(query, cleaned.app)
     }
 
     private fun numbers(text: String): String = if (SpanishNumbers.mentionsNumber(text)) SpanishNumbers.normalize(text) else text

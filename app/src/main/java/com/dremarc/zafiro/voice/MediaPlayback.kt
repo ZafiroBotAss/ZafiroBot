@@ -62,4 +62,14 @@ object PlaybackPolicy {
     }
 
     fun resultsMessage(query: String): String = tr("Te muestro los resultados de {0}.", query)
+
+    /** Lo que se responde nada más lanzar la orden: nunca afirma que suena; la voz dice solo «Listo.». */
+    fun searchIntentResult(query: String, appName: String?): ActionResult =
+        ActionResult(true, searchIntentMessage(query, appName, confirmed = false), detail = "")
+
+    fun videoResult(title: String, channel: String): ActionResult =
+        ActionResult(true, videoMessage(title, channel, confirmed = false), detail = "")
+
+    fun resultsResult(query: String): ActionResult =
+        ActionResult(true, resultsMessage(query), detail = SpokenDetail.youTubeResults())
 }

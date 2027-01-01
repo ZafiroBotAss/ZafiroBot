@@ -10,6 +10,9 @@ import com.dremarc.zafiro.ZafiroApplication
 import com.dremarc.zafiro.system.InstalledApps
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Arma la lista de palabras hacia las que se inclina el reconocedor. Pura. */
@@ -17,16 +20,32 @@ object VocabularyBuilder {
     const val MAX = 100
     private const val MAX_LEN = 40
 
-    /** Por prioridad: lo que el usuario corrigió, nombres de la memoria, contactos y apps. Sin repetidos. */
-    fun build(corrected: List<String>, memoryNames: List<String>, contacts: List<String>, apps: List<String>, cap: Int = MAX): List<String> {
+    /** Huecos que solo usan los artistas favoritos; el resto de la lista nunca los ocupa. */
+    const val RESERVED_FAVOURITES = FavouriteArtists.MAX
+
+    /**
+     * Por prioridad: artistas favoritos (con huecos reservados), lo que el usuario corrigió, nombres
+     * de la memoria, contactos y apps. Sin repetidos y como mucho [cap].
+     */
+    fun build(
+        corrected: List<String>,
+        memoryNames: List<String>,
+        contacts: List<String>,
+        apps: List<String>,
+        cap: Int = MAX,
+        favourites: List<String> = emptyList(),
+    ): List<String> {
         val seen = HashSet<String>()
         val out = ArrayList<String>(cap)
-        for (word in corrected + memoryNames + contacts + apps) {
+        fun add(word: String, limit: Int) {
             val clean = word.trim().replace(SPACES, " ")
-            if (clean.length !in 2..MAX_LEN || !clean.any(Char::isLetter)) continue
+            if (out.size >= limit || clean.length !in 2..MAX_LEN || !clean.any(Char::isLetter)) return
             if (seen.add(clean.lowercase())) out += clean
-            if (out.size >= cap) break
         }
+        val reserved = minOf(RESERVED_FAVOURITES, cap)
+        for (word in favourites) add(word, reserved)
+        // Los huecos que los favoritos no usan los aprovecha el resto.
+        for (word in corrected + memoryNames + contacts + apps) add(word, cap)
         return out
     }
 
@@ -41,45 +60,68 @@ object VocabularyBuilder {
 }
 
 /**
- * Vocabulario del teléfono, en caché. Se rehace en un hilo aparte como mucho cada media hora y solo
- * cuando se va a escuchar: nada corre en segundo plano por su cuenta. Los contactos solo si el
+ * Vocabulario del teléfono, en caché. Se rehace en un hilo aparte como mucho cada media hora, o
+ * en cuanto cambian los artistas favoritos o las correcciones ([invalidate]), y solo cuando se va a
+ * escuchar: nada corre en segundo plano por su cuenta. La primera vez se espera un momento a que
+ * termine, para que la primera escucha ya lo lleve (antes volvía vacío). Los contactos solo si el
  * permiso ya está dado; nunca se pide aquí.
  */
 object SpeechVocabulary {
     private const val TTL_MS = 30 * 60_000L
+    private const val FIRST_WAIT_MS = 1500L
     private const val MAX_CONTACTS = 60
     private const val MAX_APPS = 40
 
     @Volatile private var cached: List<String> = emptyList()
     @Volatile private var builtAt = 0L
+    @Volatile private var builtVersion = -1
+    @Volatile private var inflight: Future<*>? = null
+    private val version = AtomicInteger(0)
     private val building = AtomicBoolean(false)
     private val worker by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "zafiro-vocab").apply { isDaemon = true } } }
 
-    /** Lo que haya ahora (puede ir vacío la primera vez); si está viejo, se rehace para la próxima. */
+    /** Algo cambió (favoritos o correcciones): la próxima escucha rehace la lista. */
+    fun invalidate() {
+        version.incrementAndGet()
+    }
+
+    /** La lista de ahora; si está vieja o cambió algo, se rehace para la próxima. Si es la primera vez o algo cambió, espera un poco a la nueva. */
     fun current(context: Context): List<String> {
         val now = SystemClock.elapsedRealtime()
-        if ((builtAt == 0L || now - builtAt > TTL_MS) && building.compareAndSet(false, true)) {
-            val app = context.applicationContext
-            worker.execute {
-                try {
-                    cached = load(app)
-                    builtAt = SystemClock.elapsedRealtime()
-                } finally {
-                    building.set(false)
-                }
-            }
+        val changed = builtAt == 0L || builtVersion != version.get()
+        if (changed || now - builtAt > TTL_MS) {
+            val job = start(context.applicationContext)
+            // Primera vez o cambio de favoritos/correcciones: esta escucha ya debe llevar la lista nueva.
+            if (changed && job != null) runCatching { job.get(FIRST_WAIT_MS, TimeUnit.MILLISECONDS) }
         }
         return cached
     }
 
+    private fun start(app: Context): Future<*>? {
+        if (!building.compareAndSet(false, true)) return inflight
+        val job = worker.submit(Runnable {
+            try {
+                val seen = version.get()
+                cached = load(app)
+                builtVersion = seen
+                builtAt = SystemClock.elapsedRealtime()
+            } finally {
+                building.set(false)
+            }
+        })
+        inflight = job
+        return job
+    }
+
     private fun load(context: Context): List<String> {
-        val corrected = TranscriptStore.get(context).corrections.value.map { it.meant }
+        val store = TranscriptStore.get(context)
+        val corrected = store.corrections.value.map { it.meant }
         val memory = runCatching {
             val service = (context as? ZafiroApplication)?.container?.memoryService
             if (service != null && service.enabled()) runBlocking { VocabularyBuilder.names(service.list().map { it.text }) } else emptyList()
         }.getOrDefault(emptyList())
         val apps = runCatching { InstalledApps(context).list().map { it.label }.take(MAX_APPS) }.getOrDefault(emptyList())
-        return VocabularyBuilder.build(corrected, memory, contacts(context), apps)
+        return VocabularyBuilder.build(corrected, memory, contacts(context), apps, favourites = store.artists.value)
     }
 
     private fun contacts(context: Context): List<String> {

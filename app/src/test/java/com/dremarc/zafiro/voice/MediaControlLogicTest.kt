@@ -39,27 +39,27 @@ class MediaControlLogicTest {
 
     @Test
     fun pauseClaimsSuccessOnlyWhenPlaybackStopped() {
-        assertEquals(ActionResult(true, "Música en pausa."), MediaControlLogic.pauseResult(wasActive = true, stillActive = false))
+        assertEquals(ActionResult(true, "Música en pausa.", ""), MediaControlLogic.pauseResult(wasActive = true, stillActive = false))
         assertEquals(ActionResult(false, "Lo pedí, pero sigue sonando."), MediaControlLogic.pauseResult(wasActive = true, stillActive = true))
     }
 
     @Test
     fun stopClaimsSuccessOnlyWhenPlaybackStopped() {
         assertEquals(ActionResult(false, "No hay nada sonando."), MediaControlLogic.stopResult(wasActive = false, stillActive = false))
-        assertEquals(ActionResult(true, "Música parada."), MediaControlLogic.stopResult(wasActive = true, stillActive = false))
+        assertEquals(ActionResult(true, "Música parada.", ""), MediaControlLogic.stopResult(wasActive = true, stillActive = false))
         assertEquals(ActionResult(false, "Lo pedí, pero sigue sonando."), MediaControlLogic.stopResult(wasActive = true, stillActive = true))
     }
 
     @Test
     fun resumeOnlyClaimsContinuationWhenMusicIsActive() {
-        assertEquals(ActionResult(true, "Continúo la música."), MediaControlLogic.resumeResult(active = true))
+        assertEquals(ActionResult(true, "Continúo la música.", ""), MediaControlLogic.resumeResult(active = true))
         assertEquals(ActionResult(false, "No hay nada que continuar."), MediaControlLogic.resumeResult(active = false))
     }
 
     @Test
     fun skipAndRestartOnlyReportWhatWasRequested() {
-        assertEquals(ActionResult(true, "He pedido la siguiente canción."), MediaControlLogic.skipResult(next = true))
-        assertEquals(ActionResult(true, "He pedido la canción anterior."), MediaControlLogic.skipResult(next = false))
+        assertEquals(ActionResult(true, "He pedido la siguiente canción.", ""), MediaControlLogic.skipResult(next = true))
+        assertEquals(ActionResult(true, "He pedido la canción anterior.", ""), MediaControlLogic.skipResult(next = false))
         assertTrue(MediaControlLogic.restartResult().message.startsWith("He pedido"))
     }
 
@@ -75,17 +75,17 @@ class MediaControlLogicTest {
 
     @Test
     fun volumeClaimsChangeOnlyWhenLevelMoved() {
-        assertEquals(ActionResult(true, "Subo el volumen."), MediaControlLogic.volumeResult(up = true, before = 5, after = 6))
-        assertEquals(ActionResult(true, "Bajo el volumen."), MediaControlLogic.volumeResult(up = false, before = 5, after = 4))
+        assertEquals(ActionResult(true, "Subo el volumen.", ""), MediaControlLogic.volumeResult(up = true, before = 5, after = 6))
+        assertEquals(ActionResult(true, "Bajo el volumen.", ""), MediaControlLogic.volumeResult(up = false, before = 5, after = 4))
         assertEquals(ActionResult(false, "El volumen ya está al máximo."), MediaControlLogic.volumeResult(up = true, before = 15, after = 15))
         assertEquals(ActionResult(false, "El volumen ya está al mínimo."), MediaControlLogic.volumeResult(up = false, before = 0, after = 0))
     }
 
     @Test
     fun muteReportsWhatTheSystemSays() {
-        assertEquals(ActionResult(true, "Silencio la música."), MediaControlLogic.muteResult(mute = true, muted = true))
+        assertEquals(ActionResult(true, "Silencio la música.", ""), MediaControlLogic.muteResult(mute = true, muted = true))
         assertEquals(ActionResult(false, "No he podido silenciar la música."), MediaControlLogic.muteResult(mute = true, muted = false))
-        assertEquals(ActionResult(true, "Vuelvo a poner el sonido."), MediaControlLogic.muteResult(mute = false, muted = false))
+        assertEquals(ActionResult(true, "Vuelvo a poner el sonido.", ""), MediaControlLogic.muteResult(mute = false, muted = false))
         assertEquals(ActionResult(false, "No he podido quitar el silencio."), MediaControlLogic.muteResult(mute = false, muted = true))
     }
 
@@ -135,5 +135,37 @@ class MediaControlLogicTest {
             "Suena Lofi.",
             MediaControlLogic.whatPlayingResult(NowPlaying("Lofi", "", ""), active = false, needsPermission = false).message,
         )
+    }
+
+    @Test
+    fun everyDoneCommandSpeaksJustListoButKeepsTheFullMessage() {
+        val done = listOf(
+            MediaControlLogic.pauseResult(wasActive = true, stillActive = false),
+            MediaControlLogic.stopResult(wasActive = true, stillActive = false),
+            MediaControlLogic.resumeResult(active = true),
+            MediaControlLogic.skipResult(next = true),
+            MediaControlLogic.restartResult(),
+            MediaControlLogic.volumeResult(up = true, before = 1, after = 2),
+            MediaControlLogic.muteResult(mute = true, muted = true),
+        )
+        done.forEach {
+            assertEquals(it.message, "", it.detail)
+            assertEquals("Listo.", it.brief())
+            assertTrue(it.message.length > "Listo.".length)
+        }
+    }
+
+    @Test
+    fun failuresAndQuestionsKeepTheirOwnText() {
+        val others = listOf(
+            MediaControlLogic.pauseResult(wasActive = false, stillActive = false),
+            MediaControlLogic.volumeResult(up = true, before = 15, after = 15),
+            MediaControlLogic.whatPlayingResult(NowPlaying("Lofi", "", ""), active = true, needsPermission = false),
+            MediaControlLogic.whatPlayingResult(null, active = false, needsPermission = false),
+        )
+        others.forEach {
+            assertNull(it.message, it.detail)
+            assertNull(it.brief())
+        }
     }
 }

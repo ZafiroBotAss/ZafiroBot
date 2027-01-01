@@ -280,7 +280,7 @@ class AppControlRunner(
         } finally {
             confirmer.close()
         }
-        return ActionResult(true, tr("Listo, terminé en {0}.", app))
+        return ActionResult(true, tr("Listo, terminé en {0}.", app), detail = "")
     }
 
     private fun problem(app: String, packageName: String): String? {

@@ -205,7 +205,7 @@ private class AndroidSession(
             }
             override fun onResults(results: Bundle?) {
                 release()
-                callbacks.onFinal(results.first())
+                callbacks.onFinal(results.best(context))
             }
             override fun onError(error: Int) {
                 release()
@@ -226,6 +226,16 @@ private class AndroidSession(
         recognizer = null
     }
 
+    /**
+     * Con varias alternativas del reconocedor (hasta 5; muchos motores solo dan una), en una orden de
+     * música se prefiere la que suena a un artista favorito. Si no, la primera. Nunca se registran.
+     */
+    private fun Bundle?.best(context: Context): String? {
+        val all = this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().filter { it.isNotBlank() }
+        val favourites = if (all.size > 1) TranscriptStore.get(context).artists.value else emptyList()
+        return ArtistPreference.pick(all, favourites)
+    }
+
     private fun Bundle?.first(): String? =
         this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
 }
@@ -235,7 +245,7 @@ internal fun intent(request: SpeechRequest, offline: Boolean): Intent =
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, request.languageTag)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         if (offline) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         request.completeSilenceMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, it) }
         request.possiblyCompleteMs?.let { putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, it) }

@@ -48,6 +48,7 @@ object AiActionParser {
         Earlier turns, if any, are only context to resolve references like "it" or "there": act only on the latest
         request and never repeat an earlier action unless the latest request asks for it.
         If you cannot tell what the user wants, prefer reply with a short clarifying question over none.
+        Never add a reply that announces or confirms a phone action ("abriendo WhatsApp", "listo", "alarm set"): the app already says it. Use reply only to answer a question or to ask one.
         Use web_search or search only when the user asks to search, or the answer needs live data (weather, news, prices).
         Use youtube_video for "latest/newest video of X" (which=latest) or "the video of X about Y" (which=search); play_music is only for songs.
         Slot rules for search, web_search, play_music and youtube_video: "query" is ONLY the thing to look for (artist, song, topic or place).

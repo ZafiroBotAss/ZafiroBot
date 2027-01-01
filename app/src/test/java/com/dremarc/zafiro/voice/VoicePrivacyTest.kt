@@ -36,7 +36,9 @@ class VoicePrivacyTest {
         val module = if (File(here, "src/main/AndroidManifest.xml").exists()) here else File(here, "app")
         val source = File(module, "src/main/java/com/dremarc/zafiro/voice/VoiceController.kt").readText()
         assertTrue(source.contains("usedPhoneData = data.personal"))
-        assertTrue(source.contains("say(message, listenAfter = false, private = speakPrivately)"))
+        // La voz dice el texto corto (spokenText); la regla de privacidad es la misma que antes.
+        assertTrue(source.contains("say(spokenText, listenAfter = false, private = speakPrivately)"))
         assertFalse(source.contains("say(message, listenAfter = false, private = private)"))
+        assertFalse(source.contains("say(spokenText, listenAfter = false, private = private)"))
     }
 }
