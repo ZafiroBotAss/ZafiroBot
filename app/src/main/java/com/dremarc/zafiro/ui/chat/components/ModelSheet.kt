@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import androidx.compose.runtime.remember
+import com.dremarc.zafiro.ui.common.TornPaperShape
+import com.dremarc.zafiro.ui.common.pencilBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,8 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import com.dremarc.zafiro.ui.common.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +63,7 @@ fun ModelChoiceChip(label: String, onClick: () -> Unit, modifier: Modifier = Mod
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = "$description: $label" },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         color = Color.Transparent,
         contentColor = Arena.textPrimary,
     ) {
@@ -73,8 +75,7 @@ fun ModelChoiceChip(label: String, onClick: () -> Unit, modifier: Modifier = Mod
         ) {
             Box(
                 Modifier
-                    .clip(CircleShape)
-                    .background(Arena.sand)
+                    .pencilBox(Arena.textSecondary, width = 1.6.dp)
                     .padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs + 2.dp, bottom = Spacing.xs + 2.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,21 +122,18 @@ fun ArenaModelSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = MaterialTheme.shapes.extraLarge.copy(
-            bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp),
-            bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp),
-        ),
-        containerColor = Arena.card,
+        shape = remember { TornPaperShape() },
+        containerColor = Arena.background,
         contentColor = Arena.textPrimary,
-        scrimColor = Arena.textPrimary.copy(alpha = 0.4f),
+        scrimColor = Color.Black.copy(alpha = 0.5f),
         tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 Modifier
-                    .padding(vertical = Spacing.md)
+                    .padding(vertical = Spacing.lg)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(Arena.border.copy(alpha = 0.3f))
+                    .background(Arena.border)
                     .semantics { contentDescription = tr("Arrastra para cerrar") },
             )
         },
@@ -193,11 +191,6 @@ fun ArenaModelSheet(
             Button(
                 onClick = { close { onSelect(AppSettings.ENGINE_AUTO, null) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = Spacing.md),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Arena.accentFilled,
-                    contentColor = Arena.onAccent,
-                ),
             ) {
                 Text(tr("Usar Auto"), style = MaterialTheme.typography.labelLarge)
             }

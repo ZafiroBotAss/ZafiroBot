@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import androidx.compose.foundation.layout.Box
+import com.dremarc.zafiro.ui.common.pencilBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,11 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material3.Button
+import com.dremarc.zafiro.ui.common.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import com.dremarc.zafiro.ui.common.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,11 +65,7 @@ fun TaskCard(messageId: Long, proposal: TaskProposal, actions: TaskActions) {
         checked = true
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+    Box(Modifier.fillMaxWidth().pencilBox(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surfaceContainer, seed = 8)) {
         Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Icon(

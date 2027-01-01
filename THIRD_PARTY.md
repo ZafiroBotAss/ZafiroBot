@@ -13,7 +13,7 @@ Textos de las licencias GPL: `docs/licenses/`.
 
 Librerías `terminal-emulator` y `terminal-view` de termux-app v0.118.3: Apache 2.0.
 
-Tipografías incluidas en `app/src/main/res/font/`, bajo SIL Open Font License 1.1: Manrope (`docs/licenses/OFL-Manrope.txt`), Inter, Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter (`docs/licenses/OFL-Inter.txt`) y Newsreader, Copyright 2020 The Newsreader Project Authors, https://github.com/productiontype/Newsreader (`docs/licenses/OFL-Newsreader.txt`).
+Tipografías incluidas en `app/src/main/res/font/`, bajo SIL Open Font License 1.1: Gochi Hand (`docs/licenses/OFL-GochiHand.txt`) y Patrick Hand (`docs/licenses/OFL-PatrickHand.txt`), las dos desde https://github.com/google/fonts.
 
 ## Catálogo de proveedores y logos
 

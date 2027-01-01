@@ -1,8 +1,8 @@
 package com.dremarc.zafiro.ui.chat
 
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.paperSheet
 import com.dremarc.zafiro.ui.common.ZIcons
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.R
 import com.dremarc.zafiro.ui.chat.components.WhatsAppActions
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.Manifest
@@ -36,12 +35,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import com.dremarc.zafiro.ui.anim.PiscesLoader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.dremarc.zafiro.ui.common.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -79,7 +77,6 @@ import com.dremarc.zafiro.ui.theme.Arena
 import com.dremarc.zafiro.ui.chat.components.ArenaModelSheet
 import com.dremarc.zafiro.ui.chat.components.ModelChoiceChip
 import com.dremarc.zafiro.ui.chat.components.engineLabel
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -214,8 +211,6 @@ fun ChatScreen(
     }
 
     Scaffold(
-        containerColor = Arena.background,
-        contentColor = Arena.textPrimary,
         topBar = {
             ChatTopBar(
                 conversation = state.conversations.firstOrNull { it.id == state.activeConversationId },
@@ -314,7 +309,7 @@ fun ChatScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             ) {
-                                PiscesLoader(size = 18.dp)
+                                PiscesLoader(size = 36.dp)
                                 Text(tr("Generando imagen…"), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -408,7 +403,7 @@ private fun ChatTopBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Arena.background)
+            .paperSheet()
             .statusBarsPadding()
             .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -422,7 +417,7 @@ private fun ChatTopBar(
             color = Arena.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs),
+            modifier = Modifier.weight(1f).padding(horizontal = Spacing.sm),
         )
         if (onConnections != null) {
             // Con etiqueta: el icono de enlace solo no decía a dónde lleva.
@@ -472,7 +467,7 @@ private fun EmptyChat(modifier: Modifier = Modifier, onSuggestion: (String) -> U
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        PiscesLoader(size = 64.dp, animating = false)
+        PiscesLoader(size = 120.dp, animating = false)
         Text(
             tr("Empieza una conversación"),
             style = MaterialTheme.typography.headlineSmall,
@@ -491,8 +486,7 @@ private fun EmptyChat(modifier: Modifier = Modifier, onSuggestion: (String) -> U
             suggestions.forEach { text ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .clip(MaterialTheme.shapes.extraLarge)
-                        .background(Arena.card)
+                        .pencilBox(Arena.textSecondary, Arena.card, seed = text.length)
                         .clickable(role = androidx.compose.ui.semantics.Role.Button) { onSuggestion(text) }
                         .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,

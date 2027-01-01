@@ -1,5 +1,12 @@
 package com.dremarc.zafiro.ui.voice
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.height
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.common.pencilUnderline
+import com.dremarc.zafiro.ui.common.paperSheet
+import com.dremarc.zafiro.ui.common.PencilWave
+import com.dremarc.zafiro.ui.common.TornPaperShape
 import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -43,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -59,8 +64,6 @@ import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.anim.AssistantOrb
 import com.dremarc.zafiro.ui.common.GlowButton
 import com.dremarc.zafiro.ui.common.ZIcons
-import com.dremarc.zafiro.ui.theme.OnSapphire
-import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
 import com.dremarc.zafiro.voice.VoiceController
 import com.dremarc.zafiro.voice.VoiceStatus
@@ -128,7 +131,6 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
 
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val minHeight = (screenHeight * HEIGHT_FRACTION).toInt().coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP).dp
-    val colors = MaterialTheme.colorScheme
 
     // Cerrar a propósito corta todo; si el panel se va al abrirse otra app, lo pendiente se dice.
     val close = {
@@ -140,25 +142,30 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
     ModalBottomSheet(
         onDismissRequest = close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = Radius.sheet + 8.dp, topEnd = Radius.sheet + 8.dp),
-        containerColor = colors.surfaceContainerLow.copy(alpha = 0.94f),
+        // Una hoja arrancada del cuaderno: borde roto arriba y cuadrícula, negra o blanca según Ajustes.
+        shape = remember { TornPaperShape() },
+        containerColor = Arena.background,
+        contentColor = Arena.textPrimary,
         scrimColor = Color.Black.copy(alpha = 0.16f),
+        dragHandle = null,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .background(Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.10f), Color.Transparent)))
+                .paperSheet()
                 .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.md),
+                .padding(top = Spacing.lg, bottom = Spacing.md),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    statusText(status),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
+                Box(Modifier.weight(1f)) {
+                    Text(
+                        statusText(status),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Arena.textPrimary,
+                        modifier = Modifier.pencilUnderline(Arena.textPrimary, overhang = 4.dp),
+                    )
+                }
                 IconButton(onClick = close) {
                     Icon(Icons.Filled.Close, contentDescription = tr("Cerrar"))
                 }
@@ -174,12 +181,19 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                     onClick = {
                         when (status) {
                             VoiceStatus.Listening -> controller.stopListening()
+                            // Pensando: tocar cancela la petición. Antes abría el micrófono con la respuesta en camino.
+                            VoiceStatus.Thinking -> controller.stopListening()
                             VoiceStatus.Speaking -> controller.interrupt()
                             else -> begin()
                         }
                     },
                 )
-                PanelText(line = { line }, status = { status }, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    PanelText(line = { line }, status = { status }, modifier = Modifier.weight(1f, fill = false))
+                    if (status == VoiceStatus.Listening) {
+                        PencilWave({ amplitude.value }, Modifier.fillMaxWidth().height(40.dp).clearAndSetSemantics { })
+                    }
+                }
             }
             // Botón Callar: corta la voz y vuelve a escucharte.
             if (status == VoiceStatus.Speaking && !pending) {
@@ -203,7 +217,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
 @Composable
 private fun PanelText(line: () -> PanelLine, status: () -> VoiceStatus, modifier: Modifier = Modifier) {
     val current = line()
-    val hint = tr("Toca el orbe y habla")
+    val hint = tr("Toca los peces y habla")
     val text = if (current.kind == PanelLineKind.Hint) {
         when (status()) {
             VoiceStatus.Idle -> hint
@@ -246,17 +260,18 @@ private fun statusText(status: VoiceStatus): String = when (status) {
 private fun MiniOrb(status: () -> VoiceStatus, amplitude: State<Float>, onClick: () -> Unit) {
     val current = status()
     val description = tr("Asistente de voz")
+    // Lo que hará el toque, para TalkBack. Reposo y error no llevan etiqueta: abren el micrófono.
+    val action = when (current) {
+        VoiceStatus.Listening -> tr("Parar")
+        VoiceStatus.Thinking -> tr("Cancelar")
+        VoiceStatus.Speaking -> tr("Callar")
+        else -> null
+    }
     Box(
-        Modifier.size(76.dp).clip(CircleShape).semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
+        Modifier.size(120.dp).clip(CircleShape).semantics { contentDescription = description }
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         AssistantOrb(status = current, amplitude = { amplitude.value }, modifier = Modifier.fillMaxSize())
-        Icon(
-            imageVector = if (current == VoiceStatus.Listening) ZIcons.Stop else ZIcons.Mic,
-            contentDescription = null,
-            tint = OnSapphire,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }

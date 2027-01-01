@@ -521,7 +521,7 @@
  "Te muestro los resultados de {0}.": "Here are the results for {0}.",
  "Temporizador de {0} puesto.": "{0} timer set.",
  "Tienes {0} apps: {1}.": "You have {0} apps: {1}.",
- "Toca el orbe y habla": "Tap the orb and speak",
+ "Toca los peces y habla": "Tap the fish and speak",
  "Voz": "Voice",
  "música": "music",
  "y {0} más.": "and {0} more.",
@@ -1437,5 +1437,11 @@
   "Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.": "Yes. Ask me as an order, for example: «open WhatsApp» or «send a message to my mum saying I'm on my way». Alarms work by voice.",
   "IA en el teléfono (Qwen): responde sin internet": "On-phone AI (Qwen): answers without internet",
   "Órdenes escritas en el chat: abrir apps, llamar y preparar mensajes": "Typed orders in chat: open apps, call and draft messages",
-  "Memoria en tu carpeta de notas y avisos de batería y de mañana": "Memory in your notes folder, plus battery and tomorrow alerts"
+  "Memoria en tu carpeta de notas y avisos de batería y de mañana": "Memory in your notes folder, plus battery and tomorrow alerts",
+ "Hoja": "Sheet",
+ "Negra": "Black",
+ "Blanca": "White",
+ "El color del papel de toda la app. La Terminal siempre es negra.": "The paper colour for the whole app. The Terminal is always black.",
+ "Encendido": "On",
+ "Apagado": "Off"
 }

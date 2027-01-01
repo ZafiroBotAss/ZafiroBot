@@ -11,9 +11,9 @@ import com.dremarc.zafiro.voice.ConfirmationLevel
 import com.dremarc.zafiro.voice.ConfirmationPolicy
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.dremarc.zafiro.ui.common.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

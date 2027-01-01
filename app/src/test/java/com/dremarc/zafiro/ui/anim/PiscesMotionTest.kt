@@ -1,91 +1,58 @@
 package com.dremarc.zafiro.ui.anim
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.sin
 
 class PiscesMotionTest {
 
-    private fun at(frame: Float) = piscesPose(frame / 264f)
-
     @Test
-    fun loopsSeamlessly() {
-        val start = piscesPose(0f)
-        val end = piscesPose(1f)
-        assertEquals(cos(start.rotation), cos(end.rotation), 1e-4f)
-        assertEquals(sin(start.rotation), sin(end.rotation), 1e-4f)
-        assertEquals(start.blueX, end.blueX, 1e-4f)
-        assertEquals(start.blueY, end.blueY, 1e-4f)
-        assertEquals(0f, start.rotation, 1e-4f)
+    fun pencilDrawsTheFishBeforeTheySwim() {
+        val start = loadingPose(0)
+        assertEquals(0f, start.firstDrawn, 0f)
+        assertEquals(0f, start.secondDrawn, 0f)
+        assertEquals(0f, start.turn, 0f)
+        val drawn = loadingPose(1500)
+        assertEquals(1f, drawn.firstDrawn, 0f)
+        assertEquals(1f, drawn.secondDrawn, 0f)
+        assertNull(drawn.gap)
+    }
+
+    /** Negativo es al revés del reloj, porque en pantalla la y crece hacia abajo. */
+    @Test
+    fun turnsCounterclockwiseOnceEverySixSeconds() {
+        var last = loadingPose(0).turn
+        for (ms in 50L..20_000L step 50L) {
+            val turn = loadingPose(ms).turn
+            assertTrue("a los $ms ms", turn <= last)
+            last = turn
+        }
+        assertEquals(-GuppyGeometry.TAU, loadingPose(12_000).turn - loadingPose(12_000L - TURN_MS).turn, 1e-3f)
     }
 
     @Test
-    fun rotationIsMonotonicWithTwoTurnsThenOneMore() {
-        var last = -1f
-        for (i in 0..264) {
-            val r = at(i.toFloat()).rotation
-            assertTrue("frame $i", r >= last - 1e-4f)
-            last = r
-        }
-        assertEquals(4 * PI.toFloat(), at(112f).rotation, 1e-3f)
-        assertEquals(4 * PI.toFloat(), at(192f).rotation, 1e-3f)
-        assertEquals(6 * PI.toFloat(), at(264f).rotation, 1e-3f)
-    }
-
-    @Test
-    fun noSplitOutsideTheMiddlePhases() {
-        for (f in listOf(0f, 50f, 112f, 192f, 230f, 264f)) {
-            val p = at(f)
-            assertEquals("frame $f", 0f, hypot(p.blueX, p.blueY), 1e-4f)
-        }
-    }
-
-    @Test
-    fun maximumSplitIsDiagonalAtFrame152() {
-        val p = at(152f)
-        assertEquals(SPLIT_DISTANCE, p.blueX, 1e-3f)
-        assertEquals(-SPLIT_DISTANCE, p.blueY, 1e-3f)
-        assertEquals(SPLIT_DISTANCE * Math.sqrt(2.0).toFloat(), hypot(p.blueX, p.blueY), 1e-2f)
-        assertEquals(-p.blueX, p.cyanX, 1e-6f)
-        assertEquals(-p.blueY, p.cyanY, 1e-6f)
-    }
-
-    @Test
-    fun splitGrowsThenShrinksContinuously() {
-        var last = 0f
-        for (f in 112..152) {
-            val d = hypot(at(f.toFloat()).blueX, at(f.toFloat()).blueY)
-            assertTrue("out $f", d >= last - 1e-4f)
-            last = d
-        }
-        for (f in 152..192) {
-            val d = hypot(at(f.toFloat()).blueX, at(f.toFloat()).blueY)
-            assertTrue("back $f", d <= last + 1e-4f)
-            last = d
-        }
-        var prev = at(0f)
-        for (i in 1..2640) {
-            val p = piscesPose(i / 2640f)
-            assertTrue(hypot(p.blueX - prev.blueX, p.blueY - prev.blueY) < 2f)
-            assertTrue(p.rotation - prev.rotation < 0.2f)
-            prev = p
+    fun loadingNeverJumps() {
+        var previous = loadingPose(0)
+        for (ms in 16L..12_000L step 16L) {
+            val pose = loadingPose(ms)
+            for (fish in 0..1) assertEquals("giro a los $ms ms", previous.turnOf(fish), pose.turnOf(fish), 0.03f)
+            assertEquals("nado a los $ms ms", previous.alive, pose.alive, 0.05f)
+            previous = pose
         }
     }
 
     @Test
-    fun cubicCurveHitsEndpointsAndIsMonotonic() {
-        val curve = CubicCurve(0.5f, 0f, 0.3f, 1f)
-        assertEquals(0f, curve(0f), 1e-6f)
-        assertEquals(1f, curve(1f), 1e-6f)
-        var last = 0f
-        for (i in 1..100) {
-            val y = curve(i / 100f)
-            assertTrue(y >= last - 1e-5f)
-            last = y
+    fun lineIsRedrawnEightTimesASecond() {
+        assertEquals(6, (0L until 750L step 125L).map { swimmingPose(it).redraw }.distinct().size)
+        assertEquals(swimmingPose(0).redraw, swimmingPose(750).redraw)
+    }
+
+    @Test
+    fun retracedStretchStaysInTheOutline() {
+        for (ms in 0L..9000L step 40L) {
+            val pose = swimmingPose(ms)
+            for (fish in 0..1) assertTrue(pose.gapOf(fish)!! in 0f..1f)
         }
     }
 }

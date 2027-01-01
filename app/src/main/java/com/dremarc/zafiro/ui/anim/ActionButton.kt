@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.ui.anim
 
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.common.pencilCircle
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -12,22 +14,18 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -45,13 +43,12 @@ fun actionModeFor(isStreaming: Boolean, canSend: Boolean): ActionMode = when {
     else -> ActionMode.Mic
 }
 
-private val Terracotta = Color(0xFF1D4FD7) // zafiro (nombre heredado)
 private val MorphEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 private const val MorphMillis = 220
 private const val RippleMillis = 1400
 
 /**
- * Botón de acción del chat: micrófono, enviar o detener en un mismo disco zafiro.
+ * Botón de acción del chat: micrófono, enviar o detener en un mismo círculo a lápiz relleno de zafiro.
  * Los iconos se funden con escala y giro; con `listening` salen dos ondas suaves.
  */
 @Composable
@@ -87,8 +84,7 @@ fun ActionButton(
                     scaleY = press
                     alpha = if (enabled) 1f else 0.38f
                 }
-                .clip(CircleShape)
-                .background(Terracotta),
+                .pencilCircle(Arena.accentText, Arena.accentFilled, width = 1.6.dp),
             contentAlignment = Alignment.Center,
         ) {
             ModeIcon(ZIcons.Mic, mode == ActionMode.Mic, reduce, -45f)
@@ -109,7 +105,7 @@ private fun ModeIcon(icon: ImageVector, active: Boolean, reduce: Boolean, turn: 
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White,
+            tint = Arena.onAccent,
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer {
@@ -132,12 +128,13 @@ private fun Ripples() {
         animationSpec = infiniteRepeatable(tween(RippleMillis, easing = LinearEasing), RepeatMode.Restart),
         label = "ripplePhase",
     )
+    val wave = Arena.accentFilled
     Canvas(Modifier.fillMaxSize()) {
         val base = 20.dp.toPx()
         val reach = size.minDimension / 2f
         listOf(phase, (phase + 0.5f) % 1f).forEach { t ->
             drawCircle(
-                color = Terracotta.copy(alpha = 0.35f * (1f - t)),
+                color = wave.copy(alpha = 0.35f * (1f - t)),
                 radius = base + (reach - base) * t,
             )
         }

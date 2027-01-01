@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.navigation
 
+import com.dremarc.zafiro.ui.common.paperSheet
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.settings.LanguageSection
 import androidx.compose.runtime.Composable
@@ -39,7 +40,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,13 +51,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavHostController
 import com.dremarc.zafiro.ui.chat.ConversationsScreen
 import com.dremarc.zafiro.ui.home.HomeScreen
-import com.dremarc.zafiro.ui.theme.Arena
 import com.dremarc.zafiro.ui.theme.Spacing
 import com.dremarc.zafiro.ui.chat.components.WhatsAppActions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -141,7 +139,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     val barVisible = currentTab != null && !imeVisible && currentTab != ArenaTab.Terminal &&
         !(currentTab == ArenaTab.Settings && settingsSubpage)
 
-    Column(Modifier.fillMaxSize().background(Arena.background)) {
+    Column(Modifier.fillMaxSize().paperSheet()) {
         Box(
             Modifier
                 .weight(1f)
@@ -347,7 +345,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 onSelect = { tab -> if (tab != currentTab) navController.selectTab(tab) },
                 modifier = Modifier
                     .navigationBarsPadding()
-                    .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm),
+                    .padding(horizontal = Spacing.sm),
             )
         }
     }

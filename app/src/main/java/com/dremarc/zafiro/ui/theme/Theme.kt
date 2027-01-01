@@ -2,6 +2,7 @@ package com.dremarc.zafiro.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -10,156 +11,109 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.dremarc.zafiro.R
 
-// Oscuro futurista: casi negro con matiz azul y neones. Zafiro eléctrico (primario), cian y violeta.
-// Se definen todos los roles: lo que falte, Material lo pinta morado. Oscuro por defecto.
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF4D8DFF),
-    onPrimary = Color(0xFF020A1F),
-    primaryContainer = Color(0xFF0F2A66),
-    onPrimaryContainer = Color(0xFFD3E2FF),
-    inversePrimary = Color(0xFF1F57D6),
-    secondary = Color(0xFF22D3EE),
-    onSecondary = Color(0xFF00222A),
-    secondaryContainer = Color(0xFF0A3440),
-    onSecondaryContainer = Color(0xFFBDF4FF),
-    tertiary = Color(0xFFA78BFA),
-    onTertiary = Color(0xFF1D0B4A),
-    tertiaryContainer = Color(0xFF34267A),
-    onTertiaryContainer = Color(0xFFE6DEFF),
-    background = Color(0xFF05070D),
-    onBackground = Color(0xFFE8EEFC),
-    surface = Color(0xFF05070D),
-    onSurface = Color(0xFFE8EEFC),
-    surfaceVariant = Color(0xFF151D30),
-    onSurfaceVariant = Color(0xFFA9B6D3),
-    surfaceTint = Color(0xFF4D8DFF),
-    inverseSurface = Color(0xFFE8EEFC),
-    inverseOnSurface = Color(0xFF0B1020),
-    surfaceContainerLowest = Color(0xFF03050A),
-    surfaceContainerLow = Color(0xFF0A0F1B),
-    surfaceContainer = Color(0xFF0E1525),
-    surfaceContainerHigh = Color(0xFF141D32),
-    surfaceContainerHighest = Color(0xFF1C2742),
-    outline = Color(0xFF6F7FA5),
-    outlineVariant = Color(0xFF22304F),
-    error = Color(0xFFFF6B81),
-    onError = Color(0xFF4A0010),
-    errorContainer = Color(0xFF7A1226),
-    onErrorContainer = Color(0xFFFFD9DF),
-)
-
-private val ArenaColors = lightColorScheme(
-    primary = Arena.accentFilled,
-    onPrimary = Arena.onAccent,
-    primaryContainer = Arena.accentSoft,
-    onPrimaryContainer = Color(0xFF0B2A66),
-    inversePrimary = Arena.accent,
-    secondary = Arena.textPrimary,
-    onSecondary = Arena.card,
-    secondaryContainer = Arena.sand,
-    onSecondaryContainer = Arena.textPrimary,
-    tertiary = Glow.neon,
-    onTertiary = Arena.card,
-    tertiaryContainer = Color(0xFFDDE8FF),
-    onTertiaryContainer = Color(0xFF0B2A66),
-    background = Arena.background,
-    onBackground = Arena.textPrimary,
-    surface = Arena.card,
-    onSurface = Arena.textPrimary,
-    surfaceVariant = Arena.sand,
-    onSurfaceVariant = Arena.textSecondary,
-    surfaceTint = Arena.accentFilled,
-    inverseSurface = Arena.textPrimary,
-    inverseOnSurface = Arena.background,
-    surfaceContainerLowest = Arena.card,
-    surfaceContainerLow = Arena.background,
-    surfaceContainer = Arena.card,
-    surfaceContainerHigh = Arena.sand,
-    surfaceContainerHighest = Arena.sandDeep,
-    outline = Arena.textSecondary,
-    outlineVariant = Arena.border,
-    error = Arena.error,
-    onError = Arena.card,
-    errorContainer = Arena.errorSoft,
-    onErrorContainer = Color(0xFF410E0B),
-)
-
-/** Colores fijos de la Terminal: siempre oscura, también con el tema claro de la app. */
-internal val TerminalColorScheme get() = DarkColors
-internal val TerminalBackground = Color(0xFF0D1117)
-internal val TerminalBar = Color(0xFF161B22)
-
-/** Zafiro a cian neón: acciones principales y mensajes propios. Encima va siempre [OnSapphire]. */
-val SapphireGradient = Brush.linearGradient(listOf(Color(0xFF3F7DFF), Color(0xFF4D8DFF), Color(0xFF22D3EE)))
-val OnSapphire = Color(0xFF020A1F)
-
-@OptIn(ExperimentalTextApi::class)
-private fun variableFamily(resource: Int, vararg extra: FontVariation.Setting) = FontFamily(
-    listOf(400, 500, 600, 700, 800).map { weight ->
-        Font(resource, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight), *extra))
-    },
-)
-
-/** Manrope, sans geométrica (OFL, ver docs/licenses), para todo: títulos, lectura e interfaz. */
-val TextFont = variableFamily(R.font.manrope)
-val DisplayFont = TextFont
-val ReadingFont = TextFont
-
-// Sin ligaduras ("fi" dejaba la i de Zafiro sin punto), cifras alineadas y tracking algo negativo en títulos.
-private val ZafiroTypography = Typography().run {
-    fun TextStyle.display() = copy(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "liga 0, lnum")
-    fun TextStyle.text() = copy(fontFamily = TextFont, fontFeatureSettings = "liga 0")
-    fun TextStyle.strong() = text().copy(fontWeight = FontWeight.SemiBold)
-    Typography(
-        displayLarge = displayLarge.display().copy(letterSpacing = (-0.8).sp),
-        displayMedium = displayMedium.display().copy(letterSpacing = (-0.6).sp),
-        displaySmall = displaySmall.display().copy(letterSpacing = (-0.5).sp),
-        headlineLarge = headlineLarge.display().copy(letterSpacing = (-0.4).sp),
-        headlineMedium = headlineMedium.display().copy(letterSpacing = (-0.3).sp),
-        headlineSmall = headlineSmall.display().copy(letterSpacing = (-0.2).sp),
-        titleLarge = titleLarge.display().copy(letterSpacing = (-0.1).sp),
-        titleMedium = titleMedium.strong(),
-        titleSmall = titleSmall.strong(),
-        bodyLarge = bodyLarge.text().copy(letterSpacing = 0.1.sp),
-        bodyMedium = bodyMedium.text().copy(lineHeight = 22.sp),
-        bodySmall = bodySmall.text(),
-        labelLarge = labelLarge.strong(),
-        labelMedium = labelMedium.strong(),
-        labelSmall = labelSmall.text().copy(fontWeight = FontWeight.Medium),
+/** Todos los roles salen de la hoja: lo que falte, Material lo pinta morado. */
+private fun paperScheme(paper: PaperColors, dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = paper.sapphire,
+        onPrimary = paper.onSapphire,
+        primaryContainer = paper.sapphireWash,
+        onPrimaryContainer = paper.sapphire,
+        inversePrimary = paper.sapphireDim,
+        secondary = paper.dim,
+        onSecondary = paper.sheet,
+        secondaryContainer = paper.sapphireWash,
+        onSecondaryContainer = paper.ink,
+        tertiary = paper.sapphire,
+        onTertiary = paper.onSapphire,
+        tertiaryContainer = paper.sapphireWash,
+        onTertiaryContainer = paper.ink,
+        background = paper.sheet,
+        onBackground = paper.ink,
+        surface = paper.sheet,
+        onSurface = paper.ink,
+        surfaceVariant = paper.fieldDeep,
+        onSurfaceVariant = paper.dim,
+        surfaceTint = paper.sapphire,
+        inverseSurface = paper.ink,
+        inverseOnSurface = paper.sheet,
+        surfaceBright = paper.fieldDeep,
+        surfaceDim = paper.sheet,
+        surfaceContainerLowest = paper.sheet,
+        surfaceContainerLow = paper.sheet,
+        surfaceContainer = paper.field,
+        surfaceContainerHigh = paper.field,
+        surfaceContainerHighest = paper.fieldDeep,
+        outline = paper.faint,
+        outlineVariant = paper.rule,
+        error = paper.error,
+        onError = paper.sheet,
+        errorContainer = paper.errorWash,
+        onErrorContainer = paper.ink,
     )
 }
 
-/** Esquinas contenidas (14 a 20 dp) y coherentes en toda la app. */
-private val ZafiroShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
+private val BlackColors = paperScheme(BlackPaper, dark = true)
+private val WhiteColors = paperScheme(WhitePaper, dark = false)
+
+/** Colores fijos de la Terminal: siempre negra, también con la hoja blanca. */
+internal val TerminalColorScheme get() = BlackColors
+internal val TerminalBackground = Color(0xFF060708)
+internal val TerminalBar = Color(0xFF060708)
+
+/** Encima del orbe azul. */
+val OnSapphire = Color(0xFF020A1F)
+
+/** Gochi Hand (OFL, ver docs/licenses): títulos y marca, como escritos con lápiz grueso. */
+val TitleHand = FontFamily(Font(R.font.gochi_hand, FontWeight.Normal))
+
+/** Patrick Hand (OFL, ver docs/licenses): lectura, botones y etiquetas. */
+val BodyHand = FontFamily(Font(R.font.patrick_hand, FontWeight.Normal))
+
+// Letra a mano: un solo peso (sin negrita inventada) y un punto más grande, porque su altura es menor.
+private val PaperTypography = Typography().run {
+    fun TextStyle.title(size: Int, line: Int) =
+        copy(fontFamily = TitleHand, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp)
+    fun TextStyle.body(size: Int, line: Int) =
+        copy(fontFamily = BodyHand, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp)
+    Typography(
+        displayLarge = displayLarge.title(54, 60),
+        displayMedium = displayMedium.title(46, 52),
+        displaySmall = displaySmall.title(38, 44),
+        headlineLarge = headlineLarge.title(36, 42),
+        headlineMedium = headlineMedium.title(32, 38),
+        headlineSmall = headlineSmall.title(28, 34),
+        titleLarge = titleLarge.title(28, 34),
+        titleMedium = titleMedium.body(20, 26),
+        titleSmall = titleSmall.body(18, 24),
+        bodyLarge = bodyLarge.body(18, 25),
+        bodyMedium = bodyMedium.body(17, 23),
+        bodySmall = bodySmall.body(15, 20),
+        labelLarge = labelLarge.body(17, 22),
+        labelMedium = labelMedium.body(15, 20),
+        labelSmall = labelSmall.body(14, 18),
+    )
+}
+
+/** Esquinas casi rectas: las cajas se dibujan a lápiz, no con pastillas. */
+private val PaperShapes = Shapes(
+    extraSmall = RoundedCornerShape(3.dp),
     small = RoundedCornerShape(Radius.chip),
     medium = RoundedCornerShape(Radius.control),
     large = RoundedCornerShape(Radius.card),
     extraLarge = RoundedCornerShape(Radius.sheet),
-)
-
-/** Tarjetas y controles de Arena: esquinas de 20 dp en tarjetas y hojas. */
-private val ArenaShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(Arena.cardRadius),
-    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** Separaciones sobre una rejilla de 8 dp (4 y 12 como medios pasos). */
@@ -180,7 +134,8 @@ fun ZafiroTheme(
     tintSystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkColors else ArenaColors
+    val colors = if (darkTheme) BlackColors else WhiteColors
+    val paper = if (darkTheme) BlackPaper else WhitePaper
     val view = LocalView.current
     // Barras del sistema del mismo color que la app, también en tema claro.
     SideEffect {
@@ -194,11 +149,11 @@ fun ZafiroTheme(
         }
     }
     val reduceMotion = rememberReduceMotion()
-    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+    CompositionLocalProvider(LocalReduceMotion provides reduceMotion, LocalPaper provides paper) {
         MaterialTheme(
             colorScheme = colors,
-            typography = if (darkTheme) ZafiroTypography else ArenaTypography,
-            shapes = if (darkTheme) ZafiroShapes else ArenaShapes,
+            typography = PaperTypography,
+            shapes = PaperShapes,
             content = content,
         )
     }

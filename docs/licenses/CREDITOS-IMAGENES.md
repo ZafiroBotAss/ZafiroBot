@@ -25,9 +25,8 @@ Las licencias de Wikimedia se comprobaron en la API de Commons; las de Flickr y 
 
 ## Fuentes (`res/font/`), SIL OFL 1.1
 
-- [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope): `OFL-Manrope.txt`.
-- [Inter](https://github.com/rsms/inter), Copyright 2016 The Inter Project Authors: `OFL-Inter.txt`.
-- [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors: `OFL-Newsreader.txt`.
+- [Gochi Hand](https://github.com/google/fonts/tree/main/ofl/gochihand): `OFL-GochiHand.txt`.
+- [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand): `OFL-PatrickHand.txt`.
 
 ## Desenfoque
 
