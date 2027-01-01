@@ -1,9 +1,9 @@
 package com.dremarc.zafiro.ui
 
+import com.dremarc.zafiro.ui.anim.ORB_LISTEN_GAIN
+import com.dremarc.zafiro.ui.anim.ORB_ROOM
 import com.dremarc.zafiro.ui.anim.OrbMode
 import com.dremarc.zafiro.ui.anim.orbIdleScale
-import com.dremarc.zafiro.ui.anim.orbRingAlpha
-import com.dremarc.zafiro.ui.anim.orbRingScale
 import com.dremarc.zafiro.ui.anim.orbSpeakingScale
 import com.dremarc.zafiro.ui.anim.orbTargets
 import com.dremarc.zafiro.ui.anim.orbThinkingScale
@@ -24,8 +24,9 @@ class AssistantOrbTest {
         assertEquals(OrbMode.Error, orbTargets(VoiceStatus.Error).mode)
     }
 
-    @Test fun onlyThinkingHasRings() {
-        VoiceStatus.values().forEach { assertEquals(it == VoiceStatus.Thinking, orbTargets(it).rings) }
+    @Test fun fishSpinOnlyWhileListeningOrThinking() {
+        val spinning = setOf(VoiceStatus.Listening, VoiceStatus.Thinking)
+        VoiceStatus.values().forEach { assertEquals(it in spinning, orbTargets(it).spins) }
     }
 
     @Test fun errorIsTintedAndListeningFollowsMic() {
@@ -61,17 +62,15 @@ class AssistantOrbTest {
             assertEquals(orbIdleScale(it), orbIdleScale(it + 1f), 1e-3f)
             assertEquals(orbThinkingScale(it), orbThinkingScale(it + 2f), 1e-3f)
             assertEquals(orbSpeakingScale(it), orbSpeakingScale(it + 1f), 1e-3f)
-            assertEquals(orbRingScale(0, it), orbRingScale(0, it + 1f), 1e-3f)
-            assertEquals(orbRingAlpha(1, it), orbRingAlpha(1, it + 1f), 1e-3f)
         }
     }
 
-    @Test fun ringsStayInsideBox() {
+    /** Ni el latido más grande saca a los peces de su sitio. */
+    @Test fun fishStayInsideTheirBox() {
         samples.forEach { p ->
-            (0..1).forEach { ring ->
-                assertTrue(orbRingScale(ring, p) in 0.999f..1.75f)
-                assertTrue(orbRingAlpha(ring, p) in 0f..0.5f)
-            }
+            assertTrue(orbIdleScale(p) * (1f + ORB_LISTEN_GAIN) <= ORB_ROOM)
+            assertTrue(orbThinkingScale(p) <= ORB_ROOM)
+            assertTrue(orbSpeakingScale(p) <= ORB_ROOM)
         }
     }
 }

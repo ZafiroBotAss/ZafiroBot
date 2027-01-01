@@ -16,10 +16,24 @@ object ModMacroRunner {
     ): ActionResult {
         if (steps.isEmpty()) return ActionResult(false, tr("No he entendido la orden."))
         val messages = mutableListOf<String>()
+        // Lo que se dice con voz corta: un solo «Listo» (null marca su sitio) con los detalles no vacíos,
+        // y las respuestas y avisos tal cual, en su orden.
+        val brief = mutableListOf<String?>()
+        val details = mutableListOf<String>()
+        var listoPlaced = false
+        fun finished(ok: Boolean): ActionResult {
+            val spoken = if (!listoPlaced) null
+            else brief.joinToString(" ") { it ?: SpokenDetail.listo(details.joinToString(", ")) }
+            return ActionResult(ok, messages.joinToString(" "), spoken = spoken)
+        }
         val planned = steps.take(MAX_STEPS)
         fun stop(ok: Boolean, index: Int): ActionResult {
-            if (keepReplies) messages += planned.drop(index + 1).filterIsInstance<VoiceCommand.Reply>().map { it.text }
-            return ActionResult(ok, messages.joinToString(" "))
+            if (keepReplies) {
+                val replies = planned.drop(index + 1).filterIsInstance<VoiceCommand.Reply>().map { it.text }
+                messages += replies
+                brief += replies
+            }
+            return finished(ok)
         }
         for ((index, raw) in planned.withIndex()) {
             if (raw is VoiceCommand.ModMacro) return ActionResult(false, tr("Cancelado."))
@@ -32,18 +46,30 @@ object ModMacroRunner {
                 is GateOutcome.Execute -> {
                     val result = execute(outcome)
                     messages += result.message
+                    val detail = result.detail
+                    if (detail == null) {
+                        brief += result.message
+                    } else {
+                        if (!listoPlaced) {
+                            brief.add(null)
+                            listoPlaced = true
+                        }
+                        if (detail.isNotBlank()) details += detail.trim()
+                    }
                     if (!result.ok) return stop(false, index)
                 }
                 is GateOutcome.Cancelled -> {
                     messages += tr("Cancelado.")
+                    brief += tr("Cancelado.")
                     return stop(true, index)
                 }
                 else -> {
                     messages += tr("Cancelado.")
+                    brief += tr("Cancelado.")
                     return stop(false, index)
                 }
             }
         }
-        return ActionResult(true, messages.joinToString(" "))
+        return finished(true)
     }
 }

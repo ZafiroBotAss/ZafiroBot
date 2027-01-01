@@ -20,11 +20,32 @@ import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.system.AllowedAppsStore
 import com.dremarc.zafiro.system.AppAccess
 import com.dremarc.zafiro.system.SystemAppControl
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 
-data class ActionResult(val ok: Boolean, val message: String)
+/**
+ * Resultado de una orden. [message] es el texto completo (pantalla, historial, memoria de la IA, puente MCP).
+ * [detail] es lo único que se dice en voz alta con los estilos cercano y breve cuando salió bien:
+ * null -> se dice [message]; "" -> «Listo.»; "x" -> «Listo, x.». [spoken] sustituye a lo anterior
+ * cuando varios pasos se juntan en uno (planes y macros).
+ */
+data class ActionResult(
+    val ok: Boolean,
+    val message: String,
+    val detail: String? = null,
+    val spoken: String? = null,
+) {
+    /** Frase corta para la voz; null si no hay versión corta y se dice [message]. */
+    fun brief(): String? = spoken ?: detail?.let(SpokenDetail::listo)
+}
+
+/** Lo que recibe el puente MCP: siempre el texto completo, nunca la versión corta de la voz. */
+fun ActionResult.bridgeText(): String = message
 
 /** URLs de enlaces profundos, sin tocar Android para poder probarlas. */
 object LinkBuilder {
@@ -55,6 +76,8 @@ class PhoneActions(
     private val phone: () -> PhoneControl = { NoOpPhoneControl },
     private val reminders: ReminderService? = null,
     private val pendingAnswer: (suspend () -> String)? = null,
+    /** Resultado de la comprobación posterior de la música; solo para el registro, nunca se dice en voz alta. */
+    private val onPlaybackChecked: (Boolean) -> Unit = { Log.d("PhoneActions", "playback check: confirmed=$it") },
 ) {
 
     /** Solo acepta salidas de [ConfirmationGate]; llamadas y mensajes exigen confirmación explícita. */
@@ -106,7 +129,7 @@ class PhoneActions(
     private fun view(uri: String, pkg: String? = null): Boolean =
         launch(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply { if (pkg != null) setPackage(pkg) })
 
-    private fun launcherApps(): List<Pair<String, String>> {
+    internal fun launcherApps(): List<Pair<String, String>> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)
@@ -126,7 +149,7 @@ class PhoneActions(
         }
         val intent = context.packageManager.getLaunchIntentForPackage(app.second)
             ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
-        return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first))
+        return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first), detail = "")
         else ActionResult(false, tr("No puedo abrir {0}.", app.first))
     }
 
@@ -167,10 +190,10 @@ class PhoneActions(
         val inBrowser = browser != null && view(url, browser.packageName)
         if (!inBrowser && !view(url)) return ActionResult(false, tr("No hay navegador disponible."))
         return when {
-            known == null -> ActionResult(true, tr("No conozco la web {0}; la busco en internet.", command.site))
-            inBrowser -> ActionResult(true, tr("Abriendo {0} en {1}.", name, browser!!.label))
-            wanted != null -> ActionResult(true, tr("{0} no está instalado. Abro {1} en el navegador predeterminado.", wanted, name))
-            else -> ActionResult(true, tr("Abriendo {0}.", name))
+            known == null -> ActionResult(true, tr("No conozco la web {0}; la busco en internet.", command.site), detail = "")
+            inBrowser -> ActionResult(true, tr("Abriendo {0} en {1}.", name, browser!!.label), detail = "")
+            wanted != null -> ActionResult(true, tr("{0} no está instalado. Abro {1} en el navegador predeterminado.", wanted, name), detail = "")
+            else -> ActionResult(true, tr("Abriendo {0}.", name), detail = "")
         }
     }
 
@@ -179,7 +202,7 @@ class PhoneActions(
         val who = command.displayName ?: command.target
         if (number == null) return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos o dime el número.", who))
         val ok = launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))))
-        return if (ok) ActionResult(true, tr("Marcando a {0}. Pulsa llamar para terminar.", who))
+        return if (ok) ActionResult(true, tr("Marcando a {0}. Pulsa llamar para terminar.", who), detail = SpokenDetail.call())
         else ActionResult(false, tr("No puedo abrir el marcador."))
     }
 
@@ -190,7 +213,7 @@ class PhoneActions(
                 if (command.number == null) return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos.", who))
                 val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(command.number)))
                     .putExtra("sms_body", command.text)
-                if (launch(intent)) ActionResult(true, tr("Mensaje para {0} preparado. Pulsa enviar en la app de SMS.", who))
+                if (launch(intent)) ActionResult(true, tr("Mensaje para {0} preparado. Pulsa enviar en la app de SMS.", who), detail = SpokenDetail.sms())
                 else ActionResult(false, tr("No hay app de SMS disponible."))
             }
             MessageChannel.WHATSAPP -> {
@@ -200,7 +223,7 @@ class PhoneActions(
                     // sin pulsar Enviar, porque el nombre podría casar con otro chat distinto del confirmado.
                     if (control.isAvailable) {
                         val prepared = control.sendMessageViaApp(WHATSAPP_PACKAGES.first(), command.contact, command.text, confirmedSend = false)
-                        return if (prepared) ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
+                        return if (prepared) ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who), detail = SpokenDetail.whatsApp(withNumber = false))
                         else ActionResult(false, tr("No pude preparar el mensaje para {0} en WhatsApp.", who))
                     }
                     return ActionResult(false, tr("No encuentro el número de {0}. Dame permiso de contactos.", who))
@@ -210,7 +233,7 @@ class PhoneActions(
                 if (!opened) return ActionResult(false, tr("No puedo abrir WhatsApp."))
                 // Zafiro nunca pulsa Enviar en WhatsApp: deja el chat abierto con el texto escrito
                 // y el usuario lo envía él mismo (pedido del dueño). Ver WhatsAppSendPolicy.
-                ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who))
+                ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who), detail = SpokenDetail.whatsApp(withNumber = true))
             }
         }
     }
@@ -222,7 +245,7 @@ class PhoneActions(
             .putExtra(AlarmClock.EXTRA_MESSAGE, command.label.ifBlank { "Zafiro" })
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
         val time = "%02d:%02d".format(command.hour, command.minute)
-        return if (launch(intent)) ActionResult(true, tr("Alarma puesta a las {0}.", time))
+        return if (launch(intent)) ActionResult(true, tr("Alarma puesta a las {0}.", time), detail = SpokenDetail.alarm(command.hour, command.minute))
         else ActionResult(false, tr("No hay app de reloj disponible."))
     }
 
@@ -231,20 +254,20 @@ class PhoneActions(
             .putExtra(AlarmClock.EXTRA_LENGTH, command.seconds)
             .putExtra(AlarmClock.EXTRA_MESSAGE, command.label.ifBlank { "Zafiro" })
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-        return if (launch(intent)) ActionResult(true, tr("Temporizador de {0} puesto.", describeSeconds(command.seconds)))
+        return if (launch(intent)) ActionResult(true, tr("Temporizador de {0} puesto.", describeSeconds(command.seconds)), detail = SpokenDetail.timer(command.seconds))
         else ActionResult(false, tr("No hay app de reloj disponible."))
     }
 
     private fun navigate(destination: String): ActionResult {
         val ok = view(LinkBuilder.mapsNavigation(destination)) || view(LinkBuilder.geo(destination))
-        return if (ok) ActionResult(true, tr("Navegando a {0}.", destination))
+        return if (ok) ActionResult(true, tr("Navegando a {0}.", destination), detail = SpokenDetail.navigate(destination))
         else ActionResult(false, tr("No hay app de mapas disponible."))
     }
 
     private fun webSearch(query: String): ActionResult {
         val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
         val ok = launch(intent) || view(LinkBuilder.searchUrl(query))
-        return if (ok) ActionResult(true, tr("Buscando {0}.", query))
+        return if (ok) ActionResult(true, tr("Buscando {0}.", query), detail = "")
         else ActionResult(false, tr("No hay navegador disponible."))
     }
 
@@ -266,9 +289,10 @@ class PhoneActions(
         val wasActive = audioActive()
         if (launch(intent)) {
             val appName = apps.firstOrNull { it.second == target }?.first
-            if (target == YOUTUBE_PACKAGE) return ActionResult(true, tr("Abriendo {0}.", appName ?: "YouTube"))
-            val confirmed = PlaybackPolicy.confirm(wasActive, ::audioActive)
-            return ActionResult(true, PlaybackPolicy.searchIntentMessage(command.query, appName, confirmed))
+            if (target == YOUTUBE_PACKAGE) return ActionResult(true, tr("Abriendo {0}.", appName ?: "YouTube"), detail = "")
+            // Se responde ya: comprobar si suena tarda segundos y nunca cambia lo que se dice.
+            checkPlaybackLater(wasActive)
+            return PlaybackPolicy.searchIntentResult(command.query, appName)
         }
         val app = preferred ?: findApp("spotify", apps) ?: findApp("youtube music", apps)
         val launchIntent = app?.let { context.packageManager.getLaunchIntentForPackage(it.second) }
@@ -283,13 +307,21 @@ class PhoneActions(
         if (video != null && YouTubeParsing.isVideoId(video.id)) {
             val wasActive = audioActive()
             if (openVideo(video.id)) {
-                val confirmed = PlaybackPolicy.confirm(wasActive, ::audioActive)
-                return ActionResult(true, PlaybackPolicy.videoMessage(video.title, video.channel, confirmed))
+                checkPlaybackLater(wasActive)
+                return PlaybackPolicy.videoResult(video.title, video.channel)
             }
         }
         val url = LinkBuilder.youTubeResults(query)
-        return if (view(url, YOUTUBE_PACKAGE) || view(url)) ActionResult(true, PlaybackPolicy.resultsMessage(query))
+        return if (view(url, YOUTUBE_PACKAGE) || view(url)) PlaybackPolicy.resultsResult(query)
         else ActionResult(false, tr("No hay navegador disponible."))
+    }
+
+    /** Comprueba después, sin bloquear la respuesta, si empezó a sonar algo. Nunca cambia lo dicho. */
+    private fun checkPlaybackLater(wasActive: Boolean) {
+        checkScope.launch {
+            val confirmed = runCatching { PlaybackPolicy.confirm(wasActive, ::audioActive) }.getOrDefault(false)
+            runCatching { onPlaybackChecked(confirmed) }
+        }
     }
 
     private fun defaultHandler(intent: Intent): String? =
@@ -315,7 +347,7 @@ class PhoneActions(
         }
         if (!YouTubeParsing.isVideoId(video.id)) return ActionResult(false, videoFailure(LookupStep.SEARCH, LookupProblem.NOT_FOUND))
         if (!openVideo(video.id)) return ActionResult(false, tr("Encontré el video, pero no puedo abrir YouTube ni un navegador."))
-        return ActionResult(true, PlaybackPolicy.videoMessage(video.title, video.channel, confirmed = false))
+        return PlaybackPolicy.videoResult(video.title, video.channel)
     }
 
     private fun videoFailure(step: LookupStep, problem: LookupProblem): String {
@@ -334,8 +366,9 @@ class PhoneActions(
 
     private suspend fun addReminder(command: VoiceCommand.AddReminder): ActionResult {
         val service = reminders ?: return ActionResult(false, tr("Los recordatorios no están disponibles."))
-        val (ok, message) = ReminderMessages.of(withContext(Dispatchers.IO) { service.addFromText(command.text) })
-        return ActionResult(ok, message)
+        val added = withContext(Dispatchers.IO) { service.addFromText(command.text) }
+        val (ok, message) = ReminderMessages.of(added)
+        return ActionResult(ok, message, detail = ReminderMessages.detail(added))
     }
 
     private suspend fun listReminders(): ActionResult {
@@ -378,6 +411,7 @@ class PhoneActions(
         const val YOUTUBE_PACKAGE = PlaybackPolicy.YOUTUBE_PACKAGE
         const val MAX_LISTED_APPS = 25
         const val MAX_NOTIFICATIONS = 8
+        val checkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     }
 }
 

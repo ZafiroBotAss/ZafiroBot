@@ -14,6 +14,7 @@ import com.dremarc.zafiro.voice.ConfirmationGate
 import com.dremarc.zafiro.voice.ContactResolver
 import com.dremarc.zafiro.voice.GateOutcome
 import com.dremarc.zafiro.voice.PhoneActions
+import com.dremarc.zafiro.voice.bridgeText
 import com.dremarc.zafiro.voice.VoiceCommand
 import kotlinx.coroutines.launch
 
@@ -56,7 +57,7 @@ class BridgeActivity : ComponentActivity() {
         }
         if (outcome !is GateOutcome.Execute) return finishWith(request.requestId, false, tr("Cancelado."))
         val result = actions.execute(outcome)
-        finishWith(request.requestId, result.ok, result.message)
+        finishWith(request.requestId, result.ok, result.bridgeText())
     }
 
     private suspend fun resolveContact(command: VoiceCommand): VoiceCommand {

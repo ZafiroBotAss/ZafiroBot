@@ -1,5 +1,9 @@
 package com.dremarc.zafiro.ui.radar
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Box
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.PencilRadar
 import com.dremarc.zafiro.i18n.I18n
 import com.dremarc.zafiro.i18n.tr
 import android.app.DatePickerDialog
@@ -25,17 +29,15 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.FilledTonalButton
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.dremarc.zafiro.ui.common.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dremarc.zafiro.ui.common.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,7 +74,7 @@ private fun format(millis: Long): String = Instant.ofEpochMilli(millis).atZone(Z
         .format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale(I18n.language)))
 
 @Composable
-fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
+fun RadarScreen(radar: RadarController, onBack: () -> Unit, onBriefingShown: () -> Unit = {}) {
     val data by radar.data.collectAsStateWithLifecycle()
     val status by radar.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -85,11 +87,20 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
         if (age > STALE_MS) radar.refreshBriefing()
     }
 
+    // Cuenta como "mirar el Radar" solo cuando ya hay datos en pantalla, no al abrir la pestaña vacía.
+    LaunchedEffect(data.briefing) {
+        if (data.briefing != null) onBriefingShown()
+    }
+
     ScreenColumn(title = tr("Radar"), onBack = onBack) {
         if (!RadarNotifications.enabled(context)) {
             FilledTonalButton(onClick = { openNotificationSettings(context) }, modifier = Modifier.fillMaxWidth()) {
                 Text(tr("Activar notificaciones"))
             }
+        }
+
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            PencilRadar(alerts = data.items.size, modifier = Modifier.size(200.dp).clearAndSetSemantics { })
         }
 
         SectionCard(title = tr("Hoy en {0}", data.city), icon = Icons.Filled.WbSunny) {
@@ -122,11 +133,9 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
                         contentPadding = PaddingValues(horizontal = 0.dp),
                     ) { Text(tr("Cambiar hora")) }
                 }
-                // Con thumbContent el círculo tiene el mismo tamaño encendido y apagado: proporción estándar.
                 Switch(
                     checked = data.dailyEnabled,
                     onCheckedChange = { radar.setDaily(it) },
-                    thumbContent = {},
                 )
             }
         }
@@ -147,11 +156,7 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
                 EmptyHint(Icons.Filled.Checklist, tr("Sin pendientes en tu última revisión."))
             }
             data.items.forEach { item ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
+                Box(Modifier.fillMaxWidth().pencilBox(MaterialTheme.colorScheme.outline, width = 1.6.dp, seed = item.title.length)) {
                     Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text(item.title, style = MaterialTheme.typography.titleSmall)
                         if (item.detail.isNotBlank()) {

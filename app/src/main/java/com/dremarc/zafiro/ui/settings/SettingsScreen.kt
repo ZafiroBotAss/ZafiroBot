@@ -27,17 +27,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
+import com.dremarc.zafiro.ui.common.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.dremarc.zafiro.ui.common.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.dremarc.zafiro.ui.common.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -78,6 +78,8 @@ fun SettingsScreen(
     onOpenMessages: () -> Unit = {},
     onOpenPending: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
+    /** «Guía de inicio»: vuelve a mostrar los primeros pasos y lleva a Inicio. */
+    onOpenGuide: () -> Unit = {},
     /** Avisa si hay una subpantalla abierta (con su botón de volver) para ocultar la barra inferior. */
     onSubpageChange: (Boolean) -> Unit = {},
 ) {
@@ -160,7 +162,10 @@ fun SettingsScreen(
             SettingsItem.SPEECH_ENGINE -> SpeechEngineCard()
             SettingsItem.LISTEN_DISTANCE -> ListenDistanceCard()
             SettingsItem.BARGE_IN -> BargeInCard()
-            SettingsItem.TRANSCRIPT -> TranscriptCard()
+            SettingsItem.TRANSCRIPT -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                TranscriptCard()
+                RolesCard()
+            }
             SettingsItem.DEFAULT_ASSISTANT -> DefaultAssistantCard(tick)
             SettingsItem.WAKE_WORD -> WakeWordCard(tick)
             SettingsItem.OVERLAY_ORB -> OverlayOrbCard(tick)
@@ -209,6 +214,7 @@ fun SettingsScreen(
                         setup = setup,
                         onSetupAction = ::onSetupAction,
                         onOpenCategory = { openCategory(it, false) },
+                        onOpenGuide = onOpenGuide,
                         searchRow = { itemRow(it, inSearch = true) },
                     )
                 } else {

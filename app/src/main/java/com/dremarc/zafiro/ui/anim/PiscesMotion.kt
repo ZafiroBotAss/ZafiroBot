@@ -1,92 +1,72 @@
 package com.dremarc.zafiro.ui.anim
 
+import com.dremarc.zafiro.ui.anim.GuppyGeometry.TAU
+import com.dremarc.zafiro.ui.anim.GuppyGeometry.ease
 import kotlin.math.PI
-import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.sin
 
-const val CYCLE_MS = 4400
-const val FRAMES = 264f
+/** Una vuelta completa, al revés del reloj. */
+const val TURN_MS = 6000
 
-/** Desplazamiento por eje de cada pez al separarse, en unidades de la caja de diseño de 256. */
-const val SPLIT_DISTANCE = 52f
+private const val SWIM_SECONDS = 1.5f
+private const val SWAY_SECONDS = 3f
+private const val GAP_SECONDS = 3f
 
-/** Curva de ida del reparto: el eje x sale rápido, el eje y llega tarde (trayectoria curva). */
-val SPLIT_CURVE = CubicCurve(0.15f, 0f, 0.35f, 1f)
-val SPLIT_CURVE_LATE = CubicCurve(0.65f, 0f, 0.85f, 1f)
+/** El trazo se vuelve a dibujar 8 veces por segundo, con seis trazos distintos. */
+private const val REDRAW_MS = 125L
+private const val REDRAWS = 6
 
-private val SPIN_IN = CubicCurve(0.5f, 0f, 0.3f, 1f)
-private val SPIN_OUT = CubicCurve(0.45f, 0f, 0.45f, 1f)
+/** Los peces se redibujan como mucho a ~30 cuadros por segundo: el trazo cambia 8 veces por segundo y se ve igual, y se gasta menos batería en pantallas de 90 o 120 Hz. */
+internal const val FRAME_MS = 33L
 
-private const val SPIN_END = 4f * PI.toFloat()
-private const val SPIN_TOTAL = 6f * PI.toFloat()
+private const val START_SECONDS = 1.3f
 
-/** Giro del par (radianes) y desplazamiento del pez azul; el cian va en espejo. */
-data class PiscesPose(
-    val rotation: Float,
-    val blueX: Float,
-    val blueY: Float,
+/** Un instante de los dos peces. Los ángulos van en radianes; negativo es al revés del reloj. */
+internal data class PiscesPose(
+    val turn: Float = 0f,
+    val phase: Float = 0f,
+    /** 0 quietos, 1 nadando. */
+    val alive: Float = 0f,
+    /** Cuánto del contorno de cada pez ya trazó el lápiz. */
+    val firstDrawn: Float = 1f,
+    val secondDrawn: Float = 1f,
+    val redraw: Int = 0,
+    /** Dónde va el tramo que el lápiz está repasando (0..1), o null si ninguno. */
+    val gap: Float? = null,
+    val sway: Float = 0f,
 ) {
-    val cyanX: Float get() = -blueX
-    val cyanY: Float get() = -blueY
+    /** Giro de cada pez. El segundo va enfrente del primero. */
+    fun turnOf(fish: Int): Float = turn + fish * PI.toFloat() + 0.022f * alive * sin(sway + fish * 1.9f)
+    fun phaseOf(fish: Int): Float = phase + fish * GuppyGeometry.SECOND_PHASE
+    fun drawnOf(fish: Int): Float = if (fish == 0) firstDrawn else secondDrawn
+    fun gapOf(fish: Int): Float? = gap?.let { (it + fish * 0.5f) % 1f }
 }
 
-class CubicCurve(private val x1: Float, private val y1: Float, private val x2: Float, private val y2: Float) {
-    private fun bezier(t: Float, a: Float, b: Float): Float {
-        val u = 1f - t
-        return 3f * u * u * t * a + 3f * u * t * t * b + t * t * t
-    }
+internal val StillPisces = PiscesPose()
 
-    private fun slope(t: Float, a: Float, b: Float): Float {
-        val u = 1f - t
-        return 3f * u * u * a + 6f * u * t * (b - a) + 3f * t * t * (1f - b)
-    }
-
-    /** Resuelve x(t) = x con Newton y biseccion de respaldo, y devuelve y(t). */
-    operator fun invoke(x: Float): Float {
-        if (x <= 0f) return 0f
-        if (x >= 1f) return 1f
-        var t = x
-        for (i in 0 until 8) {
-            val err = bezier(t, x1, x2) - x
-            if (abs(err) < 1e-6f) return bezier(t, y1, y2)
-            val d = slope(t, x1, x2)
-            if (abs(d) < 1e-6f) break
-            t = (t - err / d).coerceIn(0f, 1f)
-        }
-        var lo = 0f
-        var hi = 1f
-        t = x
-        for (i in 0 until 30) {
-            if (bezier(t, x1, x2) < x) lo = t else hi = t
-            t = (lo + hi) / 2f
-        }
-        return bezier(t, y1, y2)
-    }
+/** Cargando: el lápiz traza los peces, empiezan a nadar y giran mientras se siguen redibujando. */
+internal fun loadingPose(elapsedMs: Long): PiscesPose {
+    val seconds = elapsedMs / 1000f
+    val moving = (seconds - START_SECONDS).coerceAtLeast(0f)
+    return swimmingPose(elapsedMs).copy(
+        turn = -TAU * 1000f / TURN_MS * (moving - 0.4f * (1f - exp(-moving / 0.4f))),
+        alive = ease(moving / 0.8f),
+        firstDrawn = ease((seconds - 0.05f) / 1.15f),
+        secondDrawn = ease((seconds - 0.3f) / 1.15f),
+        gap = if (seconds > 2f) ((seconds - 2f) / GAP_SECONDS) % 1f else null,
+    )
 }
 
-private fun span(frame: Float, from: Float, to: Float) = ((frame - from) / (to - from)).coerceIn(0f, 1f)
-
-/** Pose en el instante `progress` (0..1) del ciclo de 264 fotogramas a 60 fps. */
-fun piscesPose(progress: Float): PiscesPose {
-    val frame = progress.coerceIn(0f, 1f) * FRAMES
-    val rotation = when {
-        frame < 112f -> SPIN_END * SPIN_IN(span(frame, 0f, 112f))
-        frame < 192f -> SPIN_END
-        else -> SPIN_END + (SPIN_TOTAL - SPIN_END) * SPIN_OUT(span(frame, 192f, FRAMES))
-    }
-    val out = frame < 152f
-    val x: Float
-    val y: Float
-    if (frame <= 112f || frame >= 192f) {
-        x = 0f
-        y = 0f
-    } else if (out) {
-        val t = span(frame, 112f, 152f)
-        x = SPLIT_DISTANCE * SPLIT_CURVE(t)
-        y = -SPLIT_DISTANCE * SPLIT_CURVE_LATE(t)
-    } else {
-        val t = span(frame, 152f, 192f)
-        x = SPLIT_DISTANCE * (1f - SPLIT_CURVE_LATE(t))
-        y = -SPLIT_DISTANCE * (1f - SPLIT_CURVE(t))
-    }
-    return PiscesPose(rotation, x, y)
+/** Nadando en el sitio, ya dibujados; el giro lo pone quien llama. */
+internal fun swimmingPose(elapsedMs: Long, turn: Float = 0f): PiscesPose {
+    val seconds = elapsedMs / 1000f
+    return PiscesPose(
+        turn = turn,
+        phase = TAU * seconds / SWIM_SECONDS,
+        alive = 1f,
+        redraw = ((elapsedMs / REDRAW_MS) % REDRAWS).toInt(),
+        gap = (seconds / GAP_SECONDS) % 1f,
+        sway = TAU * seconds / SWAY_SECONDS,
+    )
 }

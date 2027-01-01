@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.dremarc.zafiro.ui.common.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,8 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import com.dremarc.zafiro.ui.common.ShortHelp
-import com.dremarc.zafiro.ui.common.neonGlow
-import com.dremarc.zafiro.ui.theme.Glow
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.dremarc.zafiro.ui.common.IconBadge
 import com.dremarc.zafiro.ui.common.ZIcons
@@ -214,13 +212,12 @@ internal fun PermissionCard(title: String, icon: ImageVector, enabled: Boolean, 
     }
 }
 
-/** Punto de estado: neón zafiro encendido o gris apagado. */
+/** Punto de estado: azul encendido o gris apagado. */
 @Composable
 private fun StatusDot(enabled: Boolean) {
     val color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     androidx.compose.foundation.layout.Box(
         Modifier.padding(end = Spacing.sm).size(8.dp)
-            .then(if (enabled) Modifier.neonGlow(Glow.strong, 1f) else Modifier)
             .background(color, CircleShape),
     )
 }

@@ -35,7 +35,7 @@ class CloudKeys(val gemini: List<String>, val elevenLabs: String) {
 
 /**
  * Lee un texto con la voz elegida que no sea la del teléfono: en la nube o el complemento local.
- * No registra nada ni guarda el audio en disco. Se usa desde el hilo principal.
+ * No registra nada ni guarda el audio en disco (solo «Listo.» se recuerda en memoria). Se usa desde el hilo principal.
  */
 class VoiceSpeaker(
     context: Context,
@@ -87,7 +87,12 @@ class VoiceSpeaker(
             val result = SentencePipeline(
                 sentences,
                 waitMs,
-                fetch = { sentence -> fetch(provider, available) { provider.request(sentence, voiceId, language, it) } },
+                fetch = { sentence ->
+                    val clip = ClipKey(engine, voiceId, language)
+                    CLIPS.get(clip, sentence)
+                        ?: fetch(provider, available) { provider.request(sentence, voiceId, language, it) }
+                            ?.also { CLIPS.put(clip, sentence, it) }
+                },
                 play = { index, audio ->
                     playAudio(audio) {
                         if (index == 0) onStart()
@@ -271,6 +276,8 @@ class VoiceSpeaker(
         const val TIMEOUT_MS = 8_000L
         const val LOCAL_TIMEOUT_MS = 12_000L
         val ROTATE = setOf(401, 402, 403, 429)
+        /** Solo «Listo.», en memoria y de todo el proceso: cada lectura crea un VoiceSpeaker nuevo. */
+        val CLIPS = FixedClipCache()
         val CLIENT: OkHttpClient by lazy {
             OkHttpClient.Builder()
                 .connectTimeout(3, TimeUnit.SECONDS)

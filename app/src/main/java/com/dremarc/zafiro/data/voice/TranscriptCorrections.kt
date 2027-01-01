@@ -75,9 +75,11 @@ object CorrectionLearner {
 
     /**
      * Compara lo dictado con lo enviado: si solo cambió un trozo corto (1 a 3 palabras) y se parece
-     * a lo oído (no es reescribir la frase), devuelve ese cambio. Si no, null.
+     * a lo oído (no es reescribir la frase), devuelve ese cambio. Si no, null. Si lo querido es un
+     * artista favorito se acepta aunque no suene parecido. Siempre se guarda la frase entera del
+     * cambio, nunca una sola palabra suelta de ella.
      */
-    fun learn(dictated: String, edited: String): Correction? {
+    fun learn(dictated: String, edited: String, favourites: List<String> = emptyList()): Correction? {
         val a = words(dictated)
         val b = words(edited)
         if (a.isEmpty() || b.isEmpty() || (a.size == b.size && a.indices.all { same(a[it], b[it]) })) return null
@@ -89,13 +91,25 @@ object CorrectionLearner {
         val heard = a.subList(start, endA)
         val meant = b.subList(start, endB)
         if (heard.isEmpty() || meant.isEmpty() || heard.size > MAX_WORDS || meant.size > MAX_WORDS) return null
-        // Que quede algo de la frase igual: si cambió todo, es otra frase, no una corrección.
-        if (a.size > 1 && start == 0 && endA == a.size) return null
         val h = heard.joinToString(" ")
         val m = meant.joinToString(" ")
+        val favourite = FavouriteArtists.contains(favourites, m)
+        // Que quede algo de la frase igual: si cambió todo, es otra frase, no una corrección.
+        if (!favourite && a.size > 1 && start == 0 && endA == a.size) return null
         if (h.any(Char::isDigit) || m.any(Char::isDigit)) return null
-        return Correction(h, m).takeIf { similar(h, m) }
+        return Correction(h, m).takeIf { favourite || similar(h, m) }
     }
+
+    /** Par escrito a mano: se guarda la frase entera tal cual, sin cortarla. Null si no sirve. */
+    fun manual(heard: String, meant: String): Correction? {
+        val h = heard.trim().replace(SPACES, " ")
+        val m = meant.trim().replace(SPACES, " ")
+        if (h.length !in 1..MAX_MANUAL || m.length !in 1..MAX_MANUAL) return null
+        if (!h.any(Char::isLetter) || !m.any(Char::isLetter) || CorrectionMap.key(h) == CorrectionMap.key(m)) return null
+        return Correction(h, m)
+    }
+
+    private const val MAX_MANUAL = 60
 
     /** Parecido de sonido aproximado: distancia de edición sin tildes de como mucho la mitad. */
     internal fun similar(a: String, b: String): Boolean {
@@ -141,6 +155,12 @@ class TranscriptStore private constructor(context: Context) {
     private val _corrections = MutableStateFlow(map.entries())
     val corrections: StateFlow<List<Correction>> = _corrections.asStateFlow()
 
+    /** Artistas favoritos: solo en el teléfono. */
+    private val _artists = MutableStateFlow(
+        FavouriteArtists.clean(prefs.getString(KEY_ARTISTS, null)?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }.orEmpty()),
+    )
+    val artists: StateFlow<List<String>> = _artists.asStateFlow()
+
     /** Sin limpieza: el texto llega tal cual lo dio el reconocedor (las correcciones sí se aplican). */
     var raw: Boolean
         get() = prefs.getBoolean(KEY_RAW, false)
@@ -153,11 +173,37 @@ class TranscriptStore private constructor(context: Context) {
 
     /** Solo se llama con ediciones del propio usuario. */
     @Synchronized
-    fun learn(dictated: String, edited: String): Correction? {
-        val found = CorrectionLearner.learn(dictated, edited) ?: return null
+    fun learn(dictated: String, edited: String, favourites: List<String> = emptyList()): Correction? {
+        val found = CorrectionLearner.learn(dictated, edited, _artists.value + favourites) ?: return null
         map.put(found)
         save()
         return found
+    }
+
+    /** Pareja «lo que oye → lo que querías decir» escrita a mano. Guarda la frase entera. */
+    @Synchronized
+    fun addPair(heard: String, meant: String): Boolean {
+        val found = CorrectionLearner.manual(heard, meant) ?: return false
+        map.put(found)
+        save()
+        return true
+    }
+
+    @Synchronized
+    fun addArtist(name: String) {
+        setArtists(_artists.value + name)
+    }
+
+    @Synchronized
+    fun removeArtist(name: String) {
+        setArtists(_artists.value.filterNot { it.equals(name, ignoreCase = true) })
+    }
+
+    private fun setArtists(list: List<String>) {
+        val clean = FavouriteArtists.clean(list)
+        prefs.edit().putString(KEY_ARTISTS, json.encodeToString(clean)).apply()
+        _artists.value = clean
+        SpeechVocabulary.invalidate()
     }
 
     @Synchronized
@@ -182,6 +228,7 @@ class TranscriptStore private constructor(context: Context) {
         val list = map.entries()
         prefs.edit().putString(KEY_MAP, json.encodeToString(list)).apply()
         _corrections.value = list
+        SpeechVocabulary.invalidate()
     }
 
     private fun read(): List<Correction> =
@@ -191,6 +238,7 @@ class TranscriptStore private constructor(context: Context) {
         private const val PREFS = "zafiro_transcript"
         private const val KEY_MAP = "corrections"
         private const val KEY_RAW = "raw"
+        private const val KEY_ARTISTS = "artists"
         private val json = Json { ignoreUnknownKeys = true }
 
         @Volatile private var instance: TranscriptStore? = null

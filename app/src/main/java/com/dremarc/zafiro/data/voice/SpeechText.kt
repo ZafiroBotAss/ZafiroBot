@@ -29,7 +29,7 @@ object SpeechText {
     )
 
     private val DATE = Regex("\\b(\\d{1,2})/(\\d{1,2})/(\\d{2,4})\\b")
-    private val AMPM = Regex("\\b(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?\\s?m\\.?(?=\\s|$|[,;!?])", RegexOption.IGNORE_CASE)
+    private val AMPM = Regex("\\b(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?\\s?m\\.?(?=\\s|$|[,;:!?])", RegexOption.IGNORE_CASE)
     private val SOLES = Regex("\\bS/\\.?\\s?(\\d+(?:[.,]\\d+)*)")
     private val DOLLARS = Regex("(?:US)?\\$\\s?(\\d+(?:[.,]\\d+)*)")
     private val EUROS = Regex("€\\s?(\\d+(?:[.,]\\d+)*)|(\\d+(?:[.,]\\d+)*)\\s?€")

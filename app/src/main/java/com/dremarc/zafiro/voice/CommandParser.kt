@@ -183,7 +183,7 @@ object CommandParser {
         MediaAction.NEXT to media(
             "pasa(?:me)? (?:a )?(?:la )?siguiente|pasa (?:a )?(?:la )?otra|" +
                 "(?:pon|pone|poner)(?:me|la|lo)? (?:la )?siguiente|cambia(?:r)? de (?:cancion|musica|tema)|" +
-                "(?:pon(?:me)? )?otra (?:cancion|musica|tema)|(?:chanson |piste |musique )suivante",
+                "(?:pon(?:me)? )?otra (?:cancion|musica|tema|rola)|pon(?:me)? otra|(?:chanson |piste |musique )suivante",
         ),
         MediaAction.NEXT to mediaNoun(
             "(?:la )?siguiente|pasa(?:me)? (?:a )?(?:la )?siguiente|salta(?:r|la|lo)?|skip|next|proxima|" +
@@ -191,13 +191,13 @@ object CommandParser {
         ),
         MediaAction.PREVIOUS to media(
             "retrocede|(?:vuelve|regresa)(?: a)?(?: la)? anterior|(?:cancion |musica |tema )anterior|(?:regresa(?:r)?|vuelve)(?: a)?(?: la)? (?:cancion|musica|tema) anterior|" +
-                "pon(?:me)? (?:la )?anterior|volta(?: para)?(?: a)? (?:musica|cancao) anterior|(?:chanson |musique )precedente?",
+                "pon(?:me)? (?:la )?anterior|(?:pon(?:me)? )?la de antes|volta(?: para)?(?: a)? (?:musica|cancao) anterior|(?:chanson |musique )precedente?",
         ),
         MediaAction.PREVIOUS to mediaNoun(
             "(?:la )?anterior|regresa(?:r)?|vuelve(?: a)?(?: la)? anterior|previous|go back|(?:la |le )?precedente?|" +
                 "reviens(?: a)?(?: la)? precedente?|volta(?: para)?(?: a)?(?: anterior)?",
         ),
-        MediaAction.RESTART to media("play it again|replay|rejoue(?:r)?"),
+        MediaAction.RESTART to media("play it again|replay|rejoue(?:r)?|pon(?:la|lo) (?:de nuevo|otra vez)|repit(?:ela|elo)"),
         MediaAction.RESTART to mediaNoun(
             "repite|repetir|repeat|restart|start over|empieza(?: de nuevo| otra vez| desde el inicio)?|" +
                 "empezar de nuevo|desde el (?:inicio|principio)|del principio|desde el comienzo|from the beginning|recomeca(?:r)?|" +
@@ -205,12 +205,14 @@ object CommandParser {
         ),
         MediaAction.VOLUME_UP to media(
             "subele|subelo|subela|mas volumen|mas fuerte|mas alto|plus fort|plus haut|plus de volume|mais alto|mais forte|" +
-                "mais volume|louder|more volume|turn it up|volume up",
+                "mais volume|louder|more volume|turn it up|volume up|no se (?:escucha|oye)|(?:esta )?muy bajo|" +
+                "(?:sube|subele|subir)(?: (?:el|al|la))?(?: (?:volumen|musica))? (?:un )?toque(?:cito)?",
         ),
         MediaAction.VOLUME_UP to mediaNoun("sube|subir|aumenta(?:r)?|aumente|sobe|monte|augmente|turn up|increase|raise"),
         MediaAction.VOLUME_DOWN to media(
             "bajale|bajalo|bajala|menos volumen|mas bajo|menos fuerte|moins fort|moins de volume|plus bas|mais baixo|" +
-                "menos volume|turn it down|volume down|quieter|softer",
+                "menos volume|turn it down|volume down|quieter|softer|(?:esta )?muy (?:fuerte|alto)|" +
+                "(?:baja|bajale|bajar)(?: (?:el|al|la))?(?: (?:volumen|musica))? (?:un )?toque(?:cito)?",
         ),
         MediaAction.VOLUME_DOWN to mediaNoun(
             "baja|bajar|abaixa(?:r)?|abaixe|diminui(?:r)?|diminua|diminue|baisse|turn down|lower|reduce|reduis",
@@ -248,6 +250,30 @@ object CommandParser {
         """^(?:busca(?:me)?|buscar|search|googlea|google|pesquisa(?:r)?|procura(?:r)?|cherche|recherche|look up)\s+""" +
             """(?:(?:en|on|no|sur|in)\s+(?:google|internet|la web|the web|web|el internet|bing)\s+)?""" +
             """(?:(?:sobre|acerca de|about|for|por|pour|de)\s+)?(.+)$""",
+    )
+
+    // Formas verbales extra para pedir una canción: "pongas", "póngame", "oír", "me buscas"... Exigen un sustantivo
+    // musical (o de video) justo después, así "ponte a estudiar" o "pon el volumen al 50" no entran.
+    private const val MUSIC_PLAY_VERB =
+        "pon(?:er(?:me)?|ga(?:s|n|mos|me)?|te|me|le)?|reproduc(?:ir|e(?:me)?)|reproduzca(?:s|me)?|toc(?:ar(?:me)?|a(?:me)?)|toques?|" +
+            "dale play a|oir(?:me)?|oigas?|escuch(?:ar|a|es)(?:me)?|ver(?:me)?|veas?|mira(?:r)?|mires?"
+    private const val MUSIC_SEARCH_VERB =
+        "me buscas|me busques|busca(?:me)?|buscar(?:me)?|buscas|busques?|encuentra(?:me)?|encuentras|encuentres?|encontrar(?:me)?"
+    private const val MUSIC_OPEN_VERB = "abre(?:me)?|abrir(?:me)?"
+    private const val MUSIC_NOUN_WORDS = "cancion|canciones|rola|rolas|musica|tema|temas|video|videos|clip|clips"
+    private val MUSIC_REQUEST = Regex(
+        """^(?:($MUSIC_PLAY_VERB)|($MUSIC_SEARCH_VERB)|($MUSIC_OPEN_VERB))\s+(?:(?:me|te|a|al)\s+)?""" +
+            """(?:(?:el|la|los|las|un|una|unos|unas|algun|alguna|otro|otra|ese|esa|este|esta|mi|mis|tu|un poco de|algo de)\s+)*""" +
+            """(?:(?:ultima|ultimo|nueva|nuevo|nuevas|nuevos|mejor|buena|buen|favorita|favorito)\s+)*""" +
+            """(($MUSIC_NOUN_WORDS)\b.*)$""",
+    )
+    private val TOPIC_WORD = Regex("""\b(?:sobre|acerca|about)\b""")
+    // "una canción de X" sin verbo (también lo que queda tras quitar el relleno "mira").
+    private val BARE_SONG = Regex("""^(?:(?:(?:una|la)\s+)?(?:cancion|musica)|un\s+tema)\s+(?:de|del)\s+(.+)$""")
+    private val OPEN_APP_AND = Regex(
+        """^(?:abre(?:me)?|abrir|open|abra|lanza(?:r)?|inicia(?:r)?)\s+(?:(?:la|el)\s+)?(?:(?:app|aplicacion)\s+(?:de\s+)?)?""" +
+            """(spotify|youtube music|yt music|youtube|deezer|amazon music|apple music)\s+y\s+(?:(?:luego|despues|ahi)\s+)?""" +
+            """(?:(pon(?:me)?|reproduce(?:me)?|toca|play)|(busca(?:me)?|search|encuentra(?:me)?))\s+(.+)$""",
     )
 
     private val YES = setOf(
@@ -332,6 +358,16 @@ object CommandParser {
             val channel = m.group(1)
             if (channel.isNotEmpty()) return VoiceCommand.PlayVideo(channel)
         }
+        OPEN_APP_AND.find(folded)?.let { m ->
+            val verb = if (m.groups[2] != null) "pon" else "busca"
+            val sub = parse("$verb ${m.group(4)} en ${folded.substring(m.groups[1]!!.range)}")
+            if (sub is VoiceCommand.PlayMusic || sub is VoiceCommand.PlayVideo) return sub
+        }
+        MUSIC_REQUEST.find(folded)?.let { m -> musicRequest(m, original)?.let { return it } }
+        BARE_SONG.find(folded)?.let { m ->
+            val cleaned = QueryCleaner.clean(m.group(1))
+            if (cleaned.query.isNotEmpty() && QueryCleaner.isPlausible(cleaned.query)) return VoiceCommand.PlayMusic(cleaned.query, cleaned.app)
+        }
         if (VIDEO_WORD.containsMatchIn(folded) && (OPEN.containsMatchIn(folded) || PLAY.containsMatchIn(folded))) return null
         OPEN.find(folded)?.let { return VoiceCommand.OpenApp(appName(it.group(1))) }
         OPEN_SOFT.find(folded)?.let { m ->
@@ -348,6 +384,26 @@ object CommandParser {
         }
         SEARCH.find(folded)?.let { return searchCommand(it.group(1)) }
         return null
+    }
+
+    private fun musicRequest(m: MatchResult, original: String): VoiceCommand? {
+        val isSearch = m.groups[2] != null
+        val isOpen = m.groups[3] != null
+        val noun = m.groups[5]!!.value
+        val isVideo = noun.startsWith("video") || noun.startsWith("clip")
+        val tail = original.substring(m.groups[4]!!.range.first)
+        // Los videos solo se piden con "pon…" o "busca…"; "ver un video" y "abre un video" siguen su camino de siempre.
+        if (isVideo && (isOpen || (!isSearch && !m.groups[1]!!.value.startsWith("pon")))) return null
+        if (isVideo && !isSearch && TOPIC_WORD.containsMatchIn(fold(tail))) return null
+        val cleaned = QueryCleaner.clean(tail)
+        val query = if (fold(cleaned.query) == noun) "" else cleaned.query
+        if (isVideo) return if (query.isEmpty()) null else VoiceCommand.PlayVideo("", query, false)
+        if (query.isEmpty()) {
+            if (isOpen) return null
+            return if (isSearch) VoiceCommand.Reply(tr("¿Cuál?")) else VoiceCommand.PlayMusic("", cleaned.app)
+        }
+        if (isSearch && fold(cleaned.app) == "youtube") return VoiceCommand.PlayVideo("", query, false)
+        return VoiceCommand.PlayMusic(query, cleaned.app)
     }
 
     private fun numbers(text: String): String = if (SpanishNumbers.mentionsNumber(text)) SpanishNumbers.normalize(text) else text

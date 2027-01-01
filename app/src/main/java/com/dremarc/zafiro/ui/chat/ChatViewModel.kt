@@ -4,6 +4,11 @@ import com.dremarc.zafiro.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
+import com.dremarc.zafiro.data.welcome.WelcomeChat
+import com.dremarc.zafiro.domain.welcome.AnswerAction
+import com.dremarc.zafiro.domain.welcome.AnswerButton
+import com.dremarc.zafiro.domain.welcome.QwenGuide
+import com.dremarc.zafiro.domain.welcome.WelcomeProgress
 import com.dremarc.zafiro.domain.model.AppError
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
@@ -70,6 +75,8 @@ data class ChatUiState(
     val settings: AppSettings = AppSettings(),
     /** Consumo por id de mensaje. */
     val usage: Map<Long, UsageRecord> = emptyMap(),
+    /** Botón bajo la última respuesta fija de la guía (label es clave: la UI aplica tr()). */
+    val answerButton: AnswerButton? = null,
 )
 
 /** Input and transient state that is not persisted. */
@@ -82,6 +89,7 @@ private data class Transient(
     val streamingSources: List<WebSource> = emptyList(),
     val activity: StreamActivity? = null,
     val isGeneratingImage: Boolean = false,
+    val answerButton: AnswerButton? = null,
 )
 
 class ChatViewModel(
@@ -94,6 +102,7 @@ class ChatViewModel(
     private val chatMemory: com.dremarc.zafiro.memory.ChatMemory? = null,
     private val phoneContext: PhoneContextSource? = null,
     private val activeConnections: () -> ActiveConnections = { ActiveConnections() },
+    private val welcome: WelcomeProgress? = null,
 ) : ViewModel() {
 
     /** Avisos ya dados de que las conexiones no se usan: uno por motivo, no en cada mensaje. */
@@ -132,6 +141,7 @@ class ChatViewModel(
             activity = if (streamingHere) t.activity else null,
             isStreaming = t.isStreaming,
             isGeneratingImage = t.isGeneratingImage,
+            answerButton = t.answerButton,
             draft = t.draft,
             attachments = t.attachments,
             webSearchEnabled = s.webSearchEnabled,
@@ -155,6 +165,7 @@ class ChatViewModel(
 
     fun newChat() {
         activeId.value = null
+        transient.update { it.copy(answerButton = null) }
     }
 
     /** Toggles web search for following messages and remembers the choice in settings. */
@@ -191,6 +202,37 @@ class ChatViewModel(
 
     fun selectConversation(id: String) {
         activeId.value = id
+        transient.update { it.copy(answerButton = null) }
+    }
+
+    /** Botón bajo una respuesta fija de la guía de bienvenida. */
+    fun onAnswerButton(action: AnswerAction) {
+        when (action) {
+            AnswerAction.SHOW_GUIDE -> {
+                welcome?.restart()
+                events.trySend(UiEvent.OpenHome)
+            }
+            AnswerAction.OPEN_RADAR -> events.trySend(UiEvent.OpenRadar)
+            AnswerAction.OPEN_VOICE -> events.trySend(UiEvent.OpenVoice)
+            AnswerAction.NONE -> Unit
+        }
+    }
+
+    /** Respuesta fija de la guía: se guarda en el chat y no se llama a ninguna IA. */
+    private fun answerLocally(text: String, answer: com.dremarc.zafiro.domain.welcome.FixedAnswer) {
+        if (answer.button?.action == AnswerAction.SHOW_GUIDE) welcome?.restart()
+        transient.update { it.copy(draft = "", answerButton = null) }
+        viewModelScope.launch {
+            val conversationId = activeId.value
+                ?: conversations.createConversation(titleFor(text, emptyList())).also { activeId.value = it }
+            conversations.addMessage(
+                NewMessage(conversationId = conversationId, role = Role.USER, text = text, createdAt = now(), attachments = emptyList()),
+            )
+            conversations.addMessage(
+                NewMessage(conversationId = conversationId, role = Role.ASSISTANT, text = tr(answer.text), createdAt = now()),
+            )
+            transient.update { it.copy(answerButton = answer.button) }
+        }
     }
 
     fun renameConversation(id: String, title: String) {
@@ -250,16 +292,23 @@ class ChatViewModel(
             return
         }
 
+        // Respuestas fijas de la guía: antes de elegir IA, solo la frase completa y sin adjuntos.
+        WelcomeChat.fixedAnswer(text, attachments.isNotEmpty(), welcome?.state?.value)?.let {
+            answerLocally(text, it)
+            return
+        }
+
         chatMemory?.captureExplicit(text, ::notify)
         // Las reglas de WhatsApp y de tareas van solo en el chat: no se guarda en las instrucciones del usuario.
         val appSettings = settings.settings.value.let {
-            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE, TASK_RULE).filter(String::isNotBlank).joinToString("\n\n"))
+            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE, TASK_RULE, welcome?.let { w -> QwenGuide.forState(w.state.value) }.orEmpty()).filter(String::isNotBlank).joinToString("\n\n"))
         }
         transient.update {
             it.copy(
                 draft = "",
                 attachments = emptyList(),
                 isStreaming = true,
+                answerButton = null,
                 streamingConversationId = activeId.value,
                 streamingText = "",
                 streamingSources = emptyList(),

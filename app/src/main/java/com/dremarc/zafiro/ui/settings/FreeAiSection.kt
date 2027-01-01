@@ -7,7 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -26,7 +24,7 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +52,6 @@ import com.dremarc.zafiro.domain.model.withFreeProvider
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.GlassCard
 import com.dremarc.zafiro.ui.common.SectionCard
-import com.dremarc.zafiro.ui.common.neonGlow
 import com.dremarc.zafiro.ui.common.pressScale
 import com.dremarc.zafiro.ui.theme.Spacing
 
@@ -172,7 +169,7 @@ private fun FreeProviderFields(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                EngineLogo(engineOf(provider), size = 44.dp, modifier = if (keyCount > 0) Modifier.neonGlow() else Modifier)
+                EngineLogo(engineOf(provider), size = 44.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(provider.label, style = MaterialTheme.typography.titleMedium)
                     MutedText(if (provider.paid) "$status · ${tr("De pago")}" else status)

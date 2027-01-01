@@ -1,9 +1,12 @@
 package com.dremarc.zafiro.ui.connections
 
+import androidx.compose.ui.semantics.contentDescription
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.PencilBack
+import com.dremarc.zafiro.ui.common.PencilTopBar
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,21 +23,19 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.Button
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.dremarc.zafiro.ui.common.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.dremarc.zafiro.ui.common.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dremarc.zafiro.ui.common.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -252,19 +252,9 @@ private fun status(server: McpServer): String = when {
 
 @Composable
 private fun TopBar(onBack: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
-        }
-        Text(
-            tr("Conexiones"),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = Spacing.xs).semantics { heading() },
-        )
-    }
+    PencilTopBar(tr("Conexiones"), navigation = {
+        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = tr("Volver") }) { PencilBack() }
+    })
 }
 
 @Composable
@@ -284,18 +274,13 @@ private fun Muted(text: String) {
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column { content() }
+    Column(Modifier.fillMaxWidth().pencilBox(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.surfaceContainer, width = 1.6.dp)) {
+        content()
     }
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun Divider() = HorizontalDivider()
 
 @Composable
 private fun NavRow(title: String, summary: String, onClick: () -> Unit) {

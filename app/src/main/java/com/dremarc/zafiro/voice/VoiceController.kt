@@ -10,6 +10,11 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.voice.AudioTuning
+import com.dremarc.zafiro.data.welcome.WelcomeHooks
+import com.dremarc.zafiro.domain.welcome.AnswerAction
+import com.dremarc.zafiro.domain.welcome.WelcomeAnswers
+import com.dremarc.zafiro.domain.welcome.WelcomeProgress
+import com.dremarc.zafiro.domain.welcome.WelcomeStep
 import com.dremarc.zafiro.data.voice.BargeInDetector
 import com.dremarc.zafiro.data.voice.BargeInPrefs
 import com.dremarc.zafiro.data.voice.ListenTimeouts
@@ -26,7 +31,10 @@ import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.data.voice.TtsEngine
 import com.dremarc.zafiro.data.voice.Headphones
 import com.dremarc.zafiro.data.voice.VoiceTiming
+import com.dremarc.zafiro.data.voice.RoleStore
+import com.dremarc.zafiro.data.voice.TranscriptStore
 import com.dremarc.zafiro.domain.model.FreeProvider
+import com.dremarc.zafiro.domain.model.NativeLocal
 import com.dremarc.zafiro.domain.routing.ResponseMarks
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.model.Role
@@ -102,6 +110,10 @@ class VoiceController(
     reminders: ReminderService? = null,
     private val phoneContext: PhoneContextSource? = null,
     speaker: ((SpeechVoice) -> VoiceSpeaker)? = null,
+    /** Paso de la guía de bienvenida hecho de verdad (una orden que terminó bien, ver [finish]). */
+    private val onStep: (WelcomeStep) -> Unit = {},
+    /** Guía de bienvenida: solo para las respuestas fijas (antes de elegir IA). */
+    private val welcome: WelcomeProgress? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -143,6 +155,17 @@ class VoiceController(
     private var streamTail: List<String>? = null
     private var work: Job? = null
     private var awaitingBodyFor: VoiceCommand.SendMessage? = null
+
+    /** Duda entre nombres parecidos: la próxima frase elige uno. */
+    private var awaitingName: SlotOutcome.Ask? = null
+
+    private val slotFixer = SlotFixer(
+        artists = { TranscriptStore.get(app).artists.value },
+        pairs = { TranscriptStore.get(app).corrections.value },
+        roles = { RoleStore.get(app).resolve(it) },
+        contactNames = { contacts.names() },
+        appList = { actions.launcherApps() },
+    )
     private var listenAfterSpeech = false
     private var lastRequest = ""
     private var usingExplicitRecognizer = false
@@ -177,7 +200,7 @@ class VoiceController(
         typed?.let { text ->
             typed = null
             panelClosed = false
-            process(text)
+            process(text, typedInput = true)
             return
         }
         panelClosed = false
@@ -188,6 +211,7 @@ class VoiceController(
     /** Arranca la voz del teléfono al abrir el panel, para no esperarla en la primera respuesta. */
     private fun warmUp() {
         VoiceTiming.enabled = voice.timingLogs
+        prewarmLocalAi()
         if (tts != null) return
         tts = TextToSpeech(app) { code ->
             ttsReady = code == TextToSpeech.SUCCESS
@@ -203,6 +227,19 @@ class VoiceController(
                 moreComing = false
                 spokenDone()
             }
+        }
+    }
+
+    /**
+     * Si la IA elegida es la del teléfono, arranca su motor al abrir el panel: abrir y soltar un uso lo deja
+     * listo, y la primera respuesta no espera el arranque. Sin texto del usuario; si falla, se ignora (ya se dirá al usarla).
+     */
+    private fun prewarmLocalAi() {
+        if (settings.settings.value.engine != FreeProvider.LOCAL.id) return
+        val engine = NativeLocal.engine ?: return
+        scope.launch(Dispatchers.IO) {
+            runCatching { engine.open().close() }
+            VoiceTiming.once("local_ready")
         }
     }
 
@@ -261,6 +298,7 @@ class VoiceController(
         memory.clear()
         privateTurnInMemory = false
         awaitingBodyFor = null
+        awaitingName = null
         if (!finishing) {
             gate.cancel()
             stopListening()
@@ -278,6 +316,7 @@ class VoiceController(
     private fun settle() {
         gate.cancel()
         awaitingBodyFor = null
+        awaitingName = null
         listenAfterSpeech = false
         finishing = false
         _state.update { it.copy(status = VoiceStatus.Idle, pending = null, amplitude = 0f) }
@@ -304,6 +343,7 @@ class VoiceController(
     fun cancel() {
         macroAnswer?.let { it.complete(false); return }
         awaitingBodyFor = null
+        awaitingName = null
         handle(gate.cancel())
         _state.update { it.copy(pending = null) }
     }
@@ -331,7 +371,7 @@ class VoiceController(
 
         override fun onFinal(text: String?) {
             releaseRecognizer()
-            if (text == null) _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) } else process(text)
+            if (text == null) _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) } else process(text, typedInput = false)
         }
 
         override fun onError(code: Int) {
@@ -374,7 +414,12 @@ class VoiceController(
         _state.update { it.copy(status = VoiceStatus.Error, error = message) }
     }
 
-    private fun process(heard: String) {
+    /** La orden en curso se escribió (no se dijo): nunca marca el paso «Háblale a Zafiro». */
+    @Volatile private var inputWasTyped = false
+    @Volatile private var commandTyped = false
+
+    private fun process(heard: String, typedInput: Boolean) {
+        inputWasTyped = typedInput
         VoiceTiming.start()
         _state.update { it.copy(status = VoiceStatus.Thinking, transcript = heard, amplitude = 0f, error = null) }
         work?.cancel()
@@ -399,7 +444,10 @@ class VoiceController(
             }
             return
         }
-        if (gate.pending == null && awaitingBodyFor == null) lastRequest = heard
+        if (gate.pending == null && awaitingBodyFor == null && awaitingName == null) {
+            lastRequest = heard
+            commandTyped = inputWasTyped
+        }
         if (gate.pending != null) {
             val outcome = gate.answer(heard)
             if (outcome is GateOutcome.Unclear) {
@@ -408,6 +456,26 @@ class VoiceController(
             }
             handle(outcome, heard)
             return
+        }
+        awaitingName?.let { ask ->
+            awaitingName = null
+            if (CommandParser.affirmation(heard) == false) {
+                finish(heard, tr("Cancelado."), ok = true, speak = true, private = false)
+                return
+            }
+            when (val picked = NameAnswer.pick(heard, ask.options)) {
+                is NameAnswer.Picked -> {
+                    dispatch(heard, ask.rebuild(picked.name), fix = false)
+                    return
+                }
+                NameAnswer.Again -> {
+                    awaitingName = ask
+                    say(tr("¿Cuál: {0}?", ask.options.joinToString(" o ")), listenAfter = true)
+                    return
+                }
+                // No era una respuesta: se trata como una orden nueva.
+                NameAnswer.NotAnAnswer -> Unit
+            }
         }
         awaitingBodyFor?.let { partial ->
             awaitingBodyFor = null
@@ -419,15 +487,40 @@ class VoiceController(
             return
         }
         val local = CommandParser.parse(heard) ?: mods.match(heard)
+        if (local == null) {
+            val fixed = welcome?.let { WelcomeAnswers.answer(heard, it.state.value) }
+            if (fixed != null) {
+                if (fixed.button?.action == AnswerAction.SHOW_GUIDE) welcome?.restart()
+                val text = tr(fixed.text)
+                finish(heard, text, ok = true, speak = true, command = VoiceCommand.Reply(text), private = false)
+                return
+            }
+        }
         val command = when {
             local == null -> askAi(heard)
             AiActionParser.needsPlan(local, heard) && AiActionParser.plannerProblem(settings.settings.value) == null ->
                 askAi(heard, fallback = local)
             else -> local
         }
+        dispatch(heard, command, fix = true)
+    }
+
+    /** Última parada antes de actuar: corrige por sonido el nombre pedido (si toca), pide lo que falte y propone. */
+    private suspend fun dispatch(heard: String, parsed: VoiceCommand, fix: Boolean) {
+        var command = parsed
         if (command is VoiceCommand.ModMacro) {
             runMacro(heard, command)
             return
+        }
+        if (fix) {
+            when (val outcome = slotFixer.fix(command)) {
+                is SlotOutcome.Ready -> command = outcome.command
+                is SlotOutcome.Ask -> {
+                    awaitingName = outcome
+                    say(outcome.question, listenAfter = true)
+                    return
+                }
+            }
         }
         if (command is VoiceCommand.SendMessage && command.text.isBlank()) {
             val resolved = resolve(command) as VoiceCommand.SendMessage
@@ -460,7 +553,7 @@ class VoiceController(
         macroJob = scope.launch {
             try {
                 val result = actions.runMacro(macro, gate, prepare = ::resolve, confirm = ::askDuringMacro)
-                finish(heard, result.message, result.ok, speak = true, command = macro)
+                finish(heard, result.message, result.ok, speak = true, command = macro, result = result)
             } catch (e: CancellationException) {
                 gate.cancel()
                 throw e
@@ -508,7 +601,7 @@ class VoiceController(
                 finishing = true
                 work = scope.launch {
                     val result = actions.execute(outcome)
-                    finish(heard, result.message, result.ok, speak = true, command = outcome.command)
+                    finish(heard, result.message, result.ok, speak = true, command = outcome.command, result = result)
                 }
             }
             is GateOutcome.Cancelled -> {
@@ -526,8 +619,13 @@ class VoiceController(
         speak: Boolean,
         command: VoiceCommand? = null,
         private: Boolean = command?.speaksPrivateText() ?: true,
+        result: ActionResult? = null,
     ) {
-        val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro)
+        WelcomeHooks.stepFor(ok, command, commandTyped)?.let(onStep)
+        val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro, question = VoicePersona.isQuestion(command))
+        // Historial, memoria de la IA y puente MCP llevan el texto completo. La voz dice solo «Listo» y su detalle,
+        // y el panel muestra lo mismo que se dice (say() pone ese texto en pantalla).
+        val spokenText = VoicePersona.spoken(styleStore.style, result, ok, message)
         val speakPrivately = VoicePrivacy.speakPrivately(
             commandIsPrivate = private,
             usedPhoneData = replyUsedPrivateData,
@@ -555,7 +653,7 @@ class VoiceController(
             tail != null && moreComing -> streamEnd(tail)
             // La voz falló a mitad: no se repite lo ya dicho; el texto queda en pantalla.
             tail != null -> spokenDone()
-            else -> say(message, listenAfter = false, private = speakPrivately)
+            else -> say(spokenText, listenAfter = false, private = speakPrivately)
         }
     }
 
@@ -576,6 +674,7 @@ class VoiceController(
         // Si el contexto caducó, ya no lleva turnos con datos del teléfono.
         if (context.isEmpty()) privateTurnInMemory = false
         val previous = context.lastOrNull { it.role == Role.USER }?.text.orEmpty()
+        VoiceTiming.once("ai_request")
         val data = phoneContext?.snapshot(heard, previous) ?: PhoneSnapshot.EMPTY
         // Desde ya: si la respuesta se corta y se dice a medias, tampoco va a la voz en la nube.
         replyUsedPrivateData = data.personal || privateTurnInMemory
@@ -585,7 +684,7 @@ class VoiceController(
         streamSpoke = false
         streamCut = 0
         val raw = try {
-            withTimeoutOrNull(if (planner.engine == FreeProvider.LOCAL.id) AI_TIMEOUT_MS * 2 else AI_TIMEOUT_MS) {
+            withTimeoutOrNull(if (planner.engine == FreeProvider.LOCAL.id) AI_LOCAL_TIMEOUT_MS else AI_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
                     val out = StringBuilder()
                     assistant.streamReply(planner, context, heard, emptyList()).collect { event ->
@@ -602,7 +701,7 @@ class VoiceController(
                     }
                     out.toString()
                 }
-            } ?: return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("La IA tardó demasiado en responder. Inténtalo otra vez."))
+            } ?: return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("Tardó mucho. Repítelo.")).also { VoiceTiming.once("ai_timeout") }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ChatException) {
@@ -610,6 +709,7 @@ class VoiceController(
         } catch (e: Exception) {
             return streamed(stream) ?: fallback ?: VoiceCommand.Reply(tr("No pude consultar la IA. Revisa la conexión y tu clave en Ajustes → IA y claves → Otras IA."))
         }
+        VoiceTiming.once("ai_done")
         usedNotes = ResponseMarks.usedLocalData(raw)
         replyUsedPrivateData = VoicePrivacy.speakPrivately(
             commandIsPrivate = false,
@@ -854,7 +954,11 @@ class VoiceController(
     }
 
     private companion object {
-        const val AI_TIMEOUT_MS = 45_000L
+        /** Plazo de la IA en línea por voz: nadie espera más de ~20 s a que conteste. */
+        const val AI_TIMEOUT_MS = 20_000L
+
+        /** Con la IA del teléfono elegida: caben el arranque del motor (90 s) y el primer texto; igual que el plazo del router. */
+        const val AI_LOCAL_TIMEOUT_MS = 90_000L
         const val MAX_HISTORY = 30
         /** Con voz en la nube: si el audio no llega en 1,5 s, habla la del teléfono. */
         const val FAST_CLOUD_MS = AudioTuning.Speech.FAST_CLOUD_MS

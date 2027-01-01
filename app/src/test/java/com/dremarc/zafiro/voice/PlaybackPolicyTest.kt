@@ -3,6 +3,7 @@ package com.dremarc.zafiro.voice
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,5 +58,30 @@ class PlaybackPolicyTest {
     @Test fun confirmedSaysPlaying() {
         assertEquals("Reproduciendo Milo J.", PlaybackPolicy.searchIntentMessage("Milo J", "Spotify", true))
         assertEquals("Reproduciendo Tema de Milo J.", PlaybackPolicy.videoMessage("Tema", "Milo J", true))
+    }
+
+    @Test fun launchedMusicAnswersListoAndNeverClaimsPlaying() {
+        val search = PlaybackPolicy.searchIntentResult("Milo J", "Spotify")
+        val video = PlaybackPolicy.videoResult("Tema", "Milo J")
+        listOf(search, video).forEach {
+            assertTrue(it.ok)
+            assertEquals("", it.detail)
+            assertEquals("Listo.", it.brief())
+            assertFalse(it.message, it.message.contains("Reproduciendo"))
+        }
+        assertEquals("Le pedí a Spotify que reproduzca Milo J, pero no puedo confirmar que esté sonando.", search.message)
+        assertEquals("Abriendo Tema de Milo J.", video.message)
+    }
+
+    @Test fun youtubeResultsPageAsksToPickOne() {
+        val results = PlaybackPolicy.resultsResult("Milo J")
+        assertEquals("Te muestro los resultados de Milo J.", results.message)
+        assertEquals("Listo, elige uno.", results.brief())
+    }
+
+    @Test fun confirmationIsNeverPartOfTheAnswer() {
+        // La comprobación corre después y solo decide un registro: el resultado ya no depende de ella.
+        assertNull(PlaybackPolicy.searchIntentResult("x", null).spoken)
+        assertFalse(PlaybackPolicy.searchIntentResult("x", null).message.contains("Reproduciendo"))
     }
 }

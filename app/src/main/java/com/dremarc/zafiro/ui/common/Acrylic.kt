@@ -1,5 +1,6 @@
 package com.dremarc.zafiro.ui.common
 
+import com.dremarc.zafiro.ui.theme.LocalPaper
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -27,7 +27,7 @@ import dev.chrisbanes.haze.hazeChild
 fun Modifier.acrylic(state: HazeState, shape: Shape): Modifier {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.5f
-    val base = if (dark) Color(0xFF0B1224) else Color(0xFFF6F8FE)
+    val base = LocalPaper.current.field
     val style = HazeStyle(
         backgroundColor = colors.background,
         tint = HazeTint(base.copy(alpha = if (dark) 0.64f else 0.72f)),

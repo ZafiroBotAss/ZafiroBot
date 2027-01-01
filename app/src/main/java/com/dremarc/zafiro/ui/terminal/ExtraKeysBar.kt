@@ -1,5 +1,8 @@
 package com.dremarc.zafiro.ui.terminal
 
+import androidx.compose.foundation.layout.RowScope
+import com.dremarc.zafiro.ui.theme.TerminalBar
+import com.dremarc.zafiro.ui.common.Button
 import com.dremarc.zafiro.i18n.tr
 import android.view.KeyEvent
 import androidx.compose.foundation.background
@@ -9,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -17,9 +19,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +41,7 @@ fun ExtraKeysBar(store: TerminalSessionStore, modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(TerminalBar)
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -66,32 +66,19 @@ fun ExtraKeysBar(store: TerminalSessionStore, modifier: Modifier = Modifier) {
 /** Tecla con texto. Altura mínima de 48 dp para que sea cómoda de pulsar. */
 @Composable
 private fun KeyText(label: String, active: Boolean = false, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        colors = if (active) {
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
-        } else {
-            ButtonDefaults.filledTonalButtonColors()
-        },
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = 0.dp),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) {
+    val padding = PaddingValues(horizontal = Spacing.md)
+    val content: @Composable RowScope.() -> Unit = {
         // Nunca se corta ("CTR…"): una sola línea y el botón crece con el texto.
         Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false)
     }
+    if (active) Button(onClick, contentPadding = padding, content = content) else FilledTonalButton(onClick, contentPadding = padding, content = content)
 }
 
 @Composable
 private fun KeyIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = 0.dp),
-        modifier = Modifier.heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = Spacing.md),
     ) {
         Icon(icon, contentDescription = description)
     }

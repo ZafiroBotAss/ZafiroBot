@@ -37,6 +37,8 @@ class ReminderService(
     /** Clima de hoy para el resumen, si se conoce. */
     private val weather: () -> String? = { null },
     private val sync: TaskSyncTarget = TaskSyncHub,
+    /** Se llama cuando un recordatorio se crea (o ya existía, al añadir una propuesta): guía de bienvenida. */
+    private val onCreated: () -> Unit = {},
 ) {
     private val proposalLock = Mutex()
 
@@ -51,12 +53,12 @@ class ReminderService(
      */
     suspend fun addProposal(key: String, raw: String): ReminderResult = proposalLock.withLock {
         val id = proposalId(key)
-        store.get(id)?.let { return@withLock ReminderResult.Existing(it) }
+        store.get(id)?.let { return@withLock ReminderResult.Existing(it).also { onCreated() } }
         val parsed = parser.parse(raw)
         val same = store.all().firstOrNull {
             it.isActive && it.dueAt == parsed.dueAt && it.title.equals(parsed.text.trim(), ignoreCase = true)
         }
-        if (same != null) return@withLock ReminderResult.Existing(same)
+        if (same != null) return@withLock ReminderResult.Existing(same).also { onCreated() }
         add(parsed.text, dueAt = parsed.dueAt, repeat = parsed.repeat, id = id)
     }
 
@@ -90,6 +92,7 @@ class ReminderService(
         if (saved is ReminderResult.Created) {
             onChanged()
             sync.changed(task)
+            onCreated()
         }
         return saved
     }

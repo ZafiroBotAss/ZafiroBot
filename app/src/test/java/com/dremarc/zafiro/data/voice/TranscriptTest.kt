@@ -105,4 +105,84 @@ class TranscriptTest {
         assertEquals(listOf("Spotify", "Rosa", "Ana", "YouTube"), words)
         assertEquals(listOf("Rosa", "Lima"), VocabularyBuilder.names(listOf("Mi mamá se llama Rosa y vive en Lima", "Vivo en Google")))
     }
+
+    @Test
+    fun vocabularyPutsFavouritesFirstWithinTheCap() {
+        val favourites = listOf("Milo J", "milo j", "Bad Bunny")
+        val others = (1..150).map { "Palabra$it" }
+        val words = VocabularyBuilder.build(listOf("Spotify"), others, emptyList(), emptyList(), favourites = favourites)
+        assertEquals(listOf("Milo J", "Bad Bunny", "Spotify"), words.take(3))
+        assertEquals(VocabularyBuilder.MAX, words.size)
+        assertEquals(words.size, words.map { it.lowercase() }.toSet().size)
+        // Con muchos favoritos, solo caben los huecos reservados y el resto sigue teniendo sitio.
+        val many = (1..80).map { "Artista$it" }
+        val capped = VocabularyBuilder.build(listOf("Spotify"), others, emptyList(), emptyList(), favourites = many)
+        assertEquals(VocabularyBuilder.MAX, capped.size)
+        assertEquals(many.take(VocabularyBuilder.RESERVED_FAVOURITES), capped.take(VocabularyBuilder.RESERVED_FAVOURITES))
+        assertEquals("Spotify", capped[VocabularyBuilder.RESERVED_FAVOURITES])
+        assertEquals(listOf("Spotify"), VocabularyBuilder.build(listOf("Spotify"), emptyList(), emptyList(), emptyList(), favourites = emptyList()))
+    }
+
+    @Test
+    fun favouriteArtistsAreCleanedDedupedAndCapped() {
+        assertEquals(listOf("Milo J", "Bad Bunny"), FavouriteArtists.clean(listOf("  Milo   J ", "milo j", "x", "", "Bad Bunny")))
+        assertEquals(FavouriteArtists.MAX, FavouriteArtists.clean((1..100).map { "Artista $it" }).size)
+    }
+
+    @Test
+    fun acceptsLearnedPairWhenMeantIsAFavouriteEvenIfNotSimilar() {
+        assertFalse(CorrectionLearner.similar("nido joy", "Milo J"))
+        assertNull(CorrectionLearner.learn("pon nido joy", "pon Milo J"))
+        assertEquals(Correction("nido joy", "Milo J"), CorrectionLearner.learn("pon nido joy", "pon Milo J", listOf("milo j")))
+        // Toda la frase dictada cambió pero lo querido es un favorito: se acepta.
+        assertEquals(Correction("nido joy", "Milo J"), CorrectionLearner.learn("nido joy", "Milo J", listOf("Milo J")))
+        // Sin ser favorito y sin parecerse, sigue sin aceptarse.
+        assertNull(CorrectionLearner.learn("pon nido joy", "pon Rosalia", listOf("Milo J")))
+    }
+
+    @Test
+    fun learnedPairKeepsTheWholePhraseNotOneWord() {
+        val pair = CorrectionLearner.learn("pon nido joy en spotify", "pon Milo J en spotify", listOf("Milo J"))
+        assertEquals(Correction("nido joy", "Milo J"), pair)
+        val map = CorrectionMap(listOf(pair!!))
+        assertEquals("pon Milo J", map.apply("pon nido joy"))
+        // Una palabra suelta de la frase no se cambia.
+        assertEquals("el joy", map.apply("el joy"))
+    }
+
+    @Test
+    fun manualPairIsStoredWhole() {
+        val pair = CorrectionLearner.manual("  nido   joy ", "Milo J")
+        assertEquals(Correction("nido joy", "Milo J"), pair)
+        assertEquals("pon Milo J", CorrectionMap(listOf(pair!!)).apply("pon Nido Joy"))
+        assertNull(CorrectionLearner.manual("", "Milo J"))
+        assertNull(CorrectionLearner.manual("milo j", "Milo J"))
+        assertNull(CorrectionLearner.manual("123", "Milo J"))
+    }
+
+    @Test
+    fun soundThresholdIsUnchangedForNormalRequests() {
+        assertTrue(CorrectionLearner.similar("Spotyfi", "Spotify"))
+        assertFalse(CorrectionLearner.similar("nido joy", "Milo J"))
+        val requests = listOf("pon música tranquila" to "pon música relajante", "abre youtube" to "abre maps", "pon rock" to "pon jazz")
+        requests.forEach { (heard, meant) -> assertNull(CorrectionLearner.learn(heard, meant, listOf("Milo J"))) }
+    }
+
+    @Test
+    fun prefersTheAlternativeThatSoundsLikeAFavouriteElseTheFirst() {
+        val favourites = listOf("Milo J")
+        assertEquals("pon Milo J", ArtistPreference.pick(listOf("pon nido joy", "pon milo jay", "pon Milo J"), favourites))
+        // Exacto gana a parecido.
+        assertEquals("pon milo j", ArtistPreference.pick(listOf("pon milo jay", "pon milo j"), favourites))
+        // Parecido gana a la primera.
+        assertEquals("pon milo jay", ArtistPreference.pick(listOf("pon nido joy", "pon milo jay"), favourites))
+        // Ninguna suena a un favorito: la primera.
+        assertEquals("pon rock", ArtistPreference.pick(listOf("pon rock", "pon roca"), favourites))
+        // Fuera de una orden de música no se toca.
+        assertEquals("llama a nido joy", ArtistPreference.pick(listOf("llama a nido joy", "llama a milo j"), favourites))
+        // Sin favoritos o una sola alternativa: la primera.
+        assertEquals("pon nido joy", ArtistPreference.pick(listOf("pon nido joy", "pon milo j"), emptyList()))
+        assertEquals("pon nido joy", ArtistPreference.pick(listOf("pon nido joy"), favourites))
+        assertNull(ArtistPreference.pick(emptyList(), favourites))
+    }
 }

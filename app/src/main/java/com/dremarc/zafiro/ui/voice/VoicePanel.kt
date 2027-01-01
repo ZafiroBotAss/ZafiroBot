@@ -1,5 +1,12 @@
 package com.dremarc.zafiro.ui.voice
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.height
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.common.pencilUnderline
+import com.dremarc.zafiro.ui.common.paperSheet
+import com.dremarc.zafiro.ui.common.PencilWave
+import com.dremarc.zafiro.ui.common.TornPaperShape
 import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -43,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -59,10 +64,11 @@ import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.anim.AssistantOrb
 import com.dremarc.zafiro.ui.common.GlowButton
 import com.dremarc.zafiro.ui.common.ZIcons
-import com.dremarc.zafiro.ui.theme.OnSapphire
-import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
+import com.dremarc.zafiro.voice.VoiceCommand
 import com.dremarc.zafiro.voice.VoiceController
+import com.dremarc.zafiro.ui.welcome.GuideHintCard
+import com.dremarc.zafiro.ui.welcome.MicRationaleSheet
 import com.dremarc.zafiro.voice.VoiceStatus
 
 private const val PREFS = "voice"
@@ -72,9 +78,30 @@ private const val MIN_HEIGHT_DP = 190
 private const val MAX_HEIGHT_DP = 320
 private const val TEXT_HEIGHT_FRACTION = 0.4f
 
+/**
+ * Los contactos se piden solo cuando hace falta: una llamada o un mensaje que quedó sin número
+ * porque no hay permiso. Nunca antes del micrófono ni al abrir el panel.
+ */
+internal fun needsContactsPermission(command: VoiceCommand?, hasPermission: Boolean): Boolean = !hasPermission && when (command) {
+    is VoiceCommand.Call -> command.number == null
+    is VoiceCommand.SendMessage -> command.number == null
+    else -> false
+}
+
+/**
+ * [hint]: frase que la guía de inicio pide probar (ya traducida); se muestra con «Prueba a decir:».
+ * [typed]: hay una orden escrita en la cola del controlador (chat): se ejecuta sin pedir ni abrir el micrófono.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Boolean = false, resume: Boolean = false) {
+fun VoicePanel(
+    controller: VoiceController,
+    onDismiss: () -> Unit,
+    handsFree: Boolean = false,
+    resume: Boolean = false,
+    hint: String? = null,
+    typed: Boolean = false,
+) {
     val ui = controller.state.collectAsStateWithLifecycle()
     val status by remember { derivedStateOf { ui.value.status } }
     val amplitude = remember { derivedStateOf { ui.value.amplitude } }
@@ -85,29 +112,42 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
     val micDeniedText = if (micDenied) tr("Permiso de micrófono denegado") else null
     val line by remember(micDeniedText) { derivedStateOf { panelLine(ui.value, micDeniedText) } }
 
+    var showMicSheet by rememberSaveable { mutableStateOf(false) }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) controller.startListening() else micDenied = true
     }
     fun begin() {
-        if (controller.hasAudioPermission()) controller.startListening() else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+        if (controller.hasAudioPermission()) controller.startListening() else showMicSheet = true
     }
-    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // La orden que esperaba quedó sin número: se descarta y se vuelve a escuchar para que la repitas.
+        if (granted) {
+            controller.cancel()
+            begin()
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (resume) return@LaunchedEffect
+        // Orden escrita en el chat: se ejecuta sin micrófono (y sin pedirlo).
+        if (typed) controller.startListening() else begin()
+    }
+
+    // Contactos: solo al primer intento de llamar o mandar un mensaje sin poder buscar el contacto.
+    val pendingCommand by remember { derivedStateOf { ui.value.pending?.command } }
+    LaunchedEffect(pendingCommand) {
+        if (!needsContactsPermission(pendingCommand, controller.hasContactsPermission())) return@LaunchedEffect
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!controller.hasContactsPermission() && !prefs.getBoolean(KEY_CONTACTS_ASKED, false)) {
+        if (!prefs.getBoolean(KEY_CONTACTS_ASKED, false)) {
             prefs.edit().putBoolean(KEY_CONTACTS_ASKED, true).apply()
             showContactsRationale = true
-        } else {
-            begin()
         }
     }
     DisposableEffect(controller) { onDispose { controller.closeSession() } }
 
     if (showContactsRationale) {
         AlertDialog(
-            onDismissRequest = { showContactsRationale = false; begin() },
+            onDismissRequest = { showContactsRationale = false },
             title = { Text(tr("Contactos para tus órdenes")) },
             text = {
                 Text(
@@ -121,14 +161,24 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                 }) { Text(tr("Permitir")) }
             },
             dismissButton = {
-                TextButton(onClick = { showContactsRationale = false; begin() }) { Text(tr("Ahora no")) }
+                TextButton(onClick = { showContactsRationale = false }) { Text(tr("Ahora no")) }
             },
+        )
+    }
+
+    if (showMicSheet) {
+        MicRationaleSheet(
+            onUnderstood = {
+                showMicSheet = false
+                audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            // «Ahora no»: no se pide nada y el paso de la guía queda sin marcar.
+            onLater = { showMicSheet = false },
         )
     }
 
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val minHeight = (screenHeight * HEIGHT_FRACTION).toInt().coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP).dp
-    val colors = MaterialTheme.colorScheme
 
     // Cerrar a propósito corta todo; si el panel se va al abrirse otra app, lo pendiente se dice.
     val close = {
@@ -140,29 +190,35 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
     ModalBottomSheet(
         onDismissRequest = close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = Radius.sheet + 8.dp, topEnd = Radius.sheet + 8.dp),
-        containerColor = colors.surfaceContainerLow.copy(alpha = 0.94f),
+        // Una hoja arrancada del cuaderno: borde roto arriba y cuadrícula, negra o blanca según Ajustes.
+        shape = remember { TornPaperShape() },
+        containerColor = Arena.background,
+        contentColor = Arena.textPrimary,
         scrimColor = Color.Black.copy(alpha = 0.16f),
+        dragHandle = null,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .background(Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.10f), Color.Transparent)))
+                .paperSheet()
                 .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.md),
+                .padding(top = Spacing.lg, bottom = Spacing.md),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    statusText(status),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
+                Box(Modifier.weight(1f)) {
+                    Text(
+                        statusText(status),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Arena.textPrimary,
+                        modifier = Modifier.pencilUnderline(Arena.textPrimary, overhang = 4.dp),
+                    )
+                }
                 IconButton(onClick = close) {
                     Icon(Icons.Filled.Close, contentDescription = tr("Cerrar"))
                 }
             }
+            if (hint != null) GuideHintCard(phrase = hint, modifier = Modifier.padding(top = Spacing.xs))
             Row(
                 Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -174,12 +230,19 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                     onClick = {
                         when (status) {
                             VoiceStatus.Listening -> controller.stopListening()
+                            // Pensando: tocar cancela la petición. Antes abría el micrófono con la respuesta en camino.
+                            VoiceStatus.Thinking -> controller.stopListening()
                             VoiceStatus.Speaking -> controller.interrupt()
                             else -> begin()
                         }
                     },
                 )
-                PanelText(line = { line }, status = { status }, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    PanelText(line = { line }, status = { status }, modifier = Modifier.weight(1f, fill = false))
+                    if (status == VoiceStatus.Listening) {
+                        PencilWave({ amplitude.value }, Modifier.fillMaxWidth().height(40.dp).clearAndSetSemantics { })
+                    }
+                }
             }
             // Botón Callar: corta la voz y vuelve a escucharte.
             if (status == VoiceStatus.Speaking && !pending) {
@@ -203,7 +266,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
 @Composable
 private fun PanelText(line: () -> PanelLine, status: () -> VoiceStatus, modifier: Modifier = Modifier) {
     val current = line()
-    val hint = tr("Toca el orbe y habla")
+    val hint = tr("Toca los peces y habla")
     val text = if (current.kind == PanelLineKind.Hint) {
         when (status()) {
             VoiceStatus.Idle -> hint
@@ -246,17 +309,18 @@ private fun statusText(status: VoiceStatus): String = when (status) {
 private fun MiniOrb(status: () -> VoiceStatus, amplitude: State<Float>, onClick: () -> Unit) {
     val current = status()
     val description = tr("Asistente de voz")
+    // Lo que hará el toque, para TalkBack. Reposo y error no llevan etiqueta: abren el micrófono.
+    val action = when (current) {
+        VoiceStatus.Listening -> tr("Parar")
+        VoiceStatus.Thinking -> tr("Cancelar")
+        VoiceStatus.Speaking -> tr("Callar")
+        else -> null
+    }
     Box(
-        Modifier.size(76.dp).clip(CircleShape).semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
+        Modifier.size(120.dp).clip(CircleShape).semantics { contentDescription = description }
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         AssistantOrb(status = current, amplitude = { amplitude.value }, modifier = Modifier.fillMaxSize())
-        Icon(
-            imageVector = if (current == VoiceStatus.Listening) ZIcons.Stop else ZIcons.Mic,
-            contentDescription = null,
-            tint = OnSapphire,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }

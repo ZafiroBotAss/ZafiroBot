@@ -15,6 +15,7 @@ import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.routing.ChatRoute
 import com.dremarc.zafiro.domain.routing.ChatRouter
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import com.dremarc.zafiro.domain.welcome.QwenGuide
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -63,7 +64,7 @@ class RoutingAssistantRepository(
                 ?: throw ChatException(AppError.Unavailable(tr("OpenCode no está disponible.")))
             var emittedText = false
             emit(StreamEvent.Engine("OpenCode"))
-            upstream.streamReply(settings, ResponseMarks.withoutNotes(history), userText, attachments).collect {
+            upstream.streamReply(hideQwenGuide(settings), ResponseMarks.withoutNotes(history), userText, attachments).collect {
                 if (it is StreamEvent.TextDelta) emittedText = true
                 emit(it)
             }
@@ -104,7 +105,7 @@ class RoutingAssistantRepository(
         }
         var claudeText = false
         try {
-            emitClaude(settings, outward, userText, attachments) { claudeText = true }
+            emitClaude(hideQwenGuide(settings), outward, userText, attachments) { claudeText = true }
         } catch (e: ChatException) {
             // Sin respaldo, mejor probar los que descansaban que dejar al usuario sin respuesta.
             if (!claudeText) {
@@ -150,7 +151,8 @@ class RoutingAssistantRepository(
         const val WEB_RULE = "Busca en internet y responde corto y directo, sin marcas de cita."
         const val FIRST_TEXT_TIMEOUT_MS = 10_000L
         const val LOCAL_TIMEOUT_FACTOR = 4
-        const val NATIVE_TIMEOUT_FACTOR = 15
+        /** 90 s: el mismo tope que el arranque del motor y que el plazo de la voz. */
+        const val NATIVE_TIMEOUT_FACTOR = 9
     }
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */
@@ -167,7 +169,9 @@ class RoutingAssistantRepository(
         var failed = false
         emit(StreamEvent.Engine(provider.label))
         val visible = if (provider == FreeProvider.LOCAL) history else ResponseMarks.withoutNotes(history)
-        val replies = free.stream(provider, settings, visible, userText, attachments)
+        // El bloque de la guía es solo para Qwen local: ninguna otra IA lo recibe.
+        val sent = if (provider == FreeProvider.LOCAL) settings else hideQwenGuide(settings)
+        val replies = free.stream(provider, sent, visible, userText, attachments)
         (if (strict) replies else replies.requireTextWithin(
             // Un modelo en el teléfono tarda más en arrancar.
             when {
@@ -213,4 +217,10 @@ class RoutingAssistantRepository(
             emit(event)
         }
     }
+}
+
+/** Quita el bloque de la guía de bienvenida del prompt (para todo lo que no sea Qwen local). */
+internal fun hideQwenGuide(settings: AppSettings): AppSettings {
+    val clean = QwenGuide.stripFrom(settings.systemPrompt)
+    return if (clean == settings.systemPrompt) settings else settings.copy(systemPrompt = clean)
 }

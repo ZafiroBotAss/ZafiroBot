@@ -3,21 +3,25 @@ package com.dremarc.zafiro.ui.theme
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** Colores de Arena como 0xAARRGGBB; Tokens.kt los envuelve en Color y las pruebas los miden sin Compose. */
+/** Hoja blanca. Colores de Arena como 0xAARRGGBB; Tokens.kt los envuelve en Color y las pruebas los miden sin Compose. */
 internal object ArenaHex {
-    const val BACKGROUND = 0xFFF4F6FAL
-    const val SAND = 0xFFE9EEF6L
-    const val SAND_DEEP = 0xFFDCE4F0L
-    const val CARD = 0xFFFFFFFFL
-    const val INK = 0xFF0F172AL
+    const val BACKGROUND = 0xFFF7F4EBL
+    const val SAND = 0xFFEEEADDL
+    const val SAND_DEEP = 0xFFE3DECEL
+    const val CARD = 0xFFFCFAF4L
+    const val INK = 0xFF2A2C34L
     const val ACCENT = 0xFF3B7BF6L
-    const val ACCENT_FILLED = 0xFF1D4FD7L
-    const val ACCENT_TEXT = 0xFF1C46C2L
-    const val ACCENT_SOFT = 0xFFE2EAFDL
+    const val ACCENT_FILLED = 0xFF1E56CCL
+    const val ACCENT_TEXT = 0xFF1E56CCL
+    const val ACCENT_SOFT = 0xFFDEE8FAL
     const val ON_ACCENT = 0xFFFFFFFFL
+    const val ACCENT_DIM = 0xFF789EE2L
+    const val GRID = 0xFFDBE3EEL
+    const val FAINT = 0xFF8E8D8EL
+    const val RULE = 0xFFC8C7C2L
     const val ERROR = 0xFFB3261EL
     const val ERROR_SOFT = 0xFFF9DEDAL
-    const val TEXT_SECONDARY_ALPHA = 0.68f
+    const val TEXT_SECONDARY_ALPHA = 0.74f
     const val BORDER_ALPHA = 0.06f
 }
 

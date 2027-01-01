@@ -1,8 +1,9 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (1.34.0). Cambiar en cada versión. */
+/** Novedades de la versión instalada (2.0.0). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "IA en el teléfono (Qwen): responde sin internet",
-    "Órdenes escritas en el chat: abrir apps, llamar y preparar mensajes",
-    "Memoria en tu carpeta de notas y avisos de batería y de mañana",
+    "Estilo lápiz: hojas negra y blanca y dos peces guppy",
+    "La voz contesta corto: «Listo.» y lo justo",
+    "Entiende mejor nombres de canciones, contactos y apps aunque los oiga mal",
+    "Guía de bienvenida con primeros pasos",
 )

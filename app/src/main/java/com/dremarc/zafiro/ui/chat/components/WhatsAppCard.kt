@@ -1,19 +1,20 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.FilledTonalButton
+import com.dremarc.zafiro.ui.common.Button
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Forum
@@ -21,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,16 +32,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.data.whatsapp.WaChat
 import com.dremarc.zafiro.domain.whatsapp.WaProposal
 import com.dremarc.zafiro.domain.whatsapp.findReplyChat
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.ui.theme.SapphireGradient
-import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
 
 /** Lo que la tarjeta necesita de WhatsApp: chats con respuesta rápida y cómo responderlos. */
@@ -80,11 +76,7 @@ fun WhatsAppCard(proposal: WaProposal, actions: WhatsAppActions) {
     var confirm by remember { mutableStateOf<Pair<WaChat, String>?>(null) }
     val target = findReplyChat(actions.chats, proposal.to)
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+    Box(Modifier.fillMaxWidth().pencilBox(Arena.textPrimary, Arena.card, seed = 6)) {
         Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Icon(Icons.Filled.Forum, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -186,21 +178,10 @@ fun WhatsAppCard(proposal: WaProposal, actions: WhatsAppActions) {
 
 @Composable
 private fun PillButton(label: String, modifier: Modifier, primary: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        modifier.clip(CircleShape)
-            .then(
-                if (primary && enabled) Modifier.background(SapphireGradient)
-                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = Spacing.md),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (primary && enabled) OnSapphire else MaterialTheme.colorScheme.onSurface,
-        )
+    val padding = PaddingValues(horizontal = Spacing.md)
+    if (primary) {
+        Button(onClick, modifier, enabled, contentPadding = padding) { Text(label) }
+    } else {
+        FilledTonalButton(onClick, modifier, enabled, contentPadding = padding) { Text(label) }
     }
 }

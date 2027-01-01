@@ -19,9 +19,26 @@ class LocalAiFiles(context: Context) {
 
     fun installed(spec: LocalModelSpec): Boolean = engineInstalled() && modelInstalled(spec)
 
-    fun engineVerified(folder: File = engine): Boolean = LocalAiSpec.ENGINE_FILES.all { (name, hash) ->
+    /**
+     * Comprueba los archivos del motor. En la carpeta instalada, una marca (nombres, tamaños y fechas, como la del
+     * modelo) evita calcular el SHA-256 de todos en cada arranque en frío; si algo cambia, se vuelve a comprobar entero.
+     */
+    fun engineVerified(folder: File = engine): Boolean {
+        val stampFile = File(folder, ENGINE_MARKER)
+        val current = engineStamp(folder)
+        val cacheable = folder == engine
+        if (cacheable && stampFile.isFile && runCatching { stampFile.readText() }.getOrNull() == current) return true
+        val ok = LocalAiSpec.ENGINE_FILES.all { (name, hash) ->
+            val file = File(folder, name)
+            file.isFile && sha256(file) == hash
+        }
+        if (ok && cacheable) runCatching { stampFile.writeText(current) }
+        return ok
+    }
+
+    private fun engineStamp(folder: File): String = LocalAiSpec.ENGINE_FILES.entries.joinToString("|") { (name, hash) ->
         val file = File(folder, name)
-        file.isFile && sha256(file) == hash
+        "$name:$hash:${file.length()}:${file.lastModified()}"
     }
 
     fun markVerified(spec: LocalModelSpec) = marker(spec).writeText(stamp(spec))
@@ -32,6 +49,10 @@ class LocalAiFiles(context: Context) {
         if (sha256(model(spec)) != spec.sha256) return false
         markVerified(spec)
         return true
+    }
+
+    private companion object {
+        const val ENGINE_MARKER = ".verificado"
     }
 
     private fun stamp(spec: LocalModelSpec) = "${spec.sha256}:${model(spec).length()}:${model(spec).lastModified()}"

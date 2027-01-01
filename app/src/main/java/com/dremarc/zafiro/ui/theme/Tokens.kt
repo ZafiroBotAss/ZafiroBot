@@ -8,6 +8,7 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,39 +17,35 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 object Radius {
-    val chip = 14.dp
-    val control = 16.dp
-    val card = 18.dp
-    val sheet = 20.dp
+    val chip = 4.dp
+    val control = 4.dp
+    val card = 4.dp
+    val sheet = 4.dp
 }
 
-/** Tema claro Zafiro (antes Arena): blancos fríos y azul zafiro. Colores, medidas de tarjeta y logo. Las pantallas leen de aquí o de MaterialTheme, nunca literales. */
+/**
+ * Atajos a la hoja actual ([LocalPaper]), negra o blanca. El nombre viene del tema claro anterior.
+ * Las pantallas leen de aquí, de [LocalPaper] o de MaterialTheme, nunca literales.
+ */
 object Arena {
-    val background = Color(ArenaHex.BACKGROUND)
-    val sand = Color(ArenaHex.SAND)
-    val sandDeep = Color(ArenaHex.SAND_DEEP)
-    val card = Color(ArenaHex.CARD)
-    val textPrimary = Color(ArenaHex.INK)
-    /** Tinta al 68 %: pasa 5,5:1 o más sobre fondo, tarjeta y relleno suave. */
-    val textSecondary = Color(ArenaHex.INK).copy(alpha = ArenaHex.TEXT_SECONDARY_ALPHA)
-    val border = Color(ArenaHex.INK).copy(alpha = ArenaHex.BORDER_ALPHA)
-    /** Azul zafiro de marca: decoración, iconos y texto grande. Con texto blanco encima usar [accentFilled]. */
-    val accent = Color(ArenaHex.ACCENT)
-    /** Zafiro oscuro para fondos de botón con texto [onAccent] (6,7:1). */
-    val accentFilled = Color(ArenaHex.ACCENT_FILLED)
-    /** Zafiro para texto pequeño y enlaces sobre fondo claro (7,2:1). */
-    val accentText = Color(ArenaHex.ACCENT_TEXT)
-    val accentSoft = Color(ArenaHex.ACCENT_SOFT)
-    val onAccent = Color(ArenaHex.ON_ACCENT)
-    val error = Color(ArenaHex.ERROR)
-    val errorSoft = Color(ArenaHex.ERROR_SOFT)
-    val fishBlue = Glow.neon
-    val fishCyan = Glow.cyan
+    val background: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.sheet
+    val sand: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.fieldDeep
+    val card: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.field
+    val textPrimary: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.ink
+    val textSecondary: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.dim
+    val border: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.rule
+    /** Azul para rellenos con texto [onAccent] encima. */
+    val accentFilled: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.sapphire
+    /** Azul para texto pequeño, iconos y enlaces sobre la hoja. */
+    val accentText: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.sapphire
+    val accentSoft: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.sapphireWash
+    val onAccent: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.onSapphire
+    val error: Color @Composable @ReadOnlyComposable get() = LocalPaper.current.error
 
-    val cardRadius = 20.dp
+    /** Casi recto, como un rectángulo hecho a mano. */
+    val cardRadius = 4.dp
     val cardShape = RoundedCornerShape(cardRadius)
     val borderWidth = 1.dp
-    const val borderAlpha = ArenaHex.BORDER_ALPHA
 }
 
 object Elevation {

@@ -97,6 +97,7 @@ Primero lo que cierra huecos de seguridad o privacidad y lo que pidió el dueño
 | Tarjeta «Tarea sugerida» | ✅ sin probar | Probar en el teléfono |
 | Selector de modelo y pantalla Uso | ✅ sin probar | Probar en el teléfono |
 | Inicio (Hablar, Hoy, Ideas rápidas, Más cosas) | ✅ sin probar | Probar en el teléfono |
+| Lista de bienvenida «Primeros pasos» (hablar con Zafiro, mirar el Radar) y guía para la IA | 🟡 borrador en la rama `claude/bienvenida-borrador`, sin probar en el teléfono; el diseño y los textos finales los pone el chat principal | ⏸️ El dueño ve el boceto y dice sí antes de unirla (ver `docs/BIENVENIDA.md`) |
 | Tema claro u oscuro, idiomas | ✅ sin probar | Probar; letra grande y TalkBack nunca verificados |
 | Actualizador y aviso de versión nueva | ✅ sin probar | Probar con la próxima versión |
 | Copia de seguridad (exportar y restaurar) | 🟡 sin cifrar | Cifrarla (punto 7) |

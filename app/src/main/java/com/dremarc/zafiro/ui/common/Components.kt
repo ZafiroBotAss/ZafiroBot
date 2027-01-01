@@ -1,6 +1,10 @@
 package com.dremarc.zafiro.ui.common
 
-import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.RowScope
+import com.dremarc.zafiro.ui.theme.LocalPaper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,15 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -60,33 +59,42 @@ fun ScreenColumn(
 }
 
 /**
- * Barra de pantalla secundaria: volver y título sobre un fondo sólido. El contenido empieza debajo,
- * sin vidrio ni pastillas flotantes (al desplazar ya no se ve borroso ni encimado). [haze] se ignora;
- * queda para no romper a quien la llama.
+ * Barra de pantalla secundaria: flechas de volver y título a mano, centrado y subrayado. Lleva su propio
+ * trozo de hoja para que el contenido que se desplaza no se vea debajo. [haze] se ignora; queda para no
+ * romper a quien la llama.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun AcrylicTopBar(haze: HazeState, title: String, onBack: () -> Unit) {
+    PencilTopBar(title, navigation = {
+        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = tr("Volver") }) { PencilBack() }
+    })
+}
+
+/** Título centrado y subrayado con un botón a cada lado. */
+@Composable
+fun PencilTopBar(title: String, navigation: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
+    val paper = LocalPaper.current
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding()
-            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+        Modifier.fillMaxWidth().paperSheet().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
+        Box(Modifier.widthIn(min = 48.dp)) { navigation() }
+        Box(Modifier.weight(1f).padding(horizontal = Spacing.md, vertical = Spacing.sm), contentAlignment = Alignment.Center) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = paper.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.pencilUnderline(paper.ink).semantics { heading() },
+            )
         }
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(end = Spacing.md).semantics { heading() },
-        )
+        Row(Modifier.widthIn(min = 48.dp), horizontalArrangement = Arrangement.End, content = actions)
     }
 }
 
-/** Tarjeta de sección: icono y título opcionales. Sobre negro basta el gris, sin borde. */
+/** Tarjeta de sección: icono y título opcionales. Va en un recuadro a lápiz. */
 @Composable
 fun SectionCard(
     title: String? = null,
@@ -108,21 +116,11 @@ fun SectionCard(
     }
 }
 
-/** Icono decorativo dentro de un círculo. */
+/** Icono decorativo en azul. */
 @Composable
 fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier) {
-    Box(modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxSize(),
-        ) {}
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(20.dp),
-        )
+    Box(modifier.size(32.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
     }
 }
 

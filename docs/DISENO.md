@@ -1,36 +1,40 @@
 # Diseño de Zafiro
 
-Objetivo: asistente oscuro y futurista con acentos neón. Casi negro azulado, zafiro eléctrico como acento principal, cian y violeta de apoyo. Identidad (Z4firo, zafiro) intacta.
+Objetivo: que toda la app parezca dibujada a lápiz en una hoja de cuaderno, como el juego Muxgara. Dos hojas, negra y blanca, que se eligen en Ajustes > Avanzado > Hoja. El azul zafiro marca lo activo y lo que se pulsa.
 
 ## Principios
-1. Calma: mucho espacio, pocas líneas; la jerarquía la dan tamaño, peso y contraste.
-2. Contorno neón: tarjetas planas con filo de 1 dp (zafiro a cian) y halo suave; sin sombras ni tarjetas blandas. El desenfoque (Haze) solo en barras y paneles fijos, nunca por elemento de una lista.
-3. El neón es escaso: acciones principales, mensajes propios, iconos y halos discretos.
-4. Respuesta inmediata: todo lo pulsable reacciona al tocar (muelle), sin esperar al soltar.
-5. Movimiento con sentido, nunca decorativo en bucle.
-6. Accesible: texto >= 4.5:1, áreas táctiles >= 48 dp, descripciones de contenido, respeta "escala de animación" a 0 y la escala de fuente del sistema.
+1. Calma: mucho espacio y pocas líneas; la jerarquía la dan el tamaño de la letra y la fuerza del trazo.
+2. Todo sobre la hoja: cajas, rayas y círculos a lápiz, un poco torcidos; sin sombras, degradados ni pastillas.
+3. El azul es escaso: acción principal, pestaña activa, interruptores encendidos e iconos.
+4. Respuesta inmediata: todo lo pulsable reacciona al tocar, sin esperar al soltar.
+5. Accesible: texto de 4.5:1 o más en las dos hojas (`ArenaContrastTest`), áreas táctiles de 48 dp o más, descripciones de contenido y respeto a la escala de animación y de letra del sistema.
+6. La Terminal es siempre negra, también con la hoja blanca.
 
-## Color (ui/theme/Theme.kt)
-- Fondo `#05070D`; contenedores `#0A0F1B`, `#0E1525`, `#141D32`, `#1C2742`.
-- Texto `#E8EEFC` (sobre fondo ~17:1), secundario `#A9B6D3` (~9:1).
-- Primario zafiro eléctrico `#4D8DFF` (~6.5:1), secundario cian `#22D3EE`, terciario violeta `#A78BFA`; texto sobre primario `#020A1F`.
-- `SapphireGradient` (alias `GoldGradient`): `#3F7DFF`, `#4D8DFF`, `#22D3EE`; texto encima `OnSapphire` (alias `OnGold`).
-- Halo: `Glow.neon` (alias `Glow.gold`) con alpha `soft` 0.16 / `strong` 0.40; `Modifier.goldGlow()` (halo neón) es ahora un halo neón (el nombre se conserva por compatibilidad).
-- Las fotos doradas de inicio se giran de tono a azul al dibujar (`SapphireHueShift`).
+## Color (ui/theme/Paper.kt, ContrastMath.kt)
+- `LocalPaper` da la hoja actual: `BlackPaper` (`NightHex`) o `WhitePaper` (`ArenaHex`). `Arena` son atajos a esos mismos colores.
+- Hoja negra `#0D0E0F`, trazo `#F0EEE1`, azul `#7FAEFF`. Hoja blanca: ver `ArenaHex`.
+- `faint` y `rule` son solo para trazos, nunca para texto.
 
-## Forma y elevación (ui/theme/Tokens.kt)
-- Radios: chip 14, control 16, tarjeta 18, hoja 20 dp. Espaciado sobre rejilla de 8 dp (`Spacing`: 4, 8, 12, 16, 24, 32).
-- Elevación por tono y contorno: `glassStroke()` (1 dp, zafiro 55% a cian 18%).
-- Desenfoque: `acrylic()` 26 dp, tinte azul oscuro 64%; sin Android 12 cae a velo 95%.
+## Forma (ui/common/Pencil.kt, PencilGeometry.kt)
+- `paperSheet()`: fondo cuadriculado. `pencilBox()`, `pencilCircle()`, `pencilUnderline()` y `HorizontalDivider()`: trazos a mano.
+- La misma `seed` dibuja siempre la misma línea, así nada tiembla al recomponer. Cambia la semilla para que dos cajas vecinas no salgan iguales.
+- `TornPaperShape`: borde de hoja arrancada, para el panel de voz, la tarjeta sobre otras apps y las hojas inferiores.
+- Espaciado sobre rejilla de 8 dp (`Spacing`: 4, 8, 12, 16, 24, 32).
 
 ## Tipografía
-Manrope (sans geométrica, OFL) para todo; se retiró Fraunces. Títulos en SemiBold con tracking negativo, cuerpo 14 a 16 sp con interlineado generoso. Todo en `sp`, escala con el sistema.
+Gochi Hand para títulos y marca, Patrick Hand para lo demás (las dos OFL). Un solo peso: no uses negrita, saldría inventada. Todo en `sp`.
 
 ## Iconos (res/drawable/ic_z_*, ui/common/ZIcons.kt)
 - Monolínea propios: viewBox 24, trazo 1.75, extremos y uniones redondos, sin relleno; se tiñen con el tema (acento zafiro, o `onSurfaceVariant` en barras).
 - Los servicios con marca usan su logo (`res/drawable/logo_*`, trazados de lobe-icons; ver `docs/licenses/CREDITOS-IMAGENES.md`): Claude, Gemini, Groq, NVIDIA, OpenRouter, Grok, OpenAI, Mistral, DeepSeek y Cerebras. Local, OpenCode y Auto usan glifos propios (`ic_z_local`, `ic_z_opencode`, `ic_z_auto`). Las IA del catálogo y las añadidas a mano muestran su inicial.
-- `EngineLogo` los muestra en una ficha redondeada con contorno neón. Acceso en Compose: `ZIcons.Send`, etc. (`@Composable`, devuelven `ImageVector`; en un `enum` usar una lambda).
+- `EngineLogo` los muestra en una ficha redondeada. Acceso en Compose: `ZIcons.Send`, etc. (`@Composable`, devuelven `ImageVector`; en un `enum` usar una lambda).
 - Icono de la app: gema de zafiro en contorno sobre `#05070D`, con capa monocroma.
+
+## Peces (ui/anim/GuppyGeometry.kt, PiscesMotion.kt, GuppyDrawing.kt)
+- Dos guppys a lápiz, uno azul y otro del color del trazo, en círculo como el yin y yang: cara corta, cola corta y abierta en abanico, pocas líneas y sin escamas. Cerca uno del otro, sin tocarse (`GuppyGeometryTest`).
+- `PiscesLoader`: al cargar, el lápiz los traza, nadan y dan una vuelta al revés del reloj cada 6 s mientras el trazo se redibuja. Con `animating = false` quedan quietos.
+- `AssistantOrb`: los mismos peces como cara del asistente. Dan vueltas al escuchar y pensar; al hablar laten; en rojo si hay error.
+- Bajo `DETAIL_RADIUS` se dibuja solo el contorno, la aleta del lomo y el ojo. Tamaño mínimo: 36 dp.
 
 ## Movimiento (`Motion`)
 - Duraciones: Instant 90, Short 160, Medium 280, Long 420 ms.
@@ -38,14 +42,11 @@ Manrope (sans geométrica, OFL) para todo; se retiró Fraunces. Títulos en Semi
 - Muelles: `press()` (amortiguación 0.7) al pulsar; `settle()` (1.0) para asentarse sin rebote.
 - Reducir movimiento: `LocalReduceMotion` (escala de animación = 0) cambia muelles y deslizamientos por fundidos cortos.
 
-## Componentes (ui/common/Glass.kt, Components.kt)
-- `GlassCard(haze?, onClick?)`: tarjeta de cristal; `SectionCard` la usa.
-- `GlowButton(text, onClick, icon?)`: botón zafiro neón con halo y muelle.
-- `PillChip(label, selected, onClick)`: pastilla seleccionable de 48 dp.
-- `SectionHeader(text)`: título de sección en versalitas.
-- `GlassSheet(onDismiss) { }`: hoja inferior con esquinas de 20 dp.
-- `Modifier.pressScale(source)`, `Modifier.goldGlow()` (halo neón), `glassStroke()`.
-- Chat: botón de envío con crecimiento y halo animados, mensajes con `animateItem`, inicio con entrada suave, cajón con esquinas redondeadas y fichas con muelle.
+## Componentes (ui/common/PencilControls.kt, Glass.kt, Components.kt)
+- `Button`, `OutlinedButton`, `FilledTonalButton`, `Switch`, `HorizontalDivider` y `Scaffold` tienen el mismo nombre que los de Material 3: impórtalos de `ui.common`, no de `material3`.
+- `GlassCard` y `SectionCard`: recuadro a lápiz. `GlowButton`: botón principal con icono. `PillChip`: opción seleccionable.
+- `PencilTopBar` y `AcrylicTopBar`: título centrado y subrayado. `PencilBack`: flechas de volver.
+- `GlassSheet`: hoja inferior arrancada. `PencilWave`: tu voz en rayas. `PencilRadar`: radar con un pez chico por aviso.
 
 ## Rendimiento
-Halo y escala en fase de dibujo (`graphicsLayer`/`drawBehind`), sin recomponer; `remember` para fuentes de interacción; Haze solo en barras y composer.
+Los trazos se calculan una vez por tamaño (`drawWithCache`) y el grano del papel es una textura por color. Escala y ondas se leen en la fase de dibujo, sin recomponer.

@@ -28,16 +28,17 @@ object VoicePersona {
 
     /**
      * Retoca un resultado local antes de decirlo. [executed]: una acción del teléfono que sí se hizo
-     * (no una respuesta de la IA ni un «cancelado»).
+     * (no una respuesta de la IA ni un «cancelado»). [question]: la orden solo consulta algo (qué suena,
+     * apps, notificaciones, pendientes), así que no lleva «¡Listo!».
      */
-    fun shape(style: VoiceStyle, message: String, ok: Boolean, executed: Boolean): String {
+    fun shape(style: VoiceStyle, message: String, ok: Boolean, executed: Boolean, question: Boolean = false): String {
         val text = message.trim()
         if (text.isEmpty() || style == VoiceStyle.NEUTRAL) return text
         if (style == VoiceStyle.BRIEF) return if (ok && executed) firstSentence(text) else text
         return when {
             text.endsWith("?") || startsWithReaction(text) -> text
             !ok -> tr("Uy,") + " " + lowerFirst(text)
-            executed -> tr("¡Listo!") + " " + text
+            executed && !question -> tr("¡Listo!") + " " + text
             else -> text
         }
     }
@@ -54,6 +55,20 @@ object VoicePersona {
         val clean = name?.trim()?.replace(SPACES, " ") ?: return null
         return clean.takeIf { it.isNotEmpty() && it.length <= MAX_NAME && SAFE_NAME.matches(it) }
     }
+
+    /** Órdenes que solo consultan: su respuesta es la información, no un «hecho». */
+    fun isQuestion(command: VoiceCommand?): Boolean = when (command) {
+        VoiceCommand.ListApps, VoiceCommand.ReadNotifications, VoiceCommand.ListReminders -> true
+        is VoiceCommand.MediaControl -> command.action == MediaAction.WHAT_PLAYING
+        else -> false
+    }
+
+    /**
+     * Lo que se dice en voz alta de un resultado ya retocado: con los estilos cercano y breve y una orden
+     * bien hecha, solo «Listo» y su detalle; si no, el texto completo. Pantalla, historial y memoria no cambian.
+     */
+    fun spoken(style: VoiceStyle, result: ActionResult?, ok: Boolean, shaped: String): String =
+        if (ok && style != VoiceStyle.NEUTRAL) result?.brief() ?: shaped else shaped
 
     internal fun firstSentence(text: String): String {
         val end = SENTENCE_END.find(text) ?: return text
@@ -84,7 +99,7 @@ object VoicePersona {
         Personality for the reply text: warm, friendly and natural, like a kind helper from Peru speaking neutral Latin American Spanish (use the user's language if it is not Spanish).
         Short, simple sentences with a bit of feeling. React to the situation in a light way ("¡Listo!", "Uy, eso no lo encontré", "¡Qué bueno!") and match the user's mood without overacting.
         Never flatter or praise the user, never be sarcastic, never invent facts: if you do not know, say so plainly.
-        Spoken replies stay brief: one to three sentences.
+        Spoken replies stay brief: one sentence, two at most, unless the user asks for an explanation.
     """.trimIndent()
 
     private val NEUTRAL = """

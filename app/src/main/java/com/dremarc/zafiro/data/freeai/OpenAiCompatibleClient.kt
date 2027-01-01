@@ -9,6 +9,7 @@ import com.dremarc.zafiro.domain.model.ChatProvider
 import com.dremarc.zafiro.domain.model.CustomProvider
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.NativeLocal
+import com.dremarc.zafiro.domain.welcome.QwenGuide
 import com.dremarc.zafiro.data.localai.LocalPrompt
 import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.model.freeSettingsFor
@@ -87,7 +88,7 @@ class OpenAiCompatibleClient(
                     OpenAiRequestBuilder.build(
                         model = if (browse && !providerSettings.model.startsWith("openai/gpt-oss")) BROWSE_MODEL else providerSettings.model,
                         browserSearch = browse,
-                        systemPrompt = fitted?.system ?: settings.systemPrompt,
+                        systemPrompt = fitted?.system ?: QwenGuide.stripFrom(settings.systemPrompt),
                         history = fitted?.history ?: history,
                         userText = fitted?.userText ?: userText,
                         attachments = fitted?.attachments ?: attachments,
