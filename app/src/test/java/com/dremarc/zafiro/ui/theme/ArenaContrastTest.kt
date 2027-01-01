@@ -50,6 +50,18 @@ class ArenaContrastTest {
     }
 
     @Test
+    fun blackSheetIsReadable() {
+        for (surface in listOf(NightHex.SHEET, NightHex.FIELD, NightHex.FIELD_DEEP)) {
+            assertTrue(Contrast.ratio(NightHex.INK, surface) >= 7.0)
+            assertTrue(Contrast.ratio(NightHex.DIM, surface) >= 4.5)
+            assertTrue(Contrast.ratio(NightHex.SAPPHIRE, surface) >= 4.5)
+            assertTrue(Contrast.ratio(NightHex.ERROR, surface) >= 4.5)
+        }
+        assertTrue(Contrast.ratio(NightHex.SAPPHIRE, NightHex.SAPPHIRE_WASH) >= 4.5)
+        assertTrue(Contrast.ratio(NightHex.ON_SAPPHIRE, NightHex.SAPPHIRE) >= 4.5)
+    }
+
+    @Test
     fun themeDefaultsToLight() {
         assertFalse(AppSettings().darkTheme)
         assertEquals(ThemeMode.LIGHT, ThemeMode.fromDark(AppSettings().darkTheme))

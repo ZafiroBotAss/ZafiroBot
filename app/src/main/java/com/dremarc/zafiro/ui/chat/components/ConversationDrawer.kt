@@ -1,16 +1,17 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.GlowButton
 import com.dremarc.zafiro.ui.common.ZIcons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
-import com.dremarc.zafiro.ui.common.glassStroke
 import com.dremarc.zafiro.ui.common.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,14 +29,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Forum
@@ -45,12 +43,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,11 +72,7 @@ import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.model.Conversation
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.theme.Radius
-import com.dremarc.zafiro.ui.theme.SapphireGradient
-import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
-import com.dremarc.zafiro.ui.theme.TextFont
-import androidx.compose.ui.text.font.FontWeight
 
 /** Herramienta del grupo inferior del menú: icono y etiqueta en una pastilla compacta. */
 private class DrawerTool(val label: String, val icon: ImageVector, val onClick: () -> Unit)
@@ -171,20 +164,14 @@ fun ConversationDrawer(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(ZIcons.Gem, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                // La marca va en Manrope: marca nítida a este tamaño.
-                Text("Zafiro", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = TextFont, fontWeight = FontWeight.Bold))
+                Text("Zafiro", style = MaterialTheme.typography.headlineSmall)
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).clip(MaterialTheme.shapes.medium).background(SapphireGradient)
-                    .clickable(onClick = onNewChat)
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(ZIcons.NewChat, contentDescription = null, tint = OnSapphire, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(tr("Nuevo chat"), style = MaterialTheme.typography.labelLarge, color = OnSapphire)
-            }
+            GlowButton(
+                tr("Nuevo chat"),
+                onClick = onNewChat,
+                icon = ZIcons.NewChat,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+            )
         }
 
         if (conversations.size > 3 || query.isNotEmpty()) {
@@ -310,11 +297,9 @@ fun ConversationDrawer(
 @Composable
 private fun ToolTile(tool: DrawerTool, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
-    val shape = MaterialTheme.shapes.large
     Box(
-        modifier.heightIn(min = 72.dp).pressScale(source).clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(glassStroke(), shape)
+        modifier.heightIn(min = 72.dp).pressScale(source)
+            .pencilBox(Arena.textSecondary, Arena.card, width = 1.6.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = tool.onClick),
     ) {
         Column(

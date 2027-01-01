@@ -1,9 +1,9 @@
 package com.dremarc.zafiro.ui.common
 
+import com.dremarc.zafiro.ui.theme.LocalPaper
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -26,9 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,11 +34,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.dremarc.zafiro.ui.theme.Glow
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.Motion
-import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
 import dev.chrisbanes.haze.HazeState
 
@@ -73,32 +67,15 @@ fun Modifier.pressScale(source: MutableInteractionSource, pressedScale: Float = 
     }
 }
 
-/** Halo neón (zafiro) detras del elemento; se dibuja en la fase de dibujo, sin recomponer. */
-fun Modifier.neonGlow(strength: Float = Glow.soft, radius: Float = 1.15f): Modifier = drawBehind {
-    val r = size.maxDimension * radius
-    drawCircle(
-        brush = Brush.radialGradient(
-            listOf(Glow.neon.copy(alpha = strength), Color.Transparent),
-            center = center,
-            radius = r,
-        ),
-        radius = r,
-        center = center,
-    )
-}
-
-/** Contorno neón de 1 dp: zafiro intenso arriba a la izquierda y cian tenue al otro lado. */
+/** Contorno fino del color del lápiz. */
 @Composable
 fun glassStroke(): BorderStroke {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    return remember(primary, secondary) {
-        BorderStroke(1.dp, Brush.linearGradient(listOf(primary.copy(alpha = 0.55f), secondary.copy(alpha = 0.18f))))
-    }
+    val pencil = LocalPaper.current.faint
+    return remember(pencil) { BorderStroke(1.5.dp, pencilBrush(pencil)) }
 }
 
 /**
- * Tarjeta de cristal. Sin [haze] es una superficie tonal con degradado y borde (barata, apta para listas).
+ * Recuadro a lápiz sobre la hoja. Sin [haze] es barato y apto para listas.
  * Con [haze] desenfoca lo que pasa detras: usar solo en elementos fijos, nunca por elemento de una lista.
  */
 @Composable
@@ -109,11 +86,9 @@ fun GlassCard(
     contentPadding: androidx.compose.ui.unit.Dp = Spacing.lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.large
-    val colors = MaterialTheme.colorScheme
+    val paper = LocalPaper.current
     val source = remember { MutableInteractionSource() }
-    // Superficie lisa y sin contorno: la tarjeta se separa del fondo solo por el tono.
-    val fill = if (haze != null) Modifier.acrylic(haze, shape) else Modifier.clip(shape).background(colors.surfaceContainer)
+    val fill = if (haze != null) Modifier.acrylic(haze, MaterialTheme.shapes.large) else Modifier.pencilBox(paper.faint, paper.field, width = 1.6.dp)
     var base = modifier.fillMaxWidth()
     if (onClick != null) base = base.pressScale(source, 0.98f)
     base = base.then(fill)
@@ -121,7 +96,7 @@ fun GlassCard(
     Column(base.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(Spacing.sm), content = content)
 }
 
-/** Botón principal: zafiro liso con texto de alto contraste y muelle al pulsar. Alto mínimo de 52 dp. */
+/** Botón principal: el mismo [Button] a lápiz, con icono opcional. Alto mínimo de 52 dp. */
 @Composable
 fun GlowButton(
     text: String,
@@ -130,36 +105,24 @@ fun GlowButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    val source = remember { MutableInteractionSource() }
-    val colors = MaterialTheme.colorScheme
-    Box(modifier) {
-        Row(
-            Modifier.pressScale(source).heightIn(min = 52.dp).clip(MaterialTheme.shapes.medium)
-                .background(if (enabled) colors.primary else colors.surfaceContainerHighest)
-                .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = Spacing.xl),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
-        ) {
-            val tint = if (enabled) colors.onPrimary else colors.onSurfaceVariant
-            if (icon != null) Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-            Text(text, style = MaterialTheme.typography.labelLarge, color = tint)
-        }
+    Button(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled) {
+        if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.padding(end = Spacing.sm).size(20.dp))
+        Text(text)
     }
 }
 
-/** Titulo de seccion en mayusculas pequenas y con espaciado, como las listas de iOS. */
+/** Título de sección, escrito a mano en gris. */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+        text,
+        style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.secondary,
         modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xs).semantics { heading() },
     )
 }
 
-/** Pastilla seleccionable; area tactil de 48 dp aunque el dibujo sea mas bajo. */
+/** Opción seleccionable en un recuadro a lápiz, azul si está elegida; area tactil de 48 dp aunque el dibujo sea mas bajo. */
 @Composable
 fun PillChip(
     label: String,
@@ -172,8 +135,7 @@ fun PillChip(
     val colors = MaterialTheme.colorScheme
     Box(modifier.heightIn(min = 48.dp).pressScale(source), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.clip(MaterialTheme.shapes.small)
-                .background(if (selected) colors.primaryContainer else colors.surfaceContainerHigh)
+            Modifier.pencilBox(if (selected) colors.primary else colors.outline, if (selected) colors.primaryContainer else Color.Transparent, width = 1.6.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
                 .semantics { this.selected = selected }
                 .padding(horizontal = Spacing.lg, vertical = 8.dp),
@@ -187,13 +149,13 @@ fun PillChip(
     }
 }
 
-/** Hoja inferior con esquinas de 20 dp, fondo oscuro azulado y filo neón arriba. */
+/** Hoja arrancada del cuaderno que sube desde abajo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
+        shape = remember { TornPaperShape() },
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         scrimColor = Color.Black.copy(alpha = 0.65f),
         content = content,

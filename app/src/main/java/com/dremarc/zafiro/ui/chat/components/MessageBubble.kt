@@ -1,9 +1,8 @@
 package com.dremarc.zafiro.ui.chat.components
 
-import com.dremarc.zafiro.ui.theme.ArenaSerif
+import androidx.compose.foundation.layout.Box
+import com.dremarc.zafiro.ui.common.pencilBox
 import com.dremarc.zafiro.ui.theme.Arena
-import androidx.compose.foundation.border
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import com.dremarc.zafiro.i18n.tr
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
@@ -35,13 +33,11 @@ import com.dremarc.zafiro.ui.anim.PiscesLoader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.background
 import com.dremarc.zafiro.domain.tasks.TaskPart
 import com.dremarc.zafiro.domain.tasks.splitTasks
 import com.dremarc.zafiro.domain.whatsapp.ReplyPart
@@ -68,10 +64,7 @@ import com.dremarc.zafiro.data.usage.UsageRecord
 import com.dremarc.zafiro.domain.model.modelLabel
 import com.dremarc.zafiro.ui.usage.formatTokens
 
-private val UserBubbleShape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
-private val AssistantBubbleShape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-
-/** Mensaje del usuario: burbuja suave en acento claro, alineada a la derecha. */
+/** Mensaje del usuario: recuadro a lápiz, a la derecha. */
 @Composable
 fun UserMessage(
     text: String,
@@ -98,15 +91,14 @@ fun UserMessage(
                 color = Arena.textPrimary,
                 modifier = Modifier
                     .widthIn(max = 320.dp)
-                    .clip(UserBubbleShape)
-                    .background(Arena.accentSoft)
+                    .pencilBox(Arena.textSecondary, Arena.card, seed = text.length)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }
 }
 
-/** Respuesta del asistente: tarjeta blanca con borde fino y texto en serif. */
+/** Respuesta del asistente: escrita directamente sobre la hoja, sin recuadro. */
 @Composable
 fun AssistantMessage(
     text: String,
@@ -134,20 +126,18 @@ fun AssistantMessage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(AssistantBubbleShape)
-                    .background(Arena.card)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (text.isNotBlank()) {
                     if (isStreaming) {
-                        ReadingText("$text ▍")
+                        MarkdownText(text = "$text ▍")
                     } else {
                         remember(text) { parseReply(text) }.forEach { part ->
                             when (part) {
                                 is ReplyPart.Prose -> splitTasks(part.text).forEach { piece ->
                                     when (piece) {
-                                        is TaskPart.Prose -> ReadingText(piece.text)
+                                        is TaskPart.Prose -> MarkdownText(text = piece.text)
                                         is TaskPart.Task -> TaskCard(messageId, piece.proposal, tasks)
                                     }
                                 }
@@ -238,7 +228,7 @@ private fun AttachmentCard(info: AttachmentInfo) {
         AttachmentKind.PDF -> Icons.Filled.PictureAsPdf
         AttachmentKind.TEXT -> Icons.Filled.Description
     }
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Box(Modifier.pencilBox(Arena.textSecondary, Arena.card, seed = info.name.length)) {
         Column(
             modifier = Modifier.width(112.dp).height(96.dp).padding(10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -251,21 +241,6 @@ private fun AttachmentCard(info: AttachmentInfo) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-/** El texto de las respuestas va en serif, como en un libro; el código mantiene su letra. */
-@Composable
-private fun ReadingText(text: String) {
-    val type = MaterialTheme.typography
-    MaterialTheme(
-        typography = type.copy(
-            bodyLarge = type.bodyLarge.copy(
-                fontFamily = ArenaSerif, fontSize = 17.sp, lineHeight = 27.sp, fontFeatureSettings = "lnum",
-            ),
-        ),
-    ) {
-        MarkdownText(text = text)
     }
 }
 

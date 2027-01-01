@@ -1,6 +1,9 @@
 package com.dremarc.zafiro.ui.home
 
-import androidx.compose.foundation.background
+import com.dremarc.zafiro.ui.common.pencilUnderline
+import com.dremarc.zafiro.ui.common.pencilCircle
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DataUsage
@@ -26,7 +28,7 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Button
+import com.dremarc.zafiro.ui.common.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,27 +91,35 @@ fun HomeScreen(
     val today by produceState<TodaySummary?>(initialValue = null, loadToday) { value = loadToday() }
     var showMore by rememberSaveable { mutableStateOf(false) }
     Column(
-        modifier = modifier.fillMaxSize().background(Arena.background)
+        modifier = modifier.fillMaxSize()
             .windowInsetsPadding(WindowInsets.statusBars)
             .verticalScroll(rememberScrollState())
             .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, top = Spacing.xl, bottom = HomeBottomPadding),
         verticalArrangement = Arrangement.spacedBy(Spacing.grid * 3),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Box(Modifier.clearAndSetSemantics { }) { PiscesLoader(size = 44.dp, animating = false) }
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            Row(
+                Modifier.clearAndSetSemantics { }.pencilUnderline(Arena.textPrimary),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                PiscesLoader(size = 40.dp, animating = false)
+                Text("Zafiro", style = MaterialTheme.typography.displaySmall, color = Arena.textPrimary)
+            }
             Text(
                 tr("¿Qué resolvemos hoy?"),
-                style = MaterialTheme.typography.displaySmall,
-                color = Arena.textPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                color = Arena.textSecondary,
                 modifier = Modifier.semantics { heading() },
             )
         }
         HomePrimaryBlocks.forEach { block ->
             when (block) {
-                HomeBlock.TALK -> Button(onClick = onTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-                    Icon(ZIcons.Mic, contentDescription = null, modifier = Modifier.size(24.dp))
-                    Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.sm))
-                }
+                HomeBlock.TALK -> TalkButton(onTalk)
                 HomeBlock.TODAY -> TodayCard(today, onOpenPending, onOpenRadar)
                 HomeBlock.IDEAS -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(
@@ -142,6 +152,23 @@ fun HomeScreen(
     }
 }
 
+/** Lo principal de Inicio: un círculo a lápiz con el micrófono. Toda la zona se puede tocar. */
+@Composable
+private fun TalkButton(onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Column(
+        Modifier.fillMaxWidth().pressScale(source)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Box(Modifier.size(148.dp).pencilCircle(Arena.accentText, Arena.accentSoft, seed = 7), contentAlignment = Alignment.Center) {
+            Icon(ZIcons.Mic, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(56.dp))
+        }
+        Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.headlineSmall, color = Arena.accentText)
+    }
+}
+
 /** Hoy: pendientes propios y avisos de Radar. Si no hay nada real, una sola fila compacta. */
 @Composable
 private fun TodayCard(today: TodaySummary?, onOpenPending: () -> Unit, onOpenRadar: () -> Unit) {
@@ -164,8 +191,7 @@ private fun TodayCard(today: TodaySummary?, onOpenPending: () -> Unit, onOpenRad
     }
     Row(
         modifier = Modifier.fillMaxWidth().pressScale(source).heightIn(min = if (compact) 56.dp else 72.dp)
-            .clip(Arena.cardShape)
-            .background(Arena.card)
+            .pencilBox(Arena.textPrimary, Arena.card)
             .clickable(
                 interactionSource = source,
                 indication = null,
@@ -178,9 +204,7 @@ private fun TodayCard(today: TodaySummary?, onOpenPending: () -> Unit, onOpenRad
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(Arena.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Schedule, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(20.dp))
-        }
+        Icon(Icons.Filled.Schedule, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(28.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(tr("Hoy"), style = MaterialTheme.typography.titleSmall, color = Arena.textPrimary)
             if (tasksLine != null) {
@@ -224,16 +248,13 @@ private fun HomeTileCard(tile: HomeTile, modifier: Modifier = Modifier) {
     val label = tile.title + ". " + tile.detail
     Column(
         modifier = modifier.pressScale(source).heightIn(min = 120.dp)
-            .clip(Arena.cardShape)
-            .background(Arena.card)
+            .pencilBox(Arena.textSecondary, Arena.card, seed = tile.title.length)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = tile.onClick)
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Arena.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(tile.icon, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(22.dp))
-        }
+        Icon(tile.icon, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(28.dp))
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(tile.title, style = MaterialTheme.typography.titleMedium, color = Arena.textPrimary, maxLines = 1)
             Text(
@@ -247,22 +268,23 @@ private fun HomeTileCard(tile: HomeTile, modifier: Modifier = Modifier) {
     }
 }
 
-/** Idea rápida: tarjeta blanca con icono y flecha en zafiro, para que se lea como algo que se puede tocar. */
+/** Idea rápida: una línea del cuaderno con su raya debajo; la flecha dice que se puede tocar. */
 @Composable
 private fun SuggestionChip(text: String, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val shape = MaterialTheme.shapes.extraLarge
-    Row(
-        Modifier.fillMaxWidth().pressScale(source).heightIn(min = 52.dp)
-            .clip(shape)
-            .background(Arena.card)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    Column(
+        Modifier.fillMaxWidth().pressScale(source)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
     ) {
-        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(18.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Arena.textPrimary, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Arena.textSecondary, modifier = Modifier.size(18.dp))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(20.dp))
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = Arena.textPrimary, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Arena.textSecondary, modifier = Modifier.size(18.dp))
+        }
+        HorizontalDivider()
     }
 }

@@ -1,5 +1,10 @@
 package com.dremarc.zafiro.overlay
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.dremarc.zafiro.ui.theme.Arena
+import com.dremarc.zafiro.ui.common.paperSheet
+import com.dremarc.zafiro.ui.common.TornPaperShape
+import com.dremarc.zafiro.ui.common.Button
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -10,21 +15,16 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -250,14 +250,15 @@ private fun OrbCard(controller: VoiceController, onClose: () -> Unit) {
         VoiceStatus.Idle -> tr("Listo")
     }
     Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
+        // El mismo papel arrancado del panel, en chico.
+        shape = remember { TornPaperShape(seed = 5) },
+        color = Arena.background,
+        contentColor = Arena.textPrimary,
         shadowElevation = 8.dp,
         modifier = Modifier.padding(horizontal = Spacing.md).widthIn(max = 340.dp),
     ) {
         Row(
-            Modifier.padding(start = Spacing.sm, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs),
+            Modifier.paperSheet().padding(start = Spacing.sm, end = Spacing.sm, top = Spacing.md, bottom = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
@@ -273,7 +274,7 @@ private fun OrbCard(controller: VoiceController, onClose: () -> Unit) {
                     )
                 }
             }
-            TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Callar")) }
+            Button(onClick = onClose, contentPadding = PaddingValues(horizontal = Spacing.md)) { Text(tr("Callar")) }
         }
     }
 }

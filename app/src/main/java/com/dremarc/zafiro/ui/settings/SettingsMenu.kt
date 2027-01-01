@@ -1,6 +1,9 @@
 package com.dremarc.zafiro.ui.settings
 
-import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import com.dremarc.zafiro.ui.common.pencilBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ChevronRight
@@ -24,20 +25,15 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.HorizontalDivider
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.common.ZIcons
@@ -72,40 +68,21 @@ internal enum class SettingsPage(
 
 internal fun pageOf(item: SettingsItem): SettingsPage? = SettingsPage.entries.firstOrNull { it.name == item.name }
 
+/** Filas directamente sobre la hoja, separadas con rayas a lápiz ([RowDivider]). */
 @Composable
 internal fun RowsCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = Arena.cardShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column { content() }
-    }
+    Column(Modifier.fillMaxWidth()) { content() }
 }
 
 @Composable
 internal fun RowDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 72.dp),
-        color = MaterialTheme.colorScheme.outlineVariant,
-    )
+    HorizontalDivider()
 }
 
 @Composable
 internal fun RowIcon(icon: ImageVector) {
-    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .background(if (light) Arena.accentSoft else MaterialTheme.colorScheme.primaryContainer, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (light) Arena.accentText else MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(22.dp),
-        )
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(26.dp))
     }
 }
 
@@ -142,28 +119,39 @@ internal fun MenuRow(icon: ImageVector, title: String, summary: String, onClick:
     }
 }
 
+/** Hoja negra o blanca. Se guarda como antes, en «Tema oscuro». */
 @Composable
 internal fun ThemeRow(darkTheme: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .toggleable(value = darkTheme, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         RowIcon(Icons.Filled.DarkMode)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(tr("Tema oscuro"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(tr("Hoja"), style = MaterialTheme.typography.titleMedium, color = Arena.textPrimary)
             Text(
-                tr("Cambia el fondo de la app."),
+                tr("El color del papel de toda la app. La Terminal siempre es negra."),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                color = Arena.textSecondary,
             )
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                SheetOption(tr("Negra"), darkTheme, Modifier.weight(1f)) { onChange(true) }
+                SheetOption(tr("Blanca"), !darkTheme, Modifier.weight(1f)) { onChange(false) }
+            }
         }
-        Switch(checked = darkTheme, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun SheetOption(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .pencilBox(if (selected) Arena.accentText else Arena.textSecondary, if (selected) Arena.accentSoft else Color.Transparent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = Spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) Arena.accentText else Arena.textPrimary)
     }
 }

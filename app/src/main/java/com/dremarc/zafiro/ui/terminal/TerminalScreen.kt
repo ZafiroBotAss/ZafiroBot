@@ -1,9 +1,15 @@
 package com.dremarc.zafiro.ui.terminal
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.CompositionLocalProvider
+import com.dremarc.zafiro.ui.theme.LocalPaper
+import com.dremarc.zafiro.ui.theme.BlackPaper
+import com.dremarc.zafiro.ui.common.pencilCircle
+import com.dremarc.zafiro.ui.common.pencilBox
+import com.dremarc.zafiro.ui.common.PencilBack
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.i18n.tr
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material3.Button
+import com.dremarc.zafiro.ui.common.Button
 import com.dremarc.zafiro.ui.anim.PiscesLoader
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,7 +51,7 @@ import com.dremarc.zafiro.ui.theme.TerminalBackground
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.FilledTonalButton
+import com.dremarc.zafiro.ui.common.FilledTonalButton
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dremarc.zafiro.data.linux.SetupState
@@ -67,6 +71,7 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
     if (showTools) AiToolsDialog(store, onDismiss = { showTools = false })
 
     // La Terminal siempre es oscura, aunque la app esté en tema claro: texto claro sobre negro real.
+    CompositionLocalProvider(LocalPaper provides BlackPaper) {
     MaterialTheme(colorScheme = TerminalColorScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
     Scaffold(
         containerColor = TerminalBackground,
@@ -76,8 +81,8 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
                 title = { Text(tr("Terminal")) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = TerminalBar),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver"))
+                    IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = tr("Volver") }) {
+                        PencilBack()
                     }
                 },
                 actions = {
@@ -105,6 +110,7 @@ fun TerminalScreen(store: TerminalSessionStore, onBack: () -> Unit) {
                 InstallContent(setup, onInstall = store::install)
             }
         }
+    }
     }
     }
 }
@@ -181,12 +187,7 @@ private fun InstallContent(state: SetupState, onInstall: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
+        Box(Modifier.fillMaxWidth().pencilBox(MaterialTheme.colorScheme.outline)) {
             Column(
                 modifier = Modifier.padding(Spacing.xl),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -248,16 +249,13 @@ private fun InstallHeroIcon(icon: ImageVector, failed: Boolean = false) {
     Box(
         modifier = Modifier
             .size(64.dp)
-            .background(
-                color = if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
-                shape = CircleShape,
-            ),
+            .pencilCircle(if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+            tint = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(32.dp),
         )
     }

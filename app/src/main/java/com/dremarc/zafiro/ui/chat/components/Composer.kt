@@ -1,11 +1,12 @@
 package com.dremarc.zafiro.ui.chat.components
 
+import com.dremarc.zafiro.ui.common.pencilCircle
+import com.dremarc.zafiro.ui.common.pencilBox
 import com.dremarc.zafiro.ui.anim.ActionButton
 import com.dremarc.zafiro.ui.anim.ActionMode
 import com.dremarc.zafiro.ui.anim.actionModeFor
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.common.GlassSheet
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -42,7 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dremarc.zafiro.ui.common.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -63,9 +63,6 @@ import com.dremarc.zafiro.domain.model.Attachment
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.theme.Arena
 import com.dremarc.zafiro.ui.theme.Spacing
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 /** Capacidad del chat que se enciende o apaga. */
 private class Tool(val label: String, val icon: ImageVector, val active: Boolean, val onChange: (Boolean) -> Unit)
@@ -102,7 +99,6 @@ fun Composer(
         Tool(tr("Mi Google"), Icons.Filled.Email, googleEnabled, onToggleGoogle),
         Tool(tr("Extensiones"), ZIcons.Apps, extensionsEnabled, onToggleExtensions),
     )
-    val shape = RoundedCornerShape(Arena.cardRadius + 4.dp)
 
     Column(
         modifier = Modifier
@@ -117,8 +113,7 @@ fun Composer(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(Arena.card)
+                .pencilBox(Arena.textPrimary, Arena.card)
                 .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
         ) {
             val active = tools.filter { it.active }
@@ -187,7 +182,7 @@ fun Composer(
                 if (onOpenVoice != null) {
                     IconButton(
                         onClick = onOpenVoice,
-                        modifier = Modifier.size(44.dp).clip(CircleShape).background(Arena.sand),
+                        modifier = Modifier.size(44.dp).pencilCircle(Arena.accentText, width = 1.6.dp),
                     ) {
                         Icon(ZIcons.Wave, contentDescription = tr("Asistente de voz"), tint = Arena.accentText)
                     }
@@ -274,9 +269,10 @@ private fun AttachTile(icon: ImageVector, label: String, modifier: Modifier, ena
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        modifier = modifier.pencilBox(Arena.textSecondary, seed = label.length),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = Color.Transparent,
+        contentColor = Arena.textPrimary,
     ) {
         Column(
             Modifier.heightIn(min = 84.dp).padding(horizontal = 2.dp, vertical = Spacing.md),

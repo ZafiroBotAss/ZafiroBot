@@ -48,7 +48,7 @@ internal enum class SettingsItem(
     EXTENSIONS(ItemKind.SCREEN, "Extensiones", "Servidores MCP y herramientas externas"),
     MODS(ItemKind.SCREEN, "Mods", "Paquetes de órdenes de voz y permisos"),
     BRIDGE(ItemKind.CARD, "Conexión con Claude Code", "Enlaces desde tu computadora, con clave", "zafiro_token puente"),
-    DARK_THEME(ItemKind.SWITCH, "Tema oscuro", "Cambia el fondo de la app."),
+    DARK_THEME(ItemKind.SWITCH, "Tema oscuro", "Cambia el fondo de la app.", "hoja papel negra blanca"),
     LANGUAGE(ItemKind.PAGE, "Idioma · Language", "Descarga y elige el idioma de la app"),
     ABOUT(ItemKind.PAGE, "Actualizaciones", "Versión, novedades y GitHub"),
     BACKUP(ItemKind.PAGE, "Copia de seguridad", "Exportar y restaurar tus datos"),

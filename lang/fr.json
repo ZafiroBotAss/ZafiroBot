@@ -1437,5 +1437,11 @@
   "Sí. Pídemelo como orden, por ejemplo: «abre WhatsApp» o «manda un mensaje a mi mamá diciéndole que ya llego». Las alarmas, por voz.": "Oui. Demandez-le comme un ordre, par exemple : « ouvre WhatsApp » ou « envoie un message à ma mère pour dire que j'arrive ». Les alarmes, à la voix.",
   "IA en el teléfono (Qwen): responde sin internet": "IA sur le téléphone (Qwen) : répond sans internet",
   "Órdenes escritas en el chat: abrir apps, llamar y preparar mensajes": "Ordres écrits dans le chat : ouvrir des applis, appeler et préparer des messages",
-  "Memoria en tu carpeta de notas y avisos de batería y de mañana": "Mémoire dans votre dossier de notes, avec alertes de batterie et du lendemain"
+  "Memoria en tu carpeta de notas y avisos de batería y de mañana": "Mémoire dans votre dossier de notes, avec alertes de batterie et du lendemain",
+ "Hoja": "Feuille",
+ "Negra": "Noire",
+ "Blanca": "Blanche",
+ "El color del papel de toda la app. La Terminal siempre es negra.": "La couleur du papier de toute l’app. Le Terminal est toujours noir.",
+ "Encendido": "Activé",
+ "Apagado": "Désactivé"
 }
