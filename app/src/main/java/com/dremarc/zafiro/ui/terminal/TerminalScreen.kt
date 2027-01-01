@@ -126,7 +126,7 @@ private fun TerminalContent(store: TerminalSessionStore) {
     Column(Modifier.fillMaxSize()) {
         if (current == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PiscesLoader(size = 40.dp)
+                PiscesLoader(size = 96.dp)
             }
         } else {
             AndroidView(

@@ -1,13 +1,11 @@
 package com.dremarc.zafiro.ui.home
 
 import com.dremarc.zafiro.ui.common.pencilUnderline
-import com.dremarc.zafiro.ui.common.pencilCircle
 import com.dremarc.zafiro.ui.common.pencilBox
 import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -107,7 +105,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                PiscesLoader(size = 40.dp, animating = false)
+                PiscesLoader(size = 56.dp, animating = false)
                 Text("Zafiro", style = MaterialTheme.typography.displaySmall, color = Arena.textPrimary)
             }
             Text(
@@ -162,10 +160,11 @@ private fun TalkButton(onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Box(Modifier.size(148.dp).pencilCircle(Arena.accentText, Arena.accentSoft, seed = 7), contentAlignment = Alignment.Center) {
-            Icon(ZIcons.Mic, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(56.dp))
+        PiscesLoader(Modifier.clearAndSetSemantics { }, size = 208.dp, animating = false)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Icon(ZIcons.Mic, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(32.dp))
+            Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.headlineSmall, color = Arena.accentText)
         }
-        Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.headlineSmall, color = Arena.accentText)
     }
 }
 

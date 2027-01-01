@@ -30,6 +30,12 @@ Gochi Hand para títulos y marca, Patrick Hand para lo demás (las dos OFL). Un 
 - `EngineLogo` los muestra en una ficha redondeada. Acceso en Compose: `ZIcons.Send`, etc. (`@Composable`, devuelven `ImageVector`; en un `enum` usar una lambda).
 - Icono de la app: gema de zafiro en contorno sobre `#05070D`, con capa monocroma.
 
+## Peces (ui/anim/GuppyGeometry.kt, PiscesMotion.kt, GuppyDrawing.kt)
+- Dos guppys a lápiz, uno azul y otro del color del trazo, en círculo como el yin y yang: cara corta, cola corta y abierta en abanico, pocas líneas y sin escamas. Cerca uno del otro, sin tocarse (`GuppyGeometryTest`).
+- `PiscesLoader`: al cargar, el lápiz los traza, nadan y dan una vuelta al revés del reloj cada 6 s mientras el trazo se redibuja. Con `animating = false` quedan quietos.
+- `AssistantOrb`: los mismos peces como cara del asistente. Dan vueltas al escuchar y pensar; al hablar laten; en rojo si hay error.
+- Bajo `DETAIL_RADIUS` se dibuja solo el contorno, la aleta del lomo y el ojo. Tamaño mínimo: 36 dp.
+
 ## Movimiento (`Motion`)
 - Duraciones: Instant 90, Short 160, Medium 280, Long 420 ms.
 - Curvas: Standard (0.2,0,0,1), Decelerate para entradas, Accelerate para salidas.
@@ -40,7 +46,7 @@ Gochi Hand para títulos y marca, Patrick Hand para lo demás (las dos OFL). Un 
 - `Button`, `OutlinedButton`, `FilledTonalButton`, `Switch`, `HorizontalDivider` y `Scaffold` tienen el mismo nombre que los de Material 3: impórtalos de `ui.common`, no de `material3`.
 - `GlassCard` y `SectionCard`: recuadro a lápiz. `GlowButton`: botón principal con icono. `PillChip`: opción seleccionable.
 - `PencilTopBar` y `AcrylicTopBar`: título centrado y subrayado. `PencilBack`: flechas de volver.
-- `GlassSheet`: hoja inferior arrancada. `PencilWave`: tu voz en rayas. `PencilRadar`: radar con un punto por aviso.
+- `GlassSheet`: hoja inferior arrancada. `PencilWave`: tu voz en rayas. `PencilRadar`: radar con un pez chico por aviso.
 
 ## Rendimiento
 Los trazos se calculan una vez por tamaño (`drawWithCache`) y el grano del papel es una textura por color. Escala y ondas se leen en la fase de dibujo, sin recomponer.

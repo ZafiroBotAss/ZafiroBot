@@ -262,7 +262,7 @@ private fun OrbCard(controller: VoiceController, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            AssistantOrb(status = status, amplitude = { ui.value.amplitude }, modifier = Modifier.size(52.dp))
+            AssistantOrb(status = status, amplitude = { ui.value.amplitude }, modifier = Modifier.size(60.dp))
             Column(Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (caption.isNotBlank()) {

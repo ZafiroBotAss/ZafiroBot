@@ -64,7 +64,6 @@ import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.anim.AssistantOrb
 import com.dremarc.zafiro.ui.common.GlowButton
 import com.dremarc.zafiro.ui.common.ZIcons
-import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Spacing
 import com.dremarc.zafiro.voice.VoiceController
 import com.dremarc.zafiro.voice.VoiceStatus
@@ -216,7 +215,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
 @Composable
 private fun PanelText(line: () -> PanelLine, status: () -> VoiceStatus, modifier: Modifier = Modifier) {
     val current = line()
-    val hint = tr("Toca el orbe y habla")
+    val hint = tr("Toca los peces y habla")
     val text = if (current.kind == PanelLineKind.Hint) {
         when (status()) {
             VoiceStatus.Idle -> hint
@@ -260,16 +259,10 @@ private fun MiniOrb(status: () -> VoiceStatus, amplitude: State<Float>, onClick:
     val current = status()
     val description = tr("Asistente de voz")
     Box(
-        Modifier.size(76.dp).clip(CircleShape).semantics { contentDescription = description }
+        Modifier.size(120.dp).clip(CircleShape).semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         AssistantOrb(status = current, amplitude = { amplitude.value }, modifier = Modifier.fillMaxSize())
-        Icon(
-            imageVector = if (current == VoiceStatus.Listening) ZIcons.Stop else ZIcons.Mic,
-            contentDescription = null,
-            tint = OnSapphire,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }

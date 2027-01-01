@@ -146,7 +146,7 @@ fun AssistantMessage(
                         }
                     }
                 } else if (isStreaming && imagePath == null && activity == null) {
-                    PiscesLoader(size = 20.dp)
+                    PiscesLoader(size = 36.dp)
                 }
                 if (isStreaming && activity != null) {
                     ThinkingIndicator(activity)

@@ -69,16 +69,7 @@ Rutas cortas: todo cuelga de `app/src/main/java/com/dremarc/zafiro/`.
 - Contraste: comprobar con `Contrast.ratio` que el texto pasa 4,5:1.
 
 ## 8. Peces de carga (`ui/anim/PiscesMotion.kt`, `ui/anim/PiscesLoader.kt`)
-- Él pidió: que giren todos hacia el otro lado y que cada pez se vaya y desaparezca.
-- Giro al revés: en Compose `rotate` positivo es horario. En `PiscesLoader` basta con usar `rotate(-pose.rotation * RAD_TO_DEG, Offset.Zero)`. Ojo con `PiscesMotionTest` y con `AssistantOrb.kt` si usa la misma pose.
-- Que se vayan y desaparezcan: añadir `alpha` a `PiscesPose` y cambiar el tramo de separación:
-  - Fotogramas 0-112: giro (ahora antihorario), juntos.
-  - 112-180: cada pez se aleja en diagonal hasta ~110 unidades (hoy `SPLIT_DISTANCE = 52`) y `alpha` baja de 1 a 0.
-  - 180-210: invisibles, vuelven al centro.
-  - 210-264: reaparecen en el centro con `alpha` 0 → 1 y una escala de 0,6 a 1.
-  - Al dibujar: `drawPath(path, color.copy(alpha = pose.alpha))`.
-- La maqueta "Peces" de la propuesta muestra este movimiento en vivo.
-- Respetar `LocalReduceMotion` como ya se hace.
+- Hecho en el estilo lápiz (1 ene 2027): dos guppys que giran al revés del reloj y se redibujan. Este giro reemplaza la idea anterior de que cada pez se fuera y desapareciera. Ver "Peces" en `DISENO.md`.
 
 ## 9. Animaciones en general
 - `ThinkingIndicator`: el latido de 1,1 s está bien; que el texto cambie sin saltos de ancho (`animateContentSize` corto o ancho mínimo).

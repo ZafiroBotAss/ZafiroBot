@@ -72,7 +72,7 @@ Toca el botón **+** ("Adjuntar y herramientas"):
 ### Voz
 
 - El micrófono ("Dictar por voz") escribe lo que dices, con el reconocedor de voz de tu teléfono. Pulsa de nuevo para detener.
-- El botón de onda junto al campo de texto abre el **Asistente de voz**: toca el orbe y habla. Responde preguntas y conversa, y puede hacer cosas del teléfono: abrir apps, poner alarmas o temporizadores, buscar en la web, llamar o enviar mensajes.
+- El botón de onda junto al campo de texto abre el **Asistente de voz**: toca los peces y habla. Responde preguntas y conversa, y puede hacer cosas del teléfono: abrir apps, poner alarmas o temporizadores, buscar en la web, llamar o enviar mensajes.
 - Una frase puede pedir hasta 3 cosas, y se hacen en orden. Las **llamadas** y los **mensajes** piden tu confirmación antes de ejecutarse.
 - El asistente recuerda el hilo de la conversación de voz durante unos minutos. Ese contexto solo está en memoria: se borra al cerrar el panel o tras 5 minutos sin hablar.
 - Las preguntas las responde una IA: una con clave (sección 4) o Claude. Si no hay ninguna IA disponible, Zafiro te lo dice.

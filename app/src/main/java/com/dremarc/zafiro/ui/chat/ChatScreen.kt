@@ -309,7 +309,7 @@ fun ChatScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             ) {
-                                PiscesLoader(size = 18.dp)
+                                PiscesLoader(size = 36.dp)
                                 Text(tr("Generando imagen…"), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -467,7 +467,7 @@ private fun EmptyChat(modifier: Modifier = Modifier, onSuggestion: (String) -> U
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        PiscesLoader(size = 64.dp, animating = false)
+        PiscesLoader(size = 120.dp, animating = false)
         Text(
             tr("Empieza una conversación"),
             style = MaterialTheme.typography.headlineSmall,

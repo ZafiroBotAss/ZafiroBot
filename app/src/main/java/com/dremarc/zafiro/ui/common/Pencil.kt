@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.dremarc.zafiro.ui.anim.GuppyPen
+import com.dremarc.zafiro.ui.anim.StillPisces
+import com.dremarc.zafiro.ui.anim.guppies
 import com.dremarc.zafiro.ui.theme.LocalPaper
 import com.dremarc.zafiro.ui.theme.LocalReduceMotion
 import com.dremarc.zafiro.ui.theme.PaperColors
@@ -219,7 +222,11 @@ private const val SWEEP_MS = 6000
 private const val SWEEP_DEGREES = 48f
 private const val MAX_BLIPS = 6
 
-/** Radar a lápiz con un barrido lento; cada aviso es un punto. Solo adorna: la lista va debajo. */
+/** Del centro del dibujo a la mitad del pez, en partes del radio y en radianes: para poner el pez justo en su aviso. */
+private const val FISH_MIDDLE = 0.5f
+private const val FISH_BEARING = 3.8f
+
+/** Radar a lápiz con un barrido lento; cada aviso es un pez chico. Solo adorna: la lista va debajo. */
 @Composable
 fun PencilRadar(alerts: Int, modifier: Modifier = Modifier) {
     val paper = LocalPaper.current
@@ -252,6 +259,9 @@ fun PencilRadar(alerts: Int, modifier: Modifier = Modifier) {
             val hatch = pencilBrush(paper.sapphireDim)
             val thin = pencilStroke(1.3.dp)
             val thick = pencilStroke(2.dp)
+            val pen = GuppyPen()
+            val fish = paper.guppies()
+            val reach = radius * 0.2f
             onDrawBehind {
                 rotate(angle.value, Offset(cx, cy)) { sweep(Offset(cx, cy), radius, paper.sapphireWash, hatch, sapphire) }
                 axes.forEach { drawPath(it, rule, style = thin) }
@@ -259,7 +269,12 @@ fun PencilRadar(alerts: Int, modifier: Modifier = Modifier) {
                 repeat(alerts.coerceIn(0, MAX_BLIPS)) { i ->
                     val at = i * 2.4f + 0.7f
                     val far = radius * (0.45f + 0.4f * ((i * 0.37f) % 1f))
-                    drawCircle(sapphire, 4.5.dp.toPx(), Offset(cx + far * cos(at), cy + far * sin(at)))
+                    val turn = i * 1.3f
+                    val middle = Offset(
+                        cx + far * cos(at) - reach * FISH_MIDDLE * cos(FISH_BEARING + turn),
+                        cy + far * sin(at) - reach * FISH_MIDDLE * sin(FISH_BEARING + turn),
+                    )
+                    pen.one(this, middle, reach, StillPisces.copy(turn = turn), fish = 0, colors = fish[i % 2], fill = paper.sheet)
                 }
                 drawCircle(paper.ink, 3.dp.toPx(), Offset(cx, cy))
             }
