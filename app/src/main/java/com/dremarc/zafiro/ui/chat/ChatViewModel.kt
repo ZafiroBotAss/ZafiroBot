@@ -4,6 +4,9 @@ import com.dremarc.zafiro.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dremarc.zafiro.domain.imagegen.ImageGenerator
+import com.dremarc.zafiro.domain.welcome.WelcomeGuide
+import com.dremarc.zafiro.domain.welcome.WelcomeProgress
+import com.dremarc.zafiro.domain.welcome.WelcomeTask
 import com.dremarc.zafiro.domain.model.AppError
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.Attachment
@@ -94,6 +97,7 @@ class ChatViewModel(
     private val chatMemory: com.dremarc.zafiro.memory.ChatMemory? = null,
     private val phoneContext: PhoneContextSource? = null,
     private val activeConnections: () -> ActiveConnections = { ActiveConnections() },
+    private val welcome: WelcomeProgress? = null,
 ) : ViewModel() {
 
     /** Avisos ya dados de que las conexiones no se usan: uno por motivo, no en cada mensaje. */
@@ -253,7 +257,7 @@ class ChatViewModel(
         chatMemory?.captureExplicit(text, ::notify)
         // Las reglas de WhatsApp y de tareas van solo en el chat: no se guarda en las instrucciones del usuario.
         val appSettings = settings.settings.value.let {
-            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE, TASK_RULE).filter(String::isNotBlank).joinToString("\n\n"))
+            it.copy(systemPrompt = listOf(it.systemPrompt, WHATSAPP_RULE, TASK_RULE, welcome?.let { w -> WelcomeGuide.rule(w.state.value) }.orEmpty()).filter(String::isNotBlank).joinToString("\n\n"))
         }
         transient.update {
             it.copy(
@@ -394,6 +398,8 @@ class ChatViewModel(
                 }
                 consumed.forEach { usageLog.record(it, messageId) }
                 if (messageId != null) chatMemory?.turnFinished(conversationId)
+                // Hablar cuenta cuando llegó una respuesta de verdad, no al enviar el mensaje.
+                if (messageId != null) welcome?.complete(WelcomeTask.TALK)
                 transient.update {
                     it.copy(
                         isStreaming = false,

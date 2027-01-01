@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dremarc.zafiro.domain.welcome.WelcomeState
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.anim.PiscesLoader
 import com.dremarc.zafiro.ui.common.ZIcons
@@ -84,6 +85,7 @@ fun HomeScreen(
     onSuggestion: (String) -> Unit,
     loadToday: suspend () -> TodaySummary?,
     modifier: Modifier = Modifier,
+    welcome: WelcomeState? = null,
 ) {
     val suggestions = remember { homeSuggestions() }
     val today by produceState<TodaySummary?>(initialValue = null, loadToday) { value = loadToday() }
@@ -104,6 +106,7 @@ fun HomeScreen(
                 modifier = Modifier.semantics { heading() },
             )
         }
+        welcome?.let { WelcomeChecklist(it) }
         HomePrimaryBlocks.forEach { block ->
             when (block) {
                 HomeBlock.TALK -> Button(onClick = onTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {

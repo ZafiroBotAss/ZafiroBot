@@ -254,8 +254,10 @@ class AppContainer(context: Context) {
     @Volatile var phoneControl: PhoneControl = NoOpPhoneControl
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
+    /** Lista de bienvenida para quien instala por primera vez. */
+    val welcome = com.dremarc.zafiro.data.welcome.WelcomeStore(context.applicationContext)
     private val voiceLazy = lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker)
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker, onReplied = { welcome.complete(com.dremarc.zafiro.domain.welcome.WelcomeTask.TALK) })
     }
     val voice: VoiceController by voiceLazy
 

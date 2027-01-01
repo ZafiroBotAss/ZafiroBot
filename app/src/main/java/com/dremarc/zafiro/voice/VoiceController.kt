@@ -102,6 +102,8 @@ class VoiceController(
     reminders: ReminderService? = null,
     private val phoneContext: PhoneContextSource? = null,
     speaker: ((SpeechVoice) -> VoiceSpeaker)? = null,
+    /** Se llama cuando una respuesta de voz terminó bien (lista de bienvenida). */
+    private val onReplied: () -> Unit = {},
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -527,6 +529,7 @@ class VoiceController(
         command: VoiceCommand? = null,
         private: Boolean = command?.speaksPrivateText() ?: true,
     ) {
+        if (ok) onReplied()
         val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro)
         val speakPrivately = VoicePrivacy.speakPrivately(
             commandIsPrivate = private,

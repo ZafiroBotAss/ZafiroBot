@@ -13,6 +13,7 @@ import com.dremarc.zafiro.AppContainer
 import com.dremarc.zafiro.ui.chat.ChatScreen
 import com.dremarc.zafiro.ui.chat.ChatViewModel
 import com.dremarc.zafiro.ui.common.viewModelFactoryOf
+import com.dremarc.zafiro.domain.welcome.WelcomeTask
 import com.dremarc.zafiro.ui.radar.RadarScreen
 import com.dremarc.zafiro.ui.settings.BackupSection
 import com.dremarc.zafiro.ui.settings.SettingsScreen
@@ -121,6 +122,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 chatMemory = container.chatMemory,
                 phoneContext = container.phoneContext,
                 activeConnections = { container.connections.active() },
+                welcome = container.welcome,
             )
         },
     )
@@ -177,10 +179,12 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                             }
                         }
                     }
+                    val welcome by container.welcome.state.collectAsStateWithLifecycle()
                     HomeScreen(
                         onTalk = { showVoice = true },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         loadToday = loadToday,
+                        welcome = welcome,
                         onOpenRadar = { navController.selectTab(ArenaTab.Radar) },
                         onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
                         onOpenUsage = { navController.navigate(Routes.USAGE) },
@@ -241,7 +245,11 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     popEnterTransition = { fadeIn(tween(220)) },
                     popExitTransition = { fadeOut(tween(180)) },
                 ) {
-                    RadarScreen(radar = container.radar, onBack = { navController.selectTab(ArenaTab.Home) })
+                    RadarScreen(
+                        radar = container.radar,
+                        onBack = { navController.selectTab(ArenaTab.Home) },
+                        onBriefingShown = { container.welcome.complete(WelcomeTask.RADAR) },
+                    )
                 }
 
                 composable(Routes.EXTENSIONS) {
