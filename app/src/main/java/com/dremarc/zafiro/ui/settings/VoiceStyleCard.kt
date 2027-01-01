@@ -65,7 +65,7 @@ private fun title(style: VoiceStyle): String = when (style) {
 }
 
 private fun example(style: VoiceStyle): String = when (style) {
-    VoiceStyle.FRIENDLY -> tr("Cálido y cercano: «¡Listo! Abrí YouTube.»")
+    VoiceStyle.FRIENDLY -> tr("Cálido y cercano: «Listo.» al hacer algo, una o dos frases al conversar.")
     VoiceStyle.NEUTRAL -> tr("Correcto y sin adornos: «Abrí YouTube.»")
     VoiceStyle.BRIEF -> tr("Lo justo, una frase corta.")
 }

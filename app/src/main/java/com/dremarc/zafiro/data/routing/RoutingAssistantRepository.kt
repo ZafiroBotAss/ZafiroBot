@@ -150,7 +150,8 @@ class RoutingAssistantRepository(
         const val WEB_RULE = "Busca en internet y responde corto y directo, sin marcas de cita."
         const val FIRST_TEXT_TIMEOUT_MS = 10_000L
         const val LOCAL_TIMEOUT_FACTOR = 4
-        const val NATIVE_TIMEOUT_FACTOR = 15
+        /** 90 s: el mismo tope que el arranque del motor y que el plazo de la voz. */
+        const val NATIVE_TIMEOUT_FACTOR = 9
     }
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */

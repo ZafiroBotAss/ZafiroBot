@@ -34,17 +34,17 @@ object MediaControlLogic {
     fun pauseResult(wasActive: Boolean, stillActive: Boolean): ActionResult = when {
         !wasActive -> ActionResult(false, tr("No hay nada sonando."))
         stillActive -> ActionResult(false, tr("Lo pedí, pero sigue sonando."))
-        else -> ActionResult(true, tr("Música en pausa."))
+        else -> ActionResult(true, tr("Música en pausa."), detail = "")
     }
 
     fun stopResult(wasActive: Boolean, stillActive: Boolean): ActionResult = when {
         !wasActive -> ActionResult(false, tr("No hay nada sonando."))
         stillActive -> ActionResult(false, tr("Lo pedí, pero sigue sonando."))
-        else -> ActionResult(true, tr("Música parada."))
+        else -> ActionResult(true, tr("Música parada."), detail = "")
     }
 
     fun resumeResult(active: Boolean): ActionResult =
-        if (active) ActionResult(true, tr("Continúo la música."))
+        if (active) ActionResult(true, tr("Continúo la música."), detail = "")
         else ActionResult(false, tr("No hay nada que continuar."))
 
     /** Solo se envía una tecla si suena algo o hay un reproductor abierto; si no, irían a ciegas. */
@@ -53,27 +53,27 @@ object MediaControlLogic {
     /** Siguiente o anterior no se pueden comprobar: solo se dice que se pidió. */
     fun skipResult(next: Boolean, sent: Boolean = true): ActionResult = when {
         !sent -> ActionResult(false, tr("No hay nada sonando."))
-        next -> ActionResult(true, tr("He pedido la siguiente canción."))
-        else -> ActionResult(true, tr("He pedido la canción anterior."))
+        next -> ActionResult(true, tr("He pedido la siguiente canción."), detail = "")
+        else -> ActionResult(true, tr("He pedido la canción anterior."), detail = "")
     }
 
     fun restartResult(sent: Boolean = true): ActionResult =
-        if (sent) ActionResult(true, tr("He pedido volver al principio de la canción."))
+        if (sent) ActionResult(true, tr("He pedido volver al principio de la canción."), detail = "")
         else ActionResult(false, tr("No hay nada sonando."))
 
     fun volumeResult(up: Boolean, before: Int, after: Int): ActionResult {
         val moved = if (up) after > before else after < before
         return when {
-            moved -> ActionResult(true, if (up) tr("Subo el volumen.") else tr("Bajo el volumen."))
+            moved -> ActionResult(true, if (up) tr("Subo el volumen.") else tr("Bajo el volumen."), detail = "")
             up -> ActionResult(false, tr("El volumen ya está al máximo."))
             else -> ActionResult(false, tr("El volumen ya está al mínimo."))
         }
     }
 
     fun muteResult(mute: Boolean, muted: Boolean): ActionResult = when {
-        mute && muted -> ActionResult(true, tr("Silencio la música."))
+        mute && muted -> ActionResult(true, tr("Silencio la música."), detail = "")
         mute -> ActionResult(false, tr("No he podido silenciar la música."))
-        !muted -> ActionResult(true, tr("Vuelvo a poner el sonido."))
+        !muted -> ActionResult(true, tr("Vuelvo a poner el sonido."), detail = "")
         else -> ActionResult(false, tr("No he podido quitar el silencio."))
     }
 

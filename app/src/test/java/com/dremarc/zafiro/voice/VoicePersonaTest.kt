@@ -17,6 +17,15 @@ class VoicePersonaTest {
         assertTrue(prompt.contains("Never flatter"))
         assertTrue(prompt.contains("never guess it"))
         assertTrue(prompt.contains("JSON format"))
+        // Por voz: una frase, dos como mucho, salvo que se pida una explicación.
+        assertTrue(prompt.contains("one sentence, two at most"))
+        assertTrue(prompt.contains("unless the user asks for an explanation"))
+        assertFalse(prompt.contains("one to three"))
+    }
+
+    @Test
+    fun plannerNeverAddsRepliesThatAnnounceAPhoneAction() {
+        assertTrue(AiActionParser.SYSTEM_PROMPT.contains("Never add a reply that announces or confirms a phone action"))
     }
 
     @Test
@@ -73,5 +82,35 @@ class VoicePersonaTest {
         // Un fallo conserva la pista de qué hacer.
         assertEquals(text, VoicePersona.shape(VoiceStyle.BRIEF, text, ok = false, executed = true))
         assertEquals("", VoicePersona.shape(VoiceStyle.FRIENDLY, "  ", ok = true, executed = true))
+    }
+
+    @Test
+    fun questionsLoseTheListoPrefix() {
+        assertEquals("Tienes 3 apps.", VoicePersona.shape(VoiceStyle.FRIENDLY, "Tienes 3 apps.", ok = true, executed = true, question = true))
+        assertEquals("¡Listo! Abriendo YouTube.", VoicePersona.shape(VoiceStyle.FRIENDLY, "Abriendo YouTube.", ok = true, executed = true, question = false))
+        assertTrue(VoicePersona.isQuestion(VoiceCommand.ListApps))
+        assertTrue(VoicePersona.isQuestion(VoiceCommand.ReadNotifications))
+        assertTrue(VoicePersona.isQuestion(VoiceCommand.ListReminders))
+        assertTrue(VoicePersona.isQuestion(VoiceCommand.MediaControl(MediaAction.WHAT_PLAYING)))
+        assertFalse(VoicePersona.isQuestion(VoiceCommand.MediaControl(MediaAction.PAUSE)))
+        assertFalse(VoicePersona.isQuestion(VoiceCommand.OpenApp("x")))
+        assertFalse(VoicePersona.isQuestion(null))
+    }
+
+    @Test
+    fun spokenIsShortOnlyForFriendlyAndBriefWhenItWorked() {
+        val full = "Abriendo WhatsApp."
+        val result = ActionResult(true, full, detail = "")
+        val shaped = VoicePersona.shape(VoiceStyle.FRIENDLY, full, ok = true, executed = true)
+        assertEquals("Listo.", VoicePersona.spoken(VoiceStyle.FRIENDLY, result, true, shaped))
+        assertEquals("Listo.", VoicePersona.spoken(VoiceStyle.BRIEF, result, true, full))
+        assertEquals(full, VoicePersona.spoken(VoiceStyle.NEUTRAL, result, true, full))
+        // Fallos, preguntas y respuestas sin detalle se dicen como están.
+        val failed = ActionResult(false, "No encuentro WhatsApp.")
+        assertEquals("Uy, no encuentro WhatsApp.", VoicePersona.spoken(VoiceStyle.FRIENDLY, failed, false, "Uy, no encuentro WhatsApp."))
+        assertEquals("Tienes 3 apps.", VoicePersona.spoken(VoiceStyle.FRIENDLY, ActionResult(true, "Tienes 3 apps."), true, "Tienes 3 apps."))
+        assertEquals("¿Confirmas?", VoicePersona.spoken(VoiceStyle.FRIENDLY, null, true, "¿Confirmas?"))
+        // Lo que se ve y se guarda sigue siendo el texto completo.
+        assertEquals(full, result.message)
     }
 }
