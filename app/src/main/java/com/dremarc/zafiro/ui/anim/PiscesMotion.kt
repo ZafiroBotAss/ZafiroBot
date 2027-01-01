@@ -17,6 +17,9 @@ private const val GAP_SECONDS = 3f
 private const val REDRAW_MS = 125L
 private const val REDRAWS = 6
 
+/** Los peces se redibujan como mucho a ~30 cuadros por segundo: el trazo cambia 8 veces por segundo y se ve igual, y se gasta menos batería en pantallas de 90 o 120 Hz. */
+internal const val FRAME_MS = 33L
+
 private const val START_SECONDS = 1.3f
 
 /** Un instante de los dos peces. Los ángulos van en radianes; negativo es al revés del reloj. */

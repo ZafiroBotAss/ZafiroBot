@@ -27,7 +27,13 @@ fun PiscesLoader(modifier: Modifier = Modifier, size: Dp = 32.dp, animating: Boo
     if (moving) {
         LaunchedEffect(Unit) {
             val start = withInfiniteAnimationFrameMillis { it }
-            while (true) withInfiniteAnimationFrameMillis { elapsed.longValue = it - start }
+            var drawn = -FRAME_MS
+            while (true) withInfiniteAnimationFrameMillis {
+                if (it - drawn >= FRAME_MS) {
+                    drawn = it
+                    elapsed.longValue = it - start
+                }
+            }
         }
     }
     val label = tr("Cargando")

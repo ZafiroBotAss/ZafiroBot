@@ -108,6 +108,8 @@ fun AssistantOrb(status: VoiceStatus, amplitude: () -> Float, modifier: Modifier
             var last = withInfiniteAnimationFrameMillis { it }
             while (true) {
                 withInfiniteAnimationFrameMillis { now ->
+                    // Solo cada ~30 cuadros por segundo; `last` no avanza entre medias, así el tiempo no se pierde.
+                    if (now - last < FRAME_MS) return@withInfiniteAnimationFrameMillis
                     // El giro se suma de a poco: al parar se quedan donde están, sin saltar.
                     turn.floatValue = (turn.floatValue - GuppyGeometry.TAU * (now - last) / TURN_MS * spin.value) % GuppyGeometry.TAU
                     elapsed.longValue += now - last

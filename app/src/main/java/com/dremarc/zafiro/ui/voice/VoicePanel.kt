@@ -181,6 +181,8 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                     onClick = {
                         when (status) {
                             VoiceStatus.Listening -> controller.stopListening()
+                            // Pensando: tocar cancela la petición. Antes abría el micrófono con la respuesta en camino.
+                            VoiceStatus.Thinking -> controller.stopListening()
                             VoiceStatus.Speaking -> controller.interrupt()
                             else -> begin()
                         }
@@ -258,9 +260,16 @@ private fun statusText(status: VoiceStatus): String = when (status) {
 private fun MiniOrb(status: () -> VoiceStatus, amplitude: State<Float>, onClick: () -> Unit) {
     val current = status()
     val description = tr("Asistente de voz")
+    // Lo que hará el toque, para TalkBack. Reposo y error no llevan etiqueta: abren el micrófono.
+    val action = when (current) {
+        VoiceStatus.Listening -> tr("Parar")
+        VoiceStatus.Thinking -> tr("Cancelar")
+        VoiceStatus.Speaking -> tr("Callar")
+        else -> null
+    }
     Box(
         Modifier.size(120.dp).clip(CircleShape).semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         AssistantOrb(status = current, amplitude = { amplitude.value }, modifier = Modifier.fillMaxSize())
