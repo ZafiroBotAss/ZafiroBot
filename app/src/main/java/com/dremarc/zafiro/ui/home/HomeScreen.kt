@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -29,8 +30,13 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -50,8 +56,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dremarc.zafiro.domain.welcome.WelcomeState
+import com.dremarc.zafiro.domain.welcome.WelcomeStep
+import com.dremarc.zafiro.domain.welcome.WelcomeTexts
+import com.dremarc.zafiro.ui.welcome.GuideFinishedCard
+import com.dremarc.zafiro.ui.welcome.GuideListCard
+import com.dremarc.zafiro.ui.welcome.WelcomeFish
 import com.dremarc.zafiro.i18n.tr
-import com.dremarc.zafiro.ui.anim.PiscesLoader
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.common.pressScale
 import com.dremarc.zafiro.ui.theme.Arena
@@ -86,19 +96,36 @@ fun HomeScreen(
     loadToday: suspend () -> TodaySummary?,
     modifier: Modifier = Modifier,
     welcome: WelcomeState? = null,
+    /** Hay una IA lista: sin ella se ocultan las «Ideas rápidas», que mandan su texto a la IA. */
+    aiReady: Boolean = true,
+    onGuideStep: (WelcomeStep) -> Unit = {},
+    onDismissGuide: () -> Unit = {},
+    /** La tarjeta de terminado se vio o se cerró: quitarla ([WelcomeProgress.finishedCardSeen]). */
+    onFinishedSeen: () -> Unit = {},
+    /** «Ver cómo» de la tarjeta de Qwen: llevar a Ajustes. */
+    onOpenSettings: () -> Unit = {},
 ) {
     val suggestions = remember { homeSuggestions() }
     val today by produceState<TodaySummary?>(initialValue = null, loadToday) { value = loadToday() }
     var showMore by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val guideVisible = welcome?.visible == true
+    val finishedShown = welcome?.finishedPending == true && !guideVisible
+    // La tarjeta de terminado se va sola la próxima vez que se abre Inicio: al salir de aquí se da por vista.
+    DisposableEffect(finishedShown) { onDispose { if (finishedShown) onFinishedSeen() } }
+    val notice = tr(WelcomeTexts.SKIP_NOTICE)
+    Box(modifier.fillMaxSize().background(Arena.background)) {
     Column(
-        modifier = modifier.fillMaxSize().background(Arena.background)
+        modifier = Modifier.fillMaxSize()
             .windowInsetsPadding(WindowInsets.statusBars)
             .verticalScroll(rememberScrollState())
             .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, top = Spacing.xl, bottom = HomeBottomPadding),
         verticalArrangement = Arrangement.spacedBy(Spacing.grid * 3),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Box(Modifier.clearAndSetSemantics { }) { PiscesLoader(size = 44.dp, animating = false) }
+            // Con la lista abierta el pez va más pequeño, para que quepa la lista.
+            WelcomeFish(size = if (guideVisible) 36.dp else 44.dp)
             Text(
                 tr("¿Qué resolvemos hoy?"),
                 style = MaterialTheme.typography.displaySmall,
@@ -106,13 +133,31 @@ fun HomeScreen(
                 modifier = Modifier.semantics { heading() },
             )
         }
-        welcome?.let { WelcomeChecklist(it) }
-        HomePrimaryBlocks.forEach { block ->
+        homeBlocks(guideVisible, finishedShown, aiReady).forEach { block ->
             when (block) {
                 HomeBlock.TALK -> Button(onClick = onTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
                     Icon(ZIcons.Mic, contentDescription = null, modifier = Modifier.size(24.dp))
                     Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.sm))
                 }
+                HomeBlock.GUIDE -> welcome?.let { guide ->
+                    GuideListCard(
+                    state = guide,
+                    onStep = onGuideStep,
+                    onClose = {
+                        onDismissGuide()
+                        scope.launch { snackbar.showSnackbar(notice) }
+                    },
+                    )
+                }
+                HomeBlock.FINISHED -> GuideFinishedCard(
+                    showQwen = !aiReady,
+                    onDone = onFinishedSeen,
+                    onSeeQwen = {
+                        onFinishedSeen()
+                        onOpenSettings()
+                    },
+                    onQwenLater = onFinishedSeen,
+                )
                 HomeBlock.TODAY -> TodayCard(today, onOpenPending, onOpenRadar)
                 HomeBlock.IDEAS -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(
@@ -137,11 +182,13 @@ fun HomeScreen(
                                 pair.forEach { HomeTileCard(it, Modifier.weight(1f)) }
                             }
                         }
-                        moreIdeas(suggestions).forEach { suggestion -> SuggestionChip(suggestion) { onSuggestion(suggestion) } }
+                        if (aiReady) moreIdeas(suggestions).forEach { suggestion -> SuggestionChip(suggestion) { onSuggestion(suggestion) } }
                     }
                 }
             }
         }
+    }
+    SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = HomeBottomPadding))
     }
 }
 

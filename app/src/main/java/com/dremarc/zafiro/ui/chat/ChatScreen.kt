@@ -71,6 +71,7 @@ import com.dremarc.zafiro.ui.chat.components.DeleteDialog
 import com.dremarc.zafiro.ui.chat.components.RenameDialog
 import com.dremarc.zafiro.ui.chat.components.UserMessage
 import com.dremarc.zafiro.ui.common.UiEvent
+import com.dremarc.zafiro.ui.welcome.FixedAnswerButton
 import java.io.File
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -95,6 +96,10 @@ fun ChatScreen(
     onOpenConversations: () -> Unit,
     onOpenConnections: (() -> Unit)? = null,
     onOpenVoice: (() -> Unit)? = null,
+    /** Botón «Hablar con Zafiro» de una respuesta fija de la guía (abre la voz con la pista del siguiente paso). */
+    onGuideOpenVoice: () -> Unit = { onOpenVoice?.invoke() },
+    onOpenHome: () -> Unit = {},
+    onOpenRadar: () -> Unit = {},
     hasExtensions: Boolean = false,
     isOpenCodeInstalled: () -> Boolean = { false },
     whatsApp: WhatsAppActions = WhatsAppActions(),
@@ -132,7 +137,12 @@ fun ChatScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.uiEvents.collect { event ->
-            if (event is UiEvent.Message) snackbarHostState.showSnackbar(event.text)
+            when (event) {
+                is UiEvent.Message -> snackbarHostState.showSnackbar(event.text)
+                UiEvent.OpenHome -> onOpenHome()
+                UiEvent.OpenRadar -> onOpenRadar()
+                UiEvent.OpenVoice -> onGuideOpenVoice()
+            }
         }
     }
 
@@ -333,6 +343,13 @@ fun ChatScreen(
                                 onStopSpeaking = {},
                                 onSaveImage = {},
                             )
+                        }
+                    }
+                    // Respuesta fija con botón: va justo debajo de la última respuesta (en esta lista, antes de los mensajes).
+                    val answerButton = state.answerButton
+                    if (answerButton != null && streamingText == null && state.messages.lastOrNull()?.role == Role.ASSISTANT) {
+                        item(key = "answer-button") {
+                            FixedAnswerButton(answerButton, onClick = { viewModel.onAnswerButton(answerButton.action) }, modifier = Modifier.animateItem())
                         }
                     }
                     items(state.messages.asReversed(), key = { it.id }) { message ->

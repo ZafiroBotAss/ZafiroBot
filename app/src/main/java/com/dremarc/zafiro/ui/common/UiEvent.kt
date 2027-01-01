@@ -6,6 +6,11 @@ import androidx.lifecycle.ViewModelProvider
 /** One-shot UI messages, shown as snackbars. */
 sealed interface UiEvent {
     data class Message(val text: String) : UiEvent
+
+    /** Respuestas fijas de la guía: la UI navega. */
+    data object OpenHome : UiEvent
+    data object OpenRadar : UiEvent
+    data object OpenVoice : UiEvent
 }
 
 /** Builds a ViewModel factory from a lambda, without a DI framework. */

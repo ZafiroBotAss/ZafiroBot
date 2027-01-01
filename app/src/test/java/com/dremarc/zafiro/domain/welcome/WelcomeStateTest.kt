@@ -2,64 +2,111 @@ package com.dremarc.zafiro.domain.welcome
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WelcomeStateTest {
-    private val fresh = WelcomeState(active = true)
+    private val started = WelcomeState().markWelcomeSeen(true)
 
     @Test
-    fun `una persona nueva ve la lista con todas las tareas pendientes`() {
-        assertTrue(fresh.visible)
-        assertEquals(WelcomeTask.entries.toList(), fresh.pending)
+    fun `starts with the list at 0 de 4 and the first step next`() {
+        assertTrue(started.visible)
+        assertEquals(0, started.count)
+        assertEquals(WelcomeStep.RADAR, started.next)
+        assertEquals("0 de 4", started.progressLabel())
     }
 
     @Test
-    fun `quien ya usaba la app no ve la lista`() {
-        assertFalse(WelcomeState(active = false).visible)
+    fun `steps can be done in any order and next is the first undone`() {
+        val s = started.complete(WelcomeStep.REMINDER).complete(WelcomeStep.RADAR)
+        assertEquals(WelcomeStep.SPEAK, s.next)
+        assertEquals("2 de 4", s.progressLabel())
+        assertEquals(s, s.complete(WelcomeStep.RADAR))
     }
 
     @Test
-    fun `una tarea hecha se tacha pero la lista sigue hasta terminar`() {
-        val next = fresh.complete(WelcomeTask.TALK)
-        assertTrue(next.visible)
-        assertEquals(listOf(WelcomeTask.RADAR), next.pending)
+    fun `fourth step hides the list and leaves the finished card pending`() {
+        val s = WelcomeStep.entries.reversed().fold(started) { acc, step -> acc.complete(step) }
+        assertTrue(s.allDone)
+        assertFalse(s.visible)
+        assertTrue(s.finishedPending)
+        assertNull(s.next)
+        val seen = s.finishedCardSeen()
+        assertFalse(seen.finishedPending)
+        assertEquals(4, seen.count)
     }
 
     @Test
-    fun `con todas las tareas hechas la lista desaparece`() {
-        val done = WelcomeTask.entries.fold(fresh) { state, task -> state.complete(task) }
-        assertFalse(done.visible)
-        assertTrue(done.pending.isEmpty())
+    fun `finishing after the X does not raise the finished card`() {
+        val s = WelcomeStep.entries.fold(started.dismissList()) { acc, step -> acc.complete(step) }
+        assertFalse(s.finishedPending)
+        assertFalse(s.visible)
     }
 
     @Test
-    fun `marcar dos veces la misma tarea no cambia nada`() {
-        val once = fresh.complete(WelcomeTask.RADAR)
-        assertSame(once, once.complete(WelcomeTask.RADAR))
+    fun `dismiss hides the list but keeps the progress`() {
+        val s = started.complete(WelcomeStep.SPEAK).dismissList()
+        assertFalse(s.visible)
+        assertTrue(s.dismissed)
+        assertEquals(1, s.count)
     }
 
     @Test
-    fun `lo guardado se lee igual y ignora tareas que ya no existen`() {
-        val saved = fresh.complete(WelcomeTask.TALK).complete(WelcomeTask.RADAR).encodeDone()
-        assertEquals(setOf(WelcomeTask.TALK, WelcomeTask.RADAR), WelcomeState.decodeDone(saved))
-        assertEquals(setOf(WelcomeTask.TALK), WelcomeState.decodeDone("TALK,TAREA_VIEJA, "))
-        assertEquals(emptySet<WelcomeTask>(), WelcomeState.decodeDone(null))
-        assertEquals(emptySet<WelcomeTask>(), WelcomeState.decodeDone(""))
+    fun `restart shows the list again at 0 de 4`() {
+        val finished = WelcomeStep.entries.fold(started) { acc, step -> acc.complete(step) }
+        val s = finished.restart()
+        assertTrue(s.visible)
+        assertTrue(s.welcomeSeen)
+        assertEquals(0, s.count)
+        assertFalse(s.finishedPending)
+        assertEquals(WelcomeStep.RADAR, s.next)
+        assertTrue(started.dismissList().restart().visible)
     }
 
     @Test
-    fun `solo una instalacion nueva estrena la lista`() {
-        assertTrue(WelcomeState.isFreshInstall(firstInstallTime = 1000, lastUpdateTime = 1000))
-        assertFalse(WelcomeState.isFreshInstall(firstInstallTime = 1000, lastUpdateTime = 5000))
+    fun `existing users get no list`() {
+        val s = WelcomeState().markWelcomeSeen(false)
+        assertTrue(s.welcomeSeen)
+        assertFalse(s.visible)
     }
 
     @Test
-    fun `cada tarea tiene titulo y detalle`() {
-        WelcomeTask.entries.forEach {
-            assertTrue(WelcomeTexts.title(it).isNotBlank())
-            assertTrue(WelcomeTexts.detail(it).isNotBlank())
-        }
+    fun `encode and decode round trip`() {
+        val s = started.complete(WelcomeStep.TYPE_APP).complete(WelcomeStep.SPEAK)
+        assertEquals(s, WelcomeState.decode(s.encode()))
+        val finished = WelcomeStep.entries.fold(started) { acc, step -> acc.complete(step) }
+        assertEquals(finished, WelcomeState.decode(finished.encode()))
+        assertEquals(WelcomeState(), WelcomeState.decode(WelcomeState().encode()))
+    }
+
+    @Test
+    fun `decode ignores junk and unknown steps`() {
+        assertEquals(WelcomeState(), WelcomeState.decode(null))
+        assertEquals(WelcomeState(), WelcomeState.decode(""))
+        assertEquals(WelcomeState(), WelcomeState.decode("¡¡basura!!"))
+        val s = WelcomeState.decode("v=1;seen=1;list=1;done=RADAR,ALGO_NUEVO,,SPEAK;x")
+        assertEquals(setOf(WelcomeStep.RADAR, WelcomeStep.SPEAK), s.done)
+        assertTrue(s.welcomeSeen)
+        assertTrue(s.visible)
+    }
+
+    @Test
+    fun `shouldCountAsSeen only for fresh empty installs is false`() {
+        assertFalse(WelcomeStart.shouldCountAsSeen(false, false, false, true))
+        assertTrue(WelcomeStart.shouldCountAsSeen(true, false, false, true))
+        assertTrue(WelcomeStart.shouldCountAsSeen(false, true, false, true))
+        assertTrue(WelcomeStart.shouldCountAsSeen(false, false, true, true))
+        assertTrue(WelcomeStart.shouldCountAsSeen(false, false, false, false))
+        assertTrue(WelcomeStart.isFreshInstall(5L, 5L))
+        assertFalse(WelcomeStart.isFreshInstall(5L, 9L))
+    }
+
+    @Test
+    fun `phrases exist for steps b c d`() {
+        assertNull(WelcomeTexts.phrase(WelcomeStep.RADAR))
+        assertEquals("pon un temporizador de un minuto", WelcomeTexts.phrase(WelcomeStep.SPEAK))
+        assertEquals("recuérdame tomar agua en 10 minutos", WelcomeTexts.phrase(WelcomeStep.REMINDER))
+        assertEquals("abre YouTube", WelcomeTexts.phrase(WelcomeStep.TYPE_APP))
     }
 }

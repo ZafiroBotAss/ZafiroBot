@@ -78,6 +78,8 @@ fun SettingsScreen(
     onOpenMessages: () -> Unit = {},
     onOpenPending: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
+    /** «Guía de inicio»: vuelve a mostrar los primeros pasos y lleva a Inicio. */
+    onOpenGuide: () -> Unit = {},
     /** Avisa si hay una subpantalla abierta (con su botón de volver) para ocultar la barra inferior. */
     onSubpageChange: (Boolean) -> Unit = {},
 ) {
@@ -209,6 +211,7 @@ fun SettingsScreen(
                         setup = setup,
                         onSetupAction = ::onSetupAction,
                         onOpenCategory = { openCategory(it, false) },
+                        onOpenGuide = onOpenGuide,
                         searchRow = { itemRow(it, inSearch = true) },
                     )
                 } else {

@@ -62,7 +62,10 @@ import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.theme.OnSapphire
 import com.dremarc.zafiro.ui.theme.Radius
 import com.dremarc.zafiro.ui.theme.Spacing
+import com.dremarc.zafiro.voice.VoiceCommand
 import com.dremarc.zafiro.voice.VoiceController
+import com.dremarc.zafiro.ui.welcome.GuideHintCard
+import com.dremarc.zafiro.ui.welcome.MicRationaleSheet
 import com.dremarc.zafiro.voice.VoiceStatus
 
 private const val PREFS = "voice"
@@ -72,9 +75,30 @@ private const val MIN_HEIGHT_DP = 190
 private const val MAX_HEIGHT_DP = 320
 private const val TEXT_HEIGHT_FRACTION = 0.4f
 
+/**
+ * Los contactos se piden solo cuando hace falta: una llamada o un mensaje que quedó sin número
+ * porque no hay permiso. Nunca antes del micrófono ni al abrir el panel.
+ */
+internal fun needsContactsPermission(command: VoiceCommand?, hasPermission: Boolean): Boolean = !hasPermission && when (command) {
+    is VoiceCommand.Call -> command.number == null
+    is VoiceCommand.SendMessage -> command.number == null
+    else -> false
+}
+
+/**
+ * [hint]: frase que la guía de inicio pide probar (ya traducida); se muestra con «Prueba a decir:».
+ * [typed]: hay una orden escrita en la cola del controlador (chat): se ejecuta sin pedir ni abrir el micrófono.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Boolean = false, resume: Boolean = false) {
+fun VoicePanel(
+    controller: VoiceController,
+    onDismiss: () -> Unit,
+    handsFree: Boolean = false,
+    resume: Boolean = false,
+    hint: String? = null,
+    typed: Boolean = false,
+) {
     val ui = controller.state.collectAsStateWithLifecycle()
     val status by remember { derivedStateOf { ui.value.status } }
     val amplitude = remember { derivedStateOf { ui.value.amplitude } }
@@ -85,29 +109,42 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
     val micDeniedText = if (micDenied) tr("Permiso de micrófono denegado") else null
     val line by remember(micDeniedText) { derivedStateOf { panelLine(ui.value, micDeniedText) } }
 
+    var showMicSheet by rememberSaveable { mutableStateOf(false) }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) controller.startListening() else micDenied = true
     }
     fun begin() {
-        if (controller.hasAudioPermission()) controller.startListening() else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+        if (controller.hasAudioPermission()) controller.startListening() else showMicSheet = true
     }
-    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // La orden que esperaba quedó sin número: se descarta y se vuelve a escuchar para que la repitas.
+        if (granted) {
+            controller.cancel()
+            begin()
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (resume) return@LaunchedEffect
+        // Orden escrita en el chat: se ejecuta sin micrófono (y sin pedirlo).
+        if (typed) controller.startListening() else begin()
+    }
+
+    // Contactos: solo al primer intento de llamar o mandar un mensaje sin poder buscar el contacto.
+    val pendingCommand by remember { derivedStateOf { ui.value.pending?.command } }
+    LaunchedEffect(pendingCommand) {
+        if (!needsContactsPermission(pendingCommand, controller.hasContactsPermission())) return@LaunchedEffect
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!controller.hasContactsPermission() && !prefs.getBoolean(KEY_CONTACTS_ASKED, false)) {
+        if (!prefs.getBoolean(KEY_CONTACTS_ASKED, false)) {
             prefs.edit().putBoolean(KEY_CONTACTS_ASKED, true).apply()
             showContactsRationale = true
-        } else {
-            begin()
         }
     }
     DisposableEffect(controller) { onDispose { controller.closeSession() } }
 
     if (showContactsRationale) {
         AlertDialog(
-            onDismissRequest = { showContactsRationale = false; begin() },
+            onDismissRequest = { showContactsRationale = false },
             title = { Text(tr("Contactos para tus órdenes")) },
             text = {
                 Text(
@@ -121,8 +158,19 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                 }) { Text(tr("Permitir")) }
             },
             dismissButton = {
-                TextButton(onClick = { showContactsRationale = false; begin() }) { Text(tr("Ahora no")) }
+                TextButton(onClick = { showContactsRationale = false }) { Text(tr("Ahora no")) }
             },
+        )
+    }
+
+    if (showMicSheet) {
+        MicRationaleSheet(
+            onUnderstood = {
+                showMicSheet = false
+                audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            // «Ahora no»: no se pide nada y el paso de la guía queda sin marcar.
+            onLater = { showMicSheet = false },
         )
     }
 
@@ -163,6 +211,7 @@ fun VoicePanel(controller: VoiceController, onDismiss: () -> Unit, handsFree: Bo
                     Icon(Icons.Filled.Close, contentDescription = tr("Cerrar"))
                 }
             }
+            if (hint != null) GuideHintCard(phrase = hint, modifier = Modifier.padding(top = Spacing.xs))
             Row(
                 Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,

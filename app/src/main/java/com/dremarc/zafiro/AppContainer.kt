@@ -76,6 +76,9 @@ import okhttp3.OkHttpClient
 /** Manual composition root: creates the data layer once and hands it to the ViewModels. */
 class AppContainer(context: Context) {
 
+    /** Guía de bienvenida. Va PRIMERO: mira si la base de datos y los ajustes ya existían antes de abrirlos. */
+    val welcome = com.dremarc.zafiro.data.welcome.WelcomeStore(context.applicationContext)
+
     // Streaming responses can be quiet for a while, so the read timeout is generous.
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -199,6 +202,7 @@ class AppContainer(context: Context) {
         com.dremarc.zafiro.memory.DefaultChatMemory(memoryService, vaultSync, appScope, noteMemory)
 
     init {
+        ReminderRuntime.createdListener = { welcome.complete(com.dremarc.zafiro.domain.welcome.WelcomeStep.REMINDER) }
         ReminderRuntime.changeListener = { vaultSync.notePendingChanged() }
         appScope.launch {
             runCatching { memoryService.archiveStale() }
@@ -254,10 +258,8 @@ class AppContainer(context: Context) {
     @Volatile var phoneControl: PhoneControl = NoOpPhoneControl
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
-    /** Lista de bienvenida para quien instala por primera vez. */
-    val welcome = com.dremarc.zafiro.data.welcome.WelcomeStore(context.applicationContext)
     private val voiceLazy = lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker, onReplied = { welcome.complete(com.dremarc.zafiro.domain.welcome.WelcomeTask.TALK) })
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker, onStep = welcome::complete, welcome = welcome)
     }
     val voice: VoiceController by voiceLazy
 

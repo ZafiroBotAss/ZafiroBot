@@ -10,6 +10,11 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import com.dremarc.zafiro.data.voice.AudioTuning
+import com.dremarc.zafiro.data.welcome.WelcomeHooks
+import com.dremarc.zafiro.domain.welcome.AnswerAction
+import com.dremarc.zafiro.domain.welcome.WelcomeAnswers
+import com.dremarc.zafiro.domain.welcome.WelcomeProgress
+import com.dremarc.zafiro.domain.welcome.WelcomeStep
 import com.dremarc.zafiro.data.voice.BargeInDetector
 import com.dremarc.zafiro.data.voice.BargeInPrefs
 import com.dremarc.zafiro.data.voice.ListenTimeouts
@@ -102,8 +107,10 @@ class VoiceController(
     reminders: ReminderService? = null,
     private val phoneContext: PhoneContextSource? = null,
     speaker: ((SpeechVoice) -> VoiceSpeaker)? = null,
-    /** Se llama cuando una respuesta de voz terminó bien (lista de bienvenida). */
-    private val onReplied: () -> Unit = {},
+    /** Paso de la guía de bienvenida hecho de verdad (una orden que terminó bien, ver [finish]). */
+    private val onStep: (WelcomeStep) -> Unit = {},
+    /** Guía de bienvenida: solo para las respuestas fijas (antes de elegir IA). */
+    private val welcome: WelcomeProgress? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -179,7 +186,7 @@ class VoiceController(
         typed?.let { text ->
             typed = null
             panelClosed = false
-            process(text)
+            process(text, typedInput = true)
             return
         }
         panelClosed = false
@@ -333,7 +340,7 @@ class VoiceController(
 
         override fun onFinal(text: String?) {
             releaseRecognizer()
-            if (text == null) _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) } else process(text)
+            if (text == null) _state.update { it.copy(status = VoiceStatus.Idle, amplitude = 0f) } else process(text, typedInput = false)
         }
 
         override fun onError(code: Int) {
@@ -376,7 +383,12 @@ class VoiceController(
         _state.update { it.copy(status = VoiceStatus.Error, error = message) }
     }
 
-    private fun process(heard: String) {
+    /** La orden en curso se escribió (no se dijo): nunca marca el paso «Háblale a Zafiro». */
+    @Volatile private var inputWasTyped = false
+    @Volatile private var commandTyped = false
+
+    private fun process(heard: String, typedInput: Boolean) {
+        inputWasTyped = typedInput
         VoiceTiming.start()
         _state.update { it.copy(status = VoiceStatus.Thinking, transcript = heard, amplitude = 0f, error = null) }
         work?.cancel()
@@ -401,7 +413,10 @@ class VoiceController(
             }
             return
         }
-        if (gate.pending == null && awaitingBodyFor == null) lastRequest = heard
+        if (gate.pending == null && awaitingBodyFor == null) {
+            lastRequest = heard
+            commandTyped = inputWasTyped
+        }
         if (gate.pending != null) {
             val outcome = gate.answer(heard)
             if (outcome is GateOutcome.Unclear) {
@@ -421,6 +436,15 @@ class VoiceController(
             return
         }
         val local = CommandParser.parse(heard) ?: mods.match(heard)
+        if (local == null) {
+            val fixed = welcome?.let { WelcomeAnswers.answer(heard, it.state.value) }
+            if (fixed != null) {
+                if (fixed.button?.action == AnswerAction.SHOW_GUIDE) welcome?.restart()
+                val text = tr(fixed.text)
+                finish(heard, text, ok = true, speak = true, command = VoiceCommand.Reply(text), private = false)
+                return
+            }
+        }
         val command = when {
             local == null -> askAi(heard)
             AiActionParser.needsPlan(local, heard) && AiActionParser.plannerProblem(settings.settings.value) == null ->
@@ -529,7 +553,7 @@ class VoiceController(
         command: VoiceCommand? = null,
         private: Boolean = command?.speaksPrivateText() ?: true,
     ) {
-        if (ok) onReplied()
+        WelcomeHooks.stepFor(ok, command, commandTyped)?.let(onStep)
         val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro)
         val speakPrivately = VoicePrivacy.speakPrivately(
             commandIsPrivate = private,
