@@ -26,6 +26,8 @@ import com.dremarc.zafiro.data.voice.SpeechVoice
 import com.dremarc.zafiro.data.voice.TtsEngine
 import com.dremarc.zafiro.data.voice.Headphones
 import com.dremarc.zafiro.data.voice.VoiceTiming
+import com.dremarc.zafiro.data.voice.RoleStore
+import com.dremarc.zafiro.data.voice.TranscriptStore
 import com.dremarc.zafiro.domain.model.FreeProvider
 import com.dremarc.zafiro.domain.model.NativeLocal
 import com.dremarc.zafiro.domain.routing.ResponseMarks
@@ -144,6 +146,17 @@ class VoiceController(
     private var streamTail: List<String>? = null
     private var work: Job? = null
     private var awaitingBodyFor: VoiceCommand.SendMessage? = null
+
+    /** Duda entre nombres parecidos: la próxima frase elige uno. */
+    private var awaitingName: SlotOutcome.Ask? = null
+
+    private val slotFixer = SlotFixer(
+        artists = { TranscriptStore.get(app).artists.value },
+        pairs = { TranscriptStore.get(app).corrections.value },
+        roles = { RoleStore.get(app).resolve(it) },
+        contactNames = { contacts.names() },
+        appList = { actions.launcherApps() },
+    )
     private var listenAfterSpeech = false
     private var lastRequest = ""
     private var usingExplicitRecognizer = false
@@ -276,6 +289,7 @@ class VoiceController(
         memory.clear()
         privateTurnInMemory = false
         awaitingBodyFor = null
+        awaitingName = null
         if (!finishing) {
             gate.cancel()
             stopListening()
@@ -293,6 +307,7 @@ class VoiceController(
     private fun settle() {
         gate.cancel()
         awaitingBodyFor = null
+        awaitingName = null
         listenAfterSpeech = false
         finishing = false
         _state.update { it.copy(status = VoiceStatus.Idle, pending = null, amplitude = 0f) }
@@ -319,6 +334,7 @@ class VoiceController(
     fun cancel() {
         macroAnswer?.let { it.complete(false); return }
         awaitingBodyFor = null
+        awaitingName = null
         handle(gate.cancel())
         _state.update { it.copy(pending = null) }
     }
@@ -414,7 +430,7 @@ class VoiceController(
             }
             return
         }
-        if (gate.pending == null && awaitingBodyFor == null) lastRequest = heard
+        if (gate.pending == null && awaitingBodyFor == null && awaitingName == null) lastRequest = heard
         if (gate.pending != null) {
             val outcome = gate.answer(heard)
             if (outcome is GateOutcome.Unclear) {
@@ -423,6 +439,26 @@ class VoiceController(
             }
             handle(outcome, heard)
             return
+        }
+        awaitingName?.let { ask ->
+            awaitingName = null
+            if (CommandParser.affirmation(heard) == false) {
+                finish(heard, tr("Cancelado."), ok = true, speak = true, private = false)
+                return
+            }
+            when (val picked = NameAnswer.pick(heard, ask.options)) {
+                is NameAnswer.Picked -> {
+                    dispatch(heard, ask.rebuild(picked.name), fix = false)
+                    return
+                }
+                NameAnswer.Again -> {
+                    awaitingName = ask
+                    say(tr("¿Cuál: {0}?", ask.options.joinToString(" o ")), listenAfter = true)
+                    return
+                }
+                // No era una respuesta: se trata como una orden nueva.
+                NameAnswer.NotAnAnswer -> Unit
+            }
         }
         awaitingBodyFor?.let { partial ->
             awaitingBodyFor = null
@@ -440,9 +476,25 @@ class VoiceController(
                 askAi(heard, fallback = local)
             else -> local
         }
+        dispatch(heard, command, fix = true)
+    }
+
+    /** Última parada antes de actuar: corrige por sonido el nombre pedido (si toca), pide lo que falte y propone. */
+    private suspend fun dispatch(heard: String, parsed: VoiceCommand, fix: Boolean) {
+        var command = parsed
         if (command is VoiceCommand.ModMacro) {
             runMacro(heard, command)
             return
+        }
+        if (fix) {
+            when (val outcome = slotFixer.fix(command)) {
+                is SlotOutcome.Ready -> command = outcome.command
+                is SlotOutcome.Ask -> {
+                    awaitingName = outcome
+                    say(outcome.question, listenAfter = true)
+                    return
+                }
+            }
         }
         if (command is VoiceCommand.SendMessage && command.text.isBlank()) {
             val resolved = resolve(command) as VoiceCommand.SendMessage

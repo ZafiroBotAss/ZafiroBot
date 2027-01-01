@@ -129,7 +129,7 @@ class PhoneActions(
     private fun view(uri: String, pkg: String? = null): Boolean =
         launch(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply { if (pkg != null) setPackage(pkg) })
 
-    private fun launcherApps(): List<Pair<String, String>> {
+    internal fun launcherApps(): List<Pair<String, String>> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)

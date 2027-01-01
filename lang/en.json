@@ -1468,5 +1468,11 @@
   "a {0}": "to {0}",
   "elige uno": "pick one",
   "Cálido y cercano: «Listo.» al hacer algo, una o dos frases al conversar.": "Warm and close: “Done.” when doing something, one or two sentences when chatting.",
-  "Tardó mucho. Repítelo.": "That took too long. Say it again."
+  "Tardó mucho. Repítelo.": "That took too long. Say it again.",
+  "¿Quisiste decir {0}?": "Did you mean {0}?",
+  "¿Cuál: {0}?": "Which one: {0}?",
+  "Personas que nombras": "People you name",
+  "Di «mi jefe» o «mamá» y Zafiro sabe a quién llamas. Se queda en el teléfono.": "Say “my boss” or “mom” and Zafiro knows who you mean. It stays on your phone.",
+  "Cómo le dices": "What you call them",
+  "Nombre en tus contactos": "Name in your contacts"
 }

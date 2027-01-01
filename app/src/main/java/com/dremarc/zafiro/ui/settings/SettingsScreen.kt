@@ -160,7 +160,10 @@ fun SettingsScreen(
             SettingsItem.SPEECH_ENGINE -> SpeechEngineCard()
             SettingsItem.LISTEN_DISTANCE -> ListenDistanceCard()
             SettingsItem.BARGE_IN -> BargeInCard()
-            SettingsItem.TRANSCRIPT -> TranscriptCard()
+            SettingsItem.TRANSCRIPT -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                TranscriptCard()
+                RolesCard()
+            }
             SettingsItem.DEFAULT_ASSISTANT -> DefaultAssistantCard(tick)
             SettingsItem.WAKE_WORD -> WakeWordCard(tick)
             SettingsItem.OVERLAY_ORB -> OverlayOrbCard(tick)
