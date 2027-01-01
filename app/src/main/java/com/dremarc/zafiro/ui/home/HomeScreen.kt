@@ -6,6 +6,7 @@ import com.dremarc.zafiro.ui.common.HorizontalDivider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -62,6 +63,7 @@ import com.dremarc.zafiro.ui.welcome.GuideFinishedCard
 import com.dremarc.zafiro.ui.welcome.GuideListCard
 import com.dremarc.zafiro.ui.welcome.WelcomeFish
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.ui.anim.PiscesLoader
 import com.dremarc.zafiro.ui.common.ZIcons
 import com.dremarc.zafiro.ui.common.pressScale
 import com.dremarc.zafiro.ui.theme.Arena
@@ -146,7 +148,8 @@ fun HomeScreen(
         }
         homeBlocks(guideVisible, finishedShown, aiReady).forEach { block ->
             when (block) {
-                HomeBlock.TALK -> TalkButton(onTalk)
+                // Con la lista abierta el pez grande se achica para que quepa.
+                HomeBlock.TALK -> TalkButton(onTalk, fishSize = if (guideVisible) 104.dp else 208.dp)
                 HomeBlock.GUIDE -> welcome?.let { guide ->
                     GuideListCard(
                     state = guide,
@@ -202,7 +205,7 @@ fun HomeScreen(
 
 /** Lo principal de Inicio: un círculo a lápiz con el micrófono. Toda la zona se puede tocar. */
 @Composable
-private fun TalkButton(onClick: () -> Unit) {
+private fun TalkButton(onClick: () -> Unit, fishSize: androidx.compose.ui.unit.Dp = 208.dp) {
     val source = remember { MutableInteractionSource() }
     Column(
         Modifier.fillMaxWidth().pressScale(source)
@@ -210,7 +213,7 @@ private fun TalkButton(onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        PiscesLoader(Modifier.clearAndSetSemantics { }, size = 208.dp, animating = false)
+        PiscesLoader(Modifier.clearAndSetSemantics { }, size = fishSize, animating = false)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Icon(ZIcons.Mic, contentDescription = null, tint = Arena.accentText, modifier = Modifier.size(32.dp))
             Text(tr("Hablar con Zafiro"), style = MaterialTheme.typography.headlineSmall, color = Arena.accentText)
