@@ -25,6 +25,36 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun everyHomeLayoutKeepsTalkFirstAndFitsTheLimit() {
+        for (guide in listOf(true, false)) for (finished in listOf(true, false)) for (ai in listOf(true, false)) {
+            val blocks = homeBlocks(guide, finished, ai)
+            assertEquals(HomeBlock.TALK, blocks.first())
+            assertEquals(blocks.toSet().size, blocks.size)
+            assertTrue(blocks.size <= MAX_HOME_PRIMARY)
+            assertTrue(HomeBlock.TODAY in blocks)
+        }
+    }
+
+    @Test
+    fun guideListTakesThePlaceOfIdeasAndMoreAndTodayStaysBelow() {
+        val blocks = homeBlocks(guideVisible = true, finishedPending = false, aiReady = true)
+        assertEquals(listOf(HomeBlock.TALK, HomeBlock.GUIDE, HomeBlock.TODAY), blocks)
+    }
+
+    @Test
+    fun finishedCardComesBeforeTodayAndHomeIsOtherwiseNormal() {
+        val blocks = homeBlocks(guideVisible = false, finishedPending = true, aiReady = true)
+        assertEquals(listOf(HomeBlock.TALK, HomeBlock.FINISHED, HomeBlock.TODAY, HomeBlock.IDEAS, HomeBlock.MORE), blocks)
+        assertEquals(HomePrimaryBlocks, homeBlocks(false, false, true))
+    }
+
+    @Test
+    fun withoutAiTheQuickIdeasAreHidden() {
+        assertFalse(HomeBlock.IDEAS in homeBlocks(guideVisible = false, finishedPending = false, aiReady = false))
+        assertTrue(HomeBlock.MORE in homeBlocks(guideVisible = false, finishedPending = false, aiReady = false))
+    }
+
+    @Test
     fun homeShortcutsDoNotRepeatTheTabBar() {
         // Radar y Terminal salen de Inicio porque ya tienen pestaña en la barra inferior.
         assertEquals(setOf("WHATSAPP", "USAGE"), HomeTool.entries.map { it.name }.toSet())

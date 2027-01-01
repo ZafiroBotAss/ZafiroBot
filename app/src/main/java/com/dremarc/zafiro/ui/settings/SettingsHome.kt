@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Link
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.dremarc.zafiro.ui.common.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.dremarc.zafiro.domain.welcome.WelcomeTexts
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
@@ -82,6 +85,7 @@ internal fun SettingsLanding(
     setup: SetupList,
     onSetupAction: (SetupStep) -> Unit,
     onOpenCategory: (SettingsCategory) -> Unit,
+    onOpenGuide: () -> Unit,
     searchRow: @Composable (SettingsItem) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.screenMargin)) {
@@ -114,6 +118,7 @@ internal fun SettingsLanding(
                 }
             }
         } else {
+            GuideRow(onOpenGuide)
             // Con todo configurado la tarjeta no aporta nada: solo aparece si falta algún paso.
             if (setup.done < setup.items.size) SetupCard(setup, onSetupAction)
             RowsCard {
@@ -128,6 +133,19 @@ internal fun SettingsLanding(
                 }
             }
         }
+    }
+}
+
+/** Pantalla 8: primera fila de Ajustes, destacada. Vuelve a mostrar la lista «Primeros pasos» en 0 de 4. */
+@Composable
+private fun GuideRow(onClick: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+        MenuRow(
+            icon = Icons.Filled.Flag,
+            title = tr(WelcomeTexts.SETTINGS_TITLE),
+            summary = tr(WelcomeTexts.SETTINGS_SUBTITLE),
+            onClick = onClick,
+        )
     }
 }
 

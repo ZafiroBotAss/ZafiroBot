@@ -12,6 +12,10 @@ object ReminderRuntime {
     @Volatile
     var weather: (() -> String?)? = null
 
+    /** Un recordatorio se creó (desde voz, chat, Radar, tareas...): lo asigna AppContainer. */
+    @Volatile
+    var createdListener: (() -> Unit)? = null
+
     @Volatile
     private var instance: ReminderService? = null
 
@@ -36,6 +40,7 @@ object ReminderRuntime {
                 changeListener?.invoke()
             },
             weather = { weather?.invoke() },
+            onCreated = { createdListener?.invoke() },
         )
     }
 }

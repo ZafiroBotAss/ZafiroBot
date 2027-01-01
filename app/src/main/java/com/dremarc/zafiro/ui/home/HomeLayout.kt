@@ -5,10 +5,33 @@ import com.dremarc.zafiro.reminders.PendingTask
 import java.time.Instant
 import java.time.ZoneId
 
-/** Escribir ya no va aquí: la pestaña Chat lo hace. */
-internal enum class HomeBlock { TALK, TODAY, IDEAS, MORE }
+/**
+ * Bloques de Inicio. GUIDE (lista «Primeros pasos») y FINISHED (tarjeta «¡Ya sabes usarme!») no salen a la vez
+ * que IDEAS y MORE cuando la lista está abierta: ver [homeBlocks].
+ */
+internal enum class HomeBlock { TALK, GUIDE, FINISHED, TODAY, IDEAS, MORE }
 
-internal val HomePrimaryBlocks: List<HomeBlock> = HomeBlock.entries.toList()
+/**
+ * Qué bloques se dibujan y en qué orden.
+ *  - Lista abierta: hablar, lista y Hoy. La lista ocupa el lugar de «Ideas rápidas» y «Más cosas».
+ *  - Tarjeta de terminado: va tras hablar, y el resto de Inicio sigue normal.
+ *  - Sin IA lista las «Ideas rápidas» se ocultan (mandan su texto a la IA).
+ */
+internal fun homeBlocks(guideVisible: Boolean, finishedPending: Boolean, aiReady: Boolean): List<HomeBlock> = buildList {
+    add(HomeBlock.TALK)
+    if (guideVisible) {
+        add(HomeBlock.GUIDE)
+        add(HomeBlock.TODAY)
+        return@buildList
+    }
+    if (finishedPending) add(HomeBlock.FINISHED)
+    add(HomeBlock.TODAY)
+    if (aiReady) add(HomeBlock.IDEAS)
+    add(HomeBlock.MORE)
+}
+
+/** Inicio normal (sin guía): hablar, hoy, ideas y más cosas. */
+internal val HomePrimaryBlocks: List<HomeBlock> = homeBlocks(guideVisible = false, finishedPending = false, aiReady = true)
 
 internal const val MAX_HOME_PRIMARY = 5
 

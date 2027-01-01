@@ -14,6 +14,7 @@ import com.dremarc.zafiro.domain.model.StreamEvent
 import com.dremarc.zafiro.domain.model.TokenUsage
 import com.dremarc.zafiro.domain.repository.AssistantRepository
 import com.dremarc.zafiro.domain.routing.ResponseMarks
+import com.dremarc.zafiro.domain.welcome.QwenGuide
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -435,5 +436,48 @@ class RoutingAssistantRepositoryTest {
 
         replyOf(repo, config.copy(customProviders = listOf(custom.copy(model = "otro"))))
         assertEquals(2, free.asked.size)
+    }
+
+    /** Guarda el prompt de sistema que recibió cada proveedor. */
+    private class PromptSpy(private val reply: Flow<StreamEvent>) : FreeProviderStream {
+        val prompts = mutableMapOf<ChatProvider, String>()
+
+        override fun stream(
+            provider: ChatProvider,
+            settings: AppSettings,
+            history: List<ChatMessage>,
+            userText: String,
+            attachments: List<Attachment>,
+        ): Flow<StreamEvent> {
+            prompts[provider] = settings.systemPrompt
+            return reply
+        }
+    }
+
+    private val guided = "base\n\n" + QwenGuide.wrap("Esta persona es nueva")
+
+    @Test
+    fun qwenGuideIsHiddenFromEveryProviderExceptLocal() {
+        val spy = PromptSpy(ok("hola"))
+        val claude = FakeClaude("cc")
+        val repo = RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = spy)
+        replyOf(repo, settings().copy(systemPrompt = guided))
+        assertEquals("base", spy.prompts[FreeProvider.GROQ])
+    }
+
+    @Test
+    fun qwenGuideStaysForLocal() {
+        val spy = PromptSpy(ok("hola"))
+        val claude = FakeClaude("cc")
+        val repo = RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = spy)
+        replyOf(repo, settings(keys = mapOf(FreeProvider.LOCAL to "k")).copy(systemPrompt = guided, engine = FreeProvider.LOCAL.name))
+        assertEquals(guided, spy.prompts[FreeProvider.LOCAL])
+    }
+
+    @Test
+    fun hideQwenGuideOnlyTouchesPromptsWithTheBlock() {
+        val plain = AppSettings(systemPrompt = "base")
+        assertEquals(true, hideQwenGuide(plain) === plain)
+        assertEquals("base", hideQwenGuide(plain.copy(systemPrompt = guided)).systemPrompt)
     }
 }

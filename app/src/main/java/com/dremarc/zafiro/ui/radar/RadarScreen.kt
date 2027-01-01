@@ -74,7 +74,7 @@ private fun format(millis: Long): String = Instant.ofEpochMilli(millis).atZone(Z
         .format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale(I18n.language)))
 
 @Composable
-fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
+fun RadarScreen(radar: RadarController, onBack: () -> Unit, onBriefingShown: () -> Unit = {}) {
     val data by radar.data.collectAsStateWithLifecycle()
     val status by radar.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -85,6 +85,11 @@ fun RadarScreen(radar: RadarController, onBack: () -> Unit) {
         RadarNotifications.createChannel(context)
         val age = System.currentTimeMillis() - (radar.data.value.briefing?.updatedAt ?: 0)
         if (age > STALE_MS) radar.refreshBriefing()
+    }
+
+    // Cuenta como "mirar el Radar" solo cuando ya hay datos en pantalla, no al abrir la pestaña vacía.
+    LaunchedEffect(data.briefing) {
+        if (data.briefing != null) onBriefingShown()
     }
 
     ScreenColumn(title = tr("Radar"), onBack = onBack) {

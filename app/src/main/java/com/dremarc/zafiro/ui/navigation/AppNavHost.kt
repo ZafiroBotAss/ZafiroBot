@@ -14,6 +14,23 @@ import com.dremarc.zafiro.AppContainer
 import com.dremarc.zafiro.ui.chat.ChatScreen
 import com.dremarc.zafiro.ui.chat.ChatViewModel
 import com.dremarc.zafiro.ui.common.viewModelFactoryOf
+import com.dremarc.zafiro.domain.welcome.WelcomeStep
+import com.dremarc.zafiro.ui.welcome.WelcomeScreen
+import com.dremarc.zafiro.ui.welcome.needsNotificationPermission
+import com.dremarc.zafiro.ui.welcome.typeAppPhrase
+import com.dremarc.zafiro.ui.welcome.voiceHintKey
+import com.dremarc.zafiro.ui.common.UiEvent
+import com.dremarc.zafiro.system.InstalledApps
+import com.dremarc.zafiro.voice.AiActionParser
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 import com.dremarc.zafiro.ui.radar.RadarScreen
 import com.dremarc.zafiro.ui.settings.BackupSection
 import com.dremarc.zafiro.ui.settings.SettingsScreen
@@ -100,12 +117,49 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     val navController = rememberNavController()
 
     var showVoice by rememberSaveable { mutableStateOf(false) }
+    // Pista de la guía (ya traducida) y orden escrita: el panel las recibe y se reinician al cerrarlo.
+    var voiceHint by rememberSaveable { mutableStateOf<String?>(null) }
+    var voiceTyped by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(voiceRequest) {
         if (voiceRequest > 0) showVoice = true
     }
 
-    if (showVoice) VoicePanel(controller = container.voice, onDismiss = { showVoice = false })
+    if (showVoice) {
+        VoicePanel(
+            controller = container.voice,
+            onDismiss = { showVoice = false; voiceHint = null; voiceTyped = false },
+            hint = voiceHint,
+            typed = voiceTyped,
+        )
+    }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val welcome by container.welcome.state.collectAsStateWithLifecycle()
+    val appSettings by container.settingsRepository.settings.collectAsStateWithLifecycle()
+    val aiReady = remember(appSettings) { AiActionParser.plannerProblem(appSettings) == null }
+
+    /** Abre el panel de voz; [step] pone su frase de la guía como pista (solo los pasos que se dicen). */
+    fun openVoice(step: WelcomeStep?) {
+        voiceHint = voiceHintKey(step)?.let { tr(it) }
+        voiceTyped = false
+        showVoice = true
+    }
+
+    // Recordatorios: en Android 13 o más sin permiso de avisos no podrían avisar. Se pide antes de abrir la voz.
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        openVoice(WelcomeStep.REMINDER)
+    }
+    fun openReminderStep() {
+        val granted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (needsNotificationPermission(Build.VERSION.SDK_INT, granted)) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openVoice(WelcomeStep.REMINDER)
+        }
+    }
 
     val chatViewModel: ChatViewModel = viewModel(
         factory = viewModelFactoryOf {
@@ -119,6 +173,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                 chatMemory = container.chatMemory,
                 phoneContext = container.phoneContext,
                 activeConnections = { container.connections.active() },
+                welcome = container.welcome,
             )
         },
     )
@@ -126,7 +181,24 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     LaunchedEffect(chatViewModel) {
         chatViewModel.phoneCommands.collect {
             container.voice.queueTyped(it)
+            voiceHint = null
+            voiceTyped = true
             showVoice = true
+        }
+    }
+
+    /** Paso tocado en la lista de Inicio. Un paso solo se marca al hacerlo de verdad, nunca al tocarlo. */
+    fun onGuideStep(step: WelcomeStep) {
+        when (step) {
+            WelcomeStep.RADAR -> navController.selectTab(ArenaTab.Radar)
+            WelcomeStep.SPEAK -> openVoice(WelcomeStep.SPEAK)
+            WelcomeStep.REMINDER -> openReminderStep()
+            WelcomeStep.TYPE_APP -> scope.launch {
+                val names = withContext(Dispatchers.IO) { runCatching { InstalledApps(context).list().map { it.label } }.getOrDefault(emptyList()) }
+                chatViewModel.newChat()
+                chatViewModel.onDraftChange(typeAppPhrase(names))
+                navController.selectTab(ArenaTab.Chat)
+            }
         }
     }
 
@@ -139,6 +211,7 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     val barVisible = currentTab != null && !imeVisible && currentTab != ArenaTab.Terminal &&
         !(currentTab == ArenaTab.Settings && settingsSubpage)
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().paperSheet()) {
         Box(
             Modifier
@@ -176,9 +249,15 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         }
                     }
                     HomeScreen(
-                        onTalk = { showVoice = true },
+                        onTalk = { voiceHint = null; voiceTyped = false; showVoice = true },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         loadToday = loadToday,
+                        welcome = welcome,
+                        aiReady = aiReady,
+                        onGuideStep = ::onGuideStep,
+                        onDismissGuide = container.welcome::dismissList,
+                        onFinishedSeen = container.welcome::finishedCardSeen,
+                        onOpenSettings = { navController.selectTab(ArenaTab.Settings) },
                         onOpenRadar = { navController.selectTab(ArenaTab.Radar) },
                         onOpenWhatsApp = { navController.navigate(Routes.WHATSAPP) },
                         onOpenUsage = { navController.navigate(Routes.USAGE) },
@@ -204,7 +283,13 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         viewModel = chatViewModel,
                         onOpenConversations = { navController.navigate(Routes.CONVERSATIONS) },
                         onOpenConnections = { navController.navigate(Routes.CONNECTIONS) },
-                        onOpenVoice = { showVoice = true },
+                        onOpenVoice = { voiceHint = null; voiceTyped = false; showVoice = true },
+                        onGuideOpenVoice = {
+                            // «Hablar con Zafiro» de una respuesta fija: con la frase del siguiente paso como pista.
+                            if (welcome.next == WelcomeStep.REMINDER) openReminderStep() else openVoice(welcome.next)
+                        },
+                        onOpenHome = { navController.selectTab(ArenaTab.Home) },
+                        onOpenRadar = { navController.selectTab(ArenaTab.Radar) },
                         hasExtensions = extensions.usable,
                         isOpenCodeInstalled = { container.linuxEnvironment.isInstalled(AiTool.OPENCODE) },
                         whatsApp = WhatsAppActions(whatsApp.chats, container.whatsApp::send),
@@ -239,7 +324,11 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     popEnterTransition = { fadeIn(tween(220)) },
                     popExitTransition = { fadeOut(tween(180)) },
                 ) {
-                    RadarScreen(radar = container.radar, onBack = { navController.selectTab(ArenaTab.Home) })
+                    RadarScreen(
+                        radar = container.radar,
+                        onBack = { navController.selectTab(ArenaTab.Home) },
+                        onBriefingShown = { container.welcome.complete(WelcomeStep.RADAR) },
+                    )
                 }
 
                 composable(Routes.EXTENSIONS) {
@@ -333,6 +422,10 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                         onOpenMessages = { navController.navigate(Routes.MESSAGES) },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         onOpenMemory = { navController.navigate(Routes.MEMORY) },
+                        onOpenGuide = {
+                            container.welcome.restart()
+                            navController.selectTab(ArenaTab.Home)
+                        },
                         onBack = { navController.selectTab(ArenaTab.Home) },
                         onSubpageChange = { settingsSubpage = it },
                     )
@@ -348,5 +441,14 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                     .padding(horizontal = Spacing.sm),
             )
         }
+    }
+    // Pantalla 1: solo la primera vez, cubre toda la app. «Empezar» y «Ahora no» van a Inicio con la lista.
+    if (!welcome.welcomeSeen) {
+        val start = {
+            container.welcome.markWelcomeSeen(true)
+            navController.selectTab(ArenaTab.Home)
+        }
+        WelcomeScreen(onStart = start, onSkip = start)
+    }
     }
 }
