@@ -22,6 +22,8 @@ import com.dremarc.zafiro.reminders.ReminderMessages
 import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.system.AllowedAppsStore
 import com.dremarc.zafiro.system.AppAccess
+import com.dremarc.zafiro.system.SensitiveAppsPolicy
+import com.dremarc.zafiro.system.SensitiveAppsStore
 import com.dremarc.zafiro.system.SystemAppControl
 import android.util.Log
 import android.view.KeyEvent
@@ -202,8 +204,12 @@ class PhoneActions(
         }
         val intent = context.packageManager.getLaunchIntentForPackage(app.second)
             ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
-        return if (launch(intent)) ActionResult(true, tr("Abriendo {0}.", app.first), detail = "")
-        else ActionResult(false, tr("No puedo abrir {0}.", app.first))
+        if (launch(intent)) {
+            // Abrir una app sensible sí se puede; solo se avisa de que Zafiro no mirará la pantalla.
+            val note = if (SensitiveAppsStore.get(context).isSensitive(app.second)) " " + tr("Mientras esté abierta, Zafiro no mira la pantalla.") else ""
+            return ActionResult(true, tr("Abriendo {0}.", app.first) + note, detail = "")
+        }
+        return ActionResult(false, tr("No puedo abrir {0}.", app.first))
     }
 
     /** App conocida («Claude») que no está instalada: se dice con su nombre; si no, el nombre que se oyó. */
@@ -219,6 +225,7 @@ class PhoneActions(
         when (AllowedAppsStore.get(context).access(app.second)) {
             AppAccess.ALLOWED -> Unit
             AppAccess.BLOCKED -> return ActionResult(false, tr("Por seguridad no controlo {0}.", app.first))
+            AppAccess.SENSITIVE -> return ActionResult(false, SensitiveAppsPolicy.refusal(app.first))
             AppAccess.NOT_IN_LIST, AppAccess.NO_APP -> return ActionResult(
                 false,
                 tr("{0} no está en tu lista de apps permitidas. Añádela en Ajustes → Control de apps.", app.first),
@@ -281,6 +288,9 @@ class PhoneActions(
                     // Sin número no hay enlace directo: con accesibilidad se busca el chat y se deja escrito,
                     // sin pulsar Enviar, porque el nombre podría casar con otro chat distinto del confirmado.
                     if (control.isAvailable) {
+                        // Escribir en el chat es actuar dentro de WhatsApp: si el usuario lo marcó sensible, no.
+                        val sensitive = SensitiveAppsStore.get(context)
+                        if (WHATSAPP_PACKAGES.any(sensitive::isSensitive)) return ActionResult(false, SensitiveAppsPolicy.refusal("WhatsApp"))
                         val prepared = control.sendMessageViaApp(WHATSAPP_PACKAGES.first(), command.contact, command.text, confirmedSend = false)
                         return if (prepared) ActionResult(true, tr("Mensaje para {0} preparado en WhatsApp. Pulsa enviar.", who), detail = SpokenDetail.whatsApp(withNumber = false))
                         else ActionResult(false, tr("No pude preparar el mensaje para {0} en WhatsApp.", who))

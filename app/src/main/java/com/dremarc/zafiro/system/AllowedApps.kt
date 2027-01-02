@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Si Zafiro puede tocar una app: está en la lista, falta añadirla o nunca se puede. */
-enum class AppAccess { ALLOWED, NOT_IN_LIST, BLOCKED, NO_APP }
+/** SENSITIVE: está en la lista de apps sensibles; Zafiro no la toca y nunca puede estar en la lista permitida. */
+enum class AppAccess { ALLOWED, NOT_IN_LIST, BLOCKED, NO_APP, SENSITIVE }
 
 /**
  * Lista de apps que el usuario deja controlar. Vacía por defecto. Las apps que bloquea
  * [ScreenActionPolicy] (bancos, contraseñas, datos personales de Google, ajustes de seguridad,
- * el propio Zafiro) nunca entran, aunque se guarden a mano.
+ * el propio Zafiro) nunca entran, aunque se guarden a mano. Tampoco las de la lista de apps sensibles.
  */
 object AllowedAppsPolicy {
 
@@ -35,14 +36,24 @@ object AllowedAppsPolicy {
         return pkg in BROWSERS || "browser" in pkg || installedBrowsers.any { it.equals(pkg, ignoreCase = true) }
     }
 
-    fun canBeAllowed(packageName: String?, ownPackage: String? = null, browsers: Set<String> = emptySet()): Boolean {
+    fun canBeAllowed(
+        packageName: String?,
+        ownPackage: String? = null,
+        browsers: Set<String> = emptySet(),
+        sensitive: Set<String> = emptySet(),
+    ): Boolean {
         val pkg = packageName?.trim()?.lowercase()
         return !pkg.isNullOrEmpty() && ScreenActionPolicy.blockReason(pkg, ownPackage = ownPackage) == null &&
-            !isBrowser(pkg, browsers)
+            !isBrowser(pkg, browsers) && !SensitiveAppsPolicy.isSensitive(pkg, sensitive)
     }
 
-    fun normalize(packages: Collection<String>, ownPackage: String? = null, browsers: Set<String> = emptySet()): Set<String> =
-        packages.map { it.trim().lowercase() }.filter { canBeAllowed(it, ownPackage, browsers) }.toSet()
+    fun normalize(
+        packages: Collection<String>,
+        ownPackage: String? = null,
+        browsers: Set<String> = emptySet(),
+        sensitive: Set<String> = emptySet(),
+    ): Set<String> =
+        packages.map { it.trim().lowercase() }.filter { canBeAllowed(it, ownPackage, browsers, sensitive) }.toSet()
 
     fun access(
         packageName: String?,
@@ -51,13 +62,15 @@ object AllowedAppsPolicy {
         windowClass: String? = null,
         windowTitle: String? = null,
         browsers: Set<String> = emptySet(),
+        sensitive: Set<String> = emptySet(),
     ): AppAccess {
         val pkg = packageName?.trim()?.lowercase()
         if (pkg.isNullOrEmpty()) return AppAccess.NO_APP
+        if (SensitiveAppsPolicy.isSensitive(pkg, sensitive)) return AppAccess.SENSITIVE
         if (ScreenActionPolicy.blockReason(pkg, windowClass, windowTitle, ownPackage) != null || isBrowser(pkg, browsers)) {
             return AppAccess.BLOCKED
         }
-        return if (pkg in normalize(allowed, ownPackage, browsers)) AppAccess.ALLOWED else AppAccess.NOT_IN_LIST
+        return if (pkg in normalize(allowed, ownPackage, browsers, sensitive)) AppAccess.ALLOWED else AppAccess.NOT_IN_LIST
     }
 }
 
@@ -66,6 +79,7 @@ class AllowedAppsStore private constructor(context: Context) {
     private val packages = context.applicationContext.packageManager
     @Volatile private var cachedBrowsers: Pair<Long, Set<String>>? = null
     private val own = context.packageName
+    private val sensitive = SensitiveAppsStore.get(context)
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val _allowed = MutableStateFlow(read())
     val allowed: StateFlow<Set<String>> = _allowed.asStateFlow()
@@ -78,9 +92,9 @@ class AllowedAppsStore private constructor(context: Context) {
         }
 
     fun access(packageName: String?, windowClass: String? = null, windowTitle: String? = null): AppAccess =
-        AllowedAppsPolicy.access(packageName, _allowed.value, own, windowClass, windowTitle, browsers())
+        AllowedAppsPolicy.access(packageName, _allowed.value, own, windowClass, windowTitle, browsers(), sensitive.list.value)
 
-    fun canBeAllowed(packageName: String): Boolean = AllowedAppsPolicy.canBeAllowed(packageName, own, browsers())
+    fun canBeAllowed(packageName: String): Boolean = AllowedAppsPolicy.canBeAllowed(packageName, own, browsers(), sensitive.list.value)
 
     @Synchronized
     fun setAllowed(packageName: String, allowed: Boolean) {

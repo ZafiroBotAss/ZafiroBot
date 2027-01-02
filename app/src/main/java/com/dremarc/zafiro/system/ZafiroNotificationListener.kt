@@ -25,12 +25,15 @@ class ZafiroNotificationListener : NotificationListenerService() {
 
     private fun store(sbn: StatusBarNotification) {
         val n = sbn.notification
+        val sensitive = SensitiveAppsStore.get(this)
         val accepted = NotificationFilter.accept(
             packageName = sbn.packageName,
             ownPackage = packageName,
             ongoing = sbn.isOngoing || (n.flags and Notification.FLAG_ONGOING_EVENT) != 0,
             groupSummary = (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0,
             category = n.category,
+            sensitive = sensitive.list.value,
+            sensitiveSeeded = sensitive.seeded.value,
         )
         if (!accepted) return
         val extras = n.extras

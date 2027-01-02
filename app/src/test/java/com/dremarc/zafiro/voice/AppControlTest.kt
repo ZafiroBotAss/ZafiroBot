@@ -233,6 +233,17 @@ class AppControlTest {
     }
 
     @Test
+    fun sensitiveAppIsRefusedPlainlyAndNeverTouched() = runBlocking {
+        val screen = FakeScreen(access = AppAccess.SENSITIVE)
+        val confirmer = FakeConfirmer(listOf(StepAnswer.YES, StepAnswer.YES))
+        val result = runner(screen, confirmer).run("Mi Banco", PKG, plan)
+        assertFalse(result.ok)
+        assertEquals("Zafiro no toca esa app (Mi Banco). Es una app sensible.", result.message)
+        assertTrue(screen.done.isEmpty())
+        assertTrue(confirmer.prompts.isEmpty())
+    }
+
+    @Test
     fun switchingAppWhileAskingStops() = runBlocking {
         val screen = FakeScreen()
         val confirmer = FakeConfirmer(listOf(StepAnswer.YES, StepAnswer.YES)) { screen.active = "com.other.app" }

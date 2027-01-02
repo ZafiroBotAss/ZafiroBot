@@ -310,7 +310,10 @@ fun SettingsScreen(
                     )
                 }
                 SettingsPage.BACKGROUND -> BackgroundSection()
-                SettingsPage.APP_CONTROL -> AppControlSection()
+                SettingsPage.APP_CONTROL -> {
+                    AppControlSection()
+                    SensitiveAppsSection()
+                }
                 SettingsPage.MESSAGES -> MessagingSection(draft = draft, onEdit = viewModel::edit, onOpenMessages = onOpenMessages)
                 SettingsPage.MODS, SettingsPage.EXTENSIONS, SettingsPage.CONNECTIONS, SettingsPage.PENDING, SettingsPage.MEMORY -> Unit
                 SettingsPage.LANGUAGE -> languageSection()

@@ -7,6 +7,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import com.dremarc.zafiro.ZafiroApplication
+import com.dremarc.zafiro.system.SensitiveAppsStore
 
 private val PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
 private const val EXTRA_IS_GROUP = "android.isGroupConversation"
@@ -45,6 +46,8 @@ class WhatsAppListenerService : NotificationListenerService() {
 
     private fun read(sbn: StatusBarNotification) {
         if (sbn.packageName !in PACKAGES || !controller.state.value.enabled) return
+        // Si el usuario marcó WhatsApp como app sensible, no se captura nada de sus notificaciones.
+        if (SensitiveAppsStore.get(this).shouldIgnoreNotification(sbn.packageName)) return
         val notification = sbn.notification
         if (notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
         val reply = replyAction(notification)
