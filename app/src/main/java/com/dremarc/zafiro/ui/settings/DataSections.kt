@@ -1,7 +1,6 @@
 package com.dremarc.zafiro.ui.settings
 
 import com.dremarc.zafiro.i18n.tr
-import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +23,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.dremarc.zafiro.data.backup.BackupManager
+import com.dremarc.zafiro.data.storage.StorageCatalog
+import com.dremarc.zafiro.data.storage.StorageEntry
+import com.dremarc.zafiro.data.storage.StorageRisk
+import com.dremarc.zafiro.data.storage.StorageUsage
+import com.dremarc.zafiro.ui.common.HorizontalDivider
 import com.dremarc.zafiro.ui.common.MutedText
 import com.dremarc.zafiro.ui.common.SectionCard
 import com.dremarc.zafiro.ui.theme.Spacing
@@ -32,8 +38,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.nio.file.Files
 import java.util.Locale
 
 /** [onRestored] permite recargar los ajustes en pantalla tras importar. */
@@ -91,36 +95,109 @@ fun BackupSection(backup: BackupManager, onRestored: () -> Unit) {
     }
 }
 
-private data class Usage(val linux: Long, val chats: Long, val images: Long, val cache: Long)
-
 @Composable
 fun StorageSection() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var usage by remember { mutableStateOf<Usage?>(null) }
-    LaunchedEffect(Unit) { usage = measure(context) }
+    var entries by remember { mutableStateOf<List<StorageEntry>?>(null) }
+    var apkBytes by remember { mutableStateOf(0L) }
+    var pending by remember { mutableStateOf<StorageEntry?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    fun reload() {
+        scope.launch {
+            val (list, apk) = withContext(Dispatchers.IO) {
+                StorageUsage.measure(StorageCatalog.items(context)) to StorageCatalog.apkBytes(context)
+            }
+            entries = list
+            apkBytes = apk
+        }
+    }
+    LaunchedEffect(Unit) { reload() }
+
+    fun delete(entry: StorageEntry) {
+        if (entry.item.id.startsWith("local-") && StorageCatalog.localAiBusy(context)) {
+            notice = tr("La IA local se está descargando. Espera a que termine o cancélala antes de borrar.")
+            return
+        }
+        busy = true
+        notice = null
+        scope.launch {
+            val freed = withContext(Dispatchers.IO) { StorageCatalog.delete(context, entry.item) }
+            notice = tr("Listo: se liberaron {0}.", formatSize(freed))
+            busy = false
+            entries = null
+            reload()
+        }
+    }
 
     SectionCard {
-        val current = usage
+        val current = entries
         if (current == null) {
             MutedText(tr("Calculando…"))
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                SizeRow(tr("Linux y Claude Code"), current.linux)
-                SizeRow(tr("Conversaciones"), current.chats)
-                SizeRow(tr("Imágenes generadas"), current.images)
-                SizeRow(tr("Caché"), current.cache)
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
-                            usage = measure(context)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(tr("Vaciar caché")) }
+                Text(
+                    tr("Zafiro usa {0} en total", formatSize(apkBytes + current.sumOf { it.bytes })),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                SizeRow(tr("La app (APK)"), apkBytes)
+                current.forEach { entry ->
+                    HorizontalDivider()
+                    StorageRow(entry, enabled = !busy, onDelete = { pending = entry })
+                }
+                HorizontalDivider()
+                current.firstOrNull { it.item.id == "cache" }?.let { cache ->
+                    OutlinedButton(
+                        onClick = { pending = cache },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(tr("Vaciar caché")) }
+                }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
+        }
+    }
+
+    pending?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(tr("¿Borrar {0}?", entry.item.label)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(tr("Se liberarán unos {0}.", formatSize(entry.bytes)))
+                    if (entry.item.note.isNotEmpty()) Text(entry.item.note)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    delete(entry)
+                }) { Text(tr("Borrar")) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(tr("Cancelar")) } },
+        )
+    }
+}
+
+@Composable
+private fun StorageRow(entry: StorageEntry, enabled: Boolean, onDelete: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        SizeRow(entry.item.label, entry.bytes)
+        if (entry.item.risk == StorageRisk.USER_DATA) {
+            MutedText(tr("Tus datos: no se borran desde aquí."))
+        } else if (entry.item.note.isNotEmpty() && entry.item.id != "cache") {
+            MutedText(entry.item.note)
+        }
+        if (entry.item.deletable && entry.item.id != "cache" && entry.bytes > 0) {
+            OutlinedButton(
+                onClick = onDelete,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(tr("Borrar")) }
         }
     }
 }
@@ -141,22 +218,4 @@ internal fun formatSize(bytes: Long): String = when {
     bytes >= 1L shl 30 -> "%.1f GB".format(Locale.US, bytes / (1L shl 30).toDouble())
     bytes >= 1L shl 20 -> "%.1f MB".format(Locale.US, bytes / (1L shl 20).toDouble())
     else -> "${bytes / 1024} KB"
-}
-
-private suspend fun measure(context: Context): Usage = withContext(Dispatchers.IO) {
-    val databases = context.getDatabasePath("zafiro.db").parentFile
-    Usage(
-        linux = sizeOf(File(context.filesDir, "linux")),
-        chats = databases?.let(::sizeOf) ?: 0,
-        images = sizeOf(File(context.filesDir, "generated")),
-        cache = sizeOf(context.cacheDir),
-    )
-}
-
-/** No sigue enlaces simbólicos: Ubuntu tiene muchos y algunos apuntan fuera. */
-private fun sizeOf(file: File): Long {
-    val path = file.toPath()
-    if (Files.isSymbolicLink(path)) return 0
-    if (!file.isDirectory) return file.length()
-    return file.listFiles()?.sumOf(::sizeOf) ?: 0
 }

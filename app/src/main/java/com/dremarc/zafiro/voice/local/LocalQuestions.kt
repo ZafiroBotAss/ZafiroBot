@@ -64,6 +64,7 @@ object LocalQuestions {
     private val TODAY = Regex("""\bhoy\b""")
 
     fun parse(text: String): LocalQuestion? {
+        NoteQuestions.parse(text)?.let { return LocalQuestion.Notes(it) }
         val folded = normalize(text)
         if (folded.isEmpty() || folded.length > MAX_CHARS) return null
         val s = strip(folded)

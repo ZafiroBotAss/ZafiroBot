@@ -11,6 +11,9 @@ sealed interface LocalQuestion {
 
     /** [expression] ya viene normalizada (minúsculas, sin acentos, sin signos de pregunta). */
     data class Math(val expression: String) : LocalQuestion
+
+    /** Notas de la bóveda (privadas: nunca se dicen con una voz en la nube). */
+    data class Notes(val question: NoteQuestion) : LocalQuestion
 }
 
 enum class CalendarDay {

@@ -10,6 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.dremarc.zafiro.ui.common.Button
 import com.dremarc.zafiro.ui.common.HorizontalDivider
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -48,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemoryScreen(
     memory: MemoryService,
@@ -62,6 +71,7 @@ fun MemoryScreen(
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var newFact by remember { mutableStateOf("") }
+    var newExcluded by remember { mutableStateOf("") }
     var showOld by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
 
@@ -142,6 +152,45 @@ fun MemoryScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+            }
+            if (settings.vaultConfigured) {
+                Text(tr("Carpetas excluidas"), style = MaterialTheme.typography.titleMedium)
+                MutedText(tr("Zafiro no indexa estas carpetas de tu bóveda. Escribe el nombre de la carpeta."))
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    OutlinedTextField(
+                        value = newExcluded,
+                        onValueChange = { newExcluded = it },
+                        label = { Text(tr("Carpeta a excluir")) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val name = newExcluded.trim().trim('/')
+                            if (name.isNotEmpty()) edit { s -> s.copy(excludedFolders = (s.excludedFolders + name).distinct()) }
+                            newExcluded = ""
+                        },
+                        enabled = newExcluded.isNotBlank(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(tr("Añadir")) }
+                }
+                if (settings.excludedFolders.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        settings.excludedFolders.forEach { folder ->
+                            InputChip(
+                                selected = false,
+                                onClick = { edit { s -> s.copy(excludedFolders = s.excludedFolders - folder) } },
+                                label = { Text(folder, maxLines = 1) },
+                                trailingIcon = {
+                                    Icon(Icons.Filled.Close, contentDescription = tr("Quitar carpeta"), modifier = Modifier.size(16.dp))
+                                },
+                            )
+                        }
+                    }
                 }
             }
             status?.let { MutedText(it) }

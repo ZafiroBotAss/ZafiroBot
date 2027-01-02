@@ -12,6 +12,7 @@ data class MemorySettings(
     val readNotes: Boolean = false,
     val notesFolder: String = "",
     val noteMemory: Boolean = true,
+    val excludedFolders: List<String> = emptyList(),
 ) {
     val vaultConfigured: Boolean get() = vaultUri.isNotBlank()
 }

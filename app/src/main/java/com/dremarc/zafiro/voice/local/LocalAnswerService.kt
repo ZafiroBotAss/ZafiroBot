@@ -37,11 +37,14 @@ class LocalAnswerService(
     private val readEvents: (now: Long, zone: ZoneId) -> List<CalendarEntry>?,
     private val battery: BatteryReader = BatteryReader(context),
     private val clock: () -> ZonedDateTime = { ZonedDateTime.now() },
+    /** Las notas de la bóveda; null si no están disponibles. */
+    private val notes: NoteTools? = null,
 ) {
     /** Atajo: null si la frase no es una pregunta local. */
     suspend fun answerText(text: String): LocalAnswer? = LocalQuestions.parse(text)?.let { ask(it) }
 
     suspend fun ask(question: LocalQuestion): LocalAnswer = withContext(Dispatchers.IO) {
+        if (question is LocalQuestion.Notes) return@withContext LocalAnswer(NoteAnswers.answer(question.question, notes))
         val now = clock()
         val info = if (question is LocalQuestion.Battery) battery.read() else null
         val events = if (question is LocalQuestion.Calendar) calendar(now) else null

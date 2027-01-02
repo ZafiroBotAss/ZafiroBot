@@ -16,6 +16,7 @@ import androidx.room.Transaction
 import com.dremarc.zafiro.vault.IndexedNote
 import com.dremarc.zafiro.vault.NoteExcerpt
 import com.dremarc.zafiro.vault.NoteIndex
+import com.dremarc.zafiro.vault.NoteLinks
 import com.dremarc.zafiro.vault.NoteText
 
 @Entity(tableName = "note")
@@ -36,6 +37,14 @@ data class NoteChunkEntity(
     val normalized: String,
 )
 
+/** Graph data of one note: normalised tags and wikilink targets, newline separated. */
+@Entity(tableName = "note_link")
+data class NoteLinkEntity(
+    @PrimaryKey val path: String,
+    val tags: String,
+    val targets: String,
+)
+
 @Fts4(contentEntity = NoteChunkEntity::class)
 @Entity(tableName = "note_fts")
 data class NoteFtsEntity(val normalized: String)
@@ -47,6 +56,18 @@ interface NoteDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(note: NoteEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLinks(links: NoteLinkEntity)
+
+    @Query("SELECT * FROM note_link")
+    suspend fun allLinks(): List<NoteLinkEntity>
+
+    @Query("DELETE FROM note_link WHERE path = :path")
+    suspend fun deleteLinks(path: String)
+
+    @Query("SELECT * FROM note_chunk WHERE path = :path ORDER BY id LIMIT :limit")
+    suspend fun chunksOf(path: String, limit: Int): List<NoteChunkEntity>
 
     @Insert
     suspend fun insert(chunks: List<NoteChunkEntity>)
@@ -73,17 +94,19 @@ interface NoteDao {
     @Transaction
     suspend fun remove(path: String) {
         deleteChunks(path)
+        deleteLinks(path)
         deleteNote(path)
     }
 }
 
-@Database(entities = [NoteEntity::class, NoteChunkEntity::class, NoteFtsEntity::class], version = 1, exportSchema = false)
+@Database(entities = [NoteEntity::class, NoteChunkEntity::class, NoteFtsEntity::class, NoteLinkEntity::class], version = 2, exportSchema = false)
 abstract class NoteIndexDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
 
     companion object {
         fun create(context: Context): NoteIndexDatabase =
             Room.databaseBuilder(context, NoteIndexDatabase::class.java, "note-index.db")
+                // Derived index, rebuilt from the vault: v1 -> v2 (note_link table) may safely start from scratch.
                 .fallbackToDestructiveMigration()
                 .build()
     }
@@ -109,5 +132,15 @@ class RoomNoteIndex(database: NoteIndexDatabase) : NoteIndex {
     override suspend fun remove(path: String) = dao.remove(path)
 
     override suspend fun search(match: String, limit: Int): List<NoteExcerpt> =
-        dao.search(match, limit).map { NoteExcerpt(it.title, it.text) }
+        dao.search(match, limit).map { NoteExcerpt(it.title, it.text, it.path) }
+
+    override suspend fun putLinks(links: NoteLinks) =
+        dao.upsertLinks(NoteLinkEntity(links.path, links.tags.joinToString("\n"), links.targets.joinToString("\n")))
+
+    override suspend fun links(): List<NoteLinks> = dao.allLinks().map {
+        NoteLinks(it.path, it.tags.split('\n').filter(String::isNotEmpty), it.targets.split('\n').filter(String::isNotEmpty))
+    }
+
+    override suspend fun excerpts(path: String, limit: Int): List<NoteExcerpt> =
+        dao.chunksOf(path, limit).map { NoteExcerpt(it.title, it.text, it.path) }
 }
