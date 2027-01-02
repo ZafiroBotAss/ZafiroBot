@@ -30,7 +30,7 @@ object LocalPrompt {
     const val MAX_FILE_CHARS = 2000
     const val MAX_TURN_CHARS = 500
 
-    private val dynamic = Regex("(?s)<(datos_telefono|memoria_usuario)\\b.*?</\\1>")
+    private val dynamic = Regex("(?s)<(datos_telefono|memoria_usuario|datos_whatsapp)\\b.*?</\\1>")
     private val footer = Regex("(?:\\n\\n_(?:vía|con) [^\\n]*_)+\\s*$")
 
     private val timeWords = Regex("(?i)\\b(hora|d[ií]a|fecha|hoy|ayer|ma[nñ]ana|semana|mes|a[nñ]o|time|date|today|tomorrow)\\b")

@@ -2,11 +2,14 @@ package com.dremarc.zafiro.voice
 
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import com.dremarc.zafiro.data.youtube.LookupProblem
@@ -21,6 +24,9 @@ import com.dremarc.zafiro.system.AllowedAppsStore
 import com.dremarc.zafiro.system.AppAccess
 import com.dremarc.zafiro.system.SystemAppControl
 import android.util.Log
+import android.view.KeyEvent
+import androidx.core.content.ContextCompat
+import com.dremarc.zafiro.data.voice.TranscriptStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,6 +84,8 @@ class PhoneActions(
     private val pendingAnswer: (suspend () -> String)? = null,
     /** Resultado de la comprobación posterior de la música; solo para el registro, nunca se dice en voz alta. */
     private val onPlaybackChecked: (Boolean) -> Unit = { Log.d("PhoneActions", "playback check: confirmed=$it") },
+    /** Hora, fecha, batería, cuentas y WhatsApp por voz: se cumplen en el teléfono, sin IA. */
+    private val offline: com.dremarc.zafiro.voice.offline.OfflineServices? = null,
 ) {
 
     /** Solo acepta salidas de [ConfirmationGate]; llamadas y mensajes exigen confirmación explícita. */
@@ -115,6 +123,36 @@ class PhoneActions(
         is VoiceCommand.Unknown -> ActionResult(false, tr("No he entendido la orden."))
         is VoiceCommand.ModMacro -> runMacro(command, ConfirmationGate(), confirm = { false })
         is VoiceCommand.AppControl -> appControl(command)
+        is VoiceCommand.Stopwatch -> stopwatch(command.action)
+        is VoiceCommand.LocalAsk -> localAsk(command)
+        is VoiceCommand.WhatsAppVoice -> whatsAppVoice(command)
+    }
+
+    private fun stopwatch(action: com.dremarc.zafiro.voice.stopwatch.StopwatchCommand): ActionResult {
+        val watch = com.dremarc.zafiro.voice.stopwatch.StopwatchController(context)
+        val result = when (action) {
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.START -> watch.start()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.PAUSE -> watch.pause()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.RESUME -> watch.resume()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.RESET -> watch.reset()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.STOP -> watch.stop()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.STATUS -> watch.status()
+        }
+        return ActionResult(true, result.message)
+    }
+
+    private suspend fun localAsk(command: VoiceCommand.LocalAsk): ActionResult {
+        val text = offline?.localAnswer?.invoke(command.question).orEmpty()
+        return if (text.isBlank()) ActionResult(false, tr("No pude responder eso en el teléfono.")) else ActionResult(true, text)
+    }
+
+    private suspend fun whatsAppVoice(command: VoiceCommand.WhatsAppVoice): ActionResult {
+        val answer = offline?.whatsApp?.invoke(command.command)
+        return if (answer == null || answer.spoken.isBlank()) {
+            ActionResult(false, tr("No pude leer WhatsApp ahora."))
+        } else {
+            ActionResult(true, answer.spoken)
+        }
     }
 
     private fun launch(intent: Intent): Boolean = try {
@@ -129,7 +167,17 @@ class PhoneActions(
     private fun view(uri: String, pkg: String? = null): Boolean =
         launch(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply { if (pkg != null) setPackage(pkg) })
 
-    internal fun launcherApps(): List<Pair<String, String>> {
+    /**
+     * Apps con icono en el lanzador. Guardada unos minutos y calculada SIEMPRE fuera del hilo principal:
+     * preguntar al PackageManager y leer la etiqueta de cada app tardaba segundos con el hilo principal bloqueado
+     * (la pantalla no respondía tras «abre Claude»). Se renueva al instalar o quitar una app.
+     */
+    internal suspend fun launcherApps(): List<Pair<String, String>> {
+        watchPackages(context)
+        return appsCache.get(Dispatchers.Default) { loadLauncherApps() }
+    }
+
+    private fun loadLauncherApps(): List<Pair<String, String>> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)
@@ -138,14 +186,19 @@ class PhoneActions(
             .sortedBy { it.first.lowercase() }
     }
 
+    /** Calienta la lista de apps para que la primera orden no espere; se ignora si falla. */
+    fun prefetchApps(scope: CoroutineScope) {
+        scope.launch(Dispatchers.Default) { runCatching { launcherApps() } }
+    }
+
     internal fun findApp(name: String, apps: List<Pair<String, String>>): Pair<String, String>? = bestApp(name, apps)
 
-    private fun openApp(name: String): ActionResult {
+    private suspend fun openApp(name: String): ActionResult {
         val app = when (val match = AppMatcher.resolve(name, launcherApps())) {
             is AppMatch.Found -> match.app
             is AppMatch.Ambiguous ->
                 return ActionResult(false, tr("¿Cuál abro: {0}? Dímelo otra vez con el nombre completo.", match.options.joinToString(" o ") { it.first }))
-            AppMatch.None -> return ActionResult(false, tr("No encuentro ninguna app llamada {0}.", name))
+            AppMatch.None -> return ActionResult(false, notInstalled(name))
         }
         val intent = context.packageManager.getLaunchIntentForPackage(app.second)
             ?: return ActionResult(false, tr("No puedo abrir {0}.", app.first))
@@ -153,10 +206,16 @@ class PhoneActions(
         else ActionResult(false, tr("No puedo abrir {0}.", app.first))
     }
 
+    /** App conocida («Claude») que no está instalada: se dice con su nombre; si no, el nombre que se oyó. */
+    private fun notInstalled(heard: String): String {
+        val known = AppAliases.likely(heard)
+        return if (known != null) tr("No tienes {0} instalada.", known) else tr("No encuentro ninguna app llamada {0}.", heard)
+    }
+
     /** Solo apps de la lista permitida; abre la app y deja que cada paso pida su sí en pantalla. */
     private suspend fun appControl(command: VoiceCommand.AppControl): ActionResult {
         val app = findApp(command.app, launcherApps())
-            ?: return ActionResult(false, tr("No encuentro ninguna app llamada {0}.", command.app))
+            ?: return ActionResult(false, notInstalled(command.app))
         when (AllowedAppsStore.get(context).access(app.second)) {
             AppAccess.ALLOWED -> Unit
             AppAccess.BLOCKED -> return ActionResult(false, tr("Por seguridad no controlo {0}.", app.first))
@@ -276,30 +335,65 @@ class PhoneActions(
 
     private suspend fun playMusic(command: VoiceCommand.PlayMusic): ActionResult {
         val apps = launcherApps()
-        val preferred = command.app.takeIf { it.isNotBlank() }?.let { findApp(it, apps) }
-        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
-            putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-            putExtra(SearchManager.QUERY, command.query)
-            preferred?.let { setPackage(it.second) }
-        }
-        val target = preferred?.second ?: if (command.app.isBlank()) defaultHandler(intent) else null
+        val explicit = command.app.takeIf { it.isNotBlank() }?.let { findApp(it, apps) }
+        val request = MusicQuery.split(command.query, knownArtists())
+        // Sin app pedida se evita el selector del sistema («¿con qué app?»): la predeterminada, la última elegida
+        // o la primera que entienda la orden. Todo fuera del hilo principal.
+        val target = explicit?.second ?: if (command.app.isBlank()) chooseMusicApp() else null
+        if (explicit != null) rememberMusicApp(explicit.second)
         if (PlaybackPolicy.route(command.query, command.app, target) == PlaybackRoute.YOUTUBE_VIDEO) {
             return playOnYouTube(command.query)
         }
+        val intent = searchIntent(request, target)
         val wasActive = audioActive()
         if (launch(intent)) {
             val appName = apps.firstOrNull { it.second == target }?.first
             if (target == YOUTUBE_PACKAGE) return ActionResult(true, tr("Abriendo {0}.", appName ?: "YouTube"), detail = "")
             // Se responde ya: comprobar si suena tarda segundos y nunca cambia lo que se dice.
-            checkPlaybackLater(wasActive)
+            // Si la app solo se abrió y no suena nada, una única pulsación de «play» (ver checkPlaybackLater).
+            checkPlaybackLater(wasActive, nudge = true)
             return PlaybackPolicy.searchIntentResult(command.query, appName)
         }
-        val app = preferred ?: findApp("spotify", apps) ?: findApp("youtube music", apps)
+        // La app no entiende «reproducir desde búsqueda»: su enlace de búsqueda, y si no, solo abrirla.
+        val app = explicit ?: target?.let { pkg -> apps.firstOrNull { it.second == pkg } }
+            ?: findApp("spotify", apps) ?: findApp("youtube music", apps)
+        MusicDeepLinks.search(app?.second, command.query)?.let { link ->
+            if (app != null && view(link, app.second)) {
+                return ActionResult(true, tr("Abrí la búsqueda de {0} en {1}, pero no puedo confirmar que esté sonando.", command.query.ifBlank { tr("música") }, app.first), detail = "")
+            }
+        }
         val launchIntent = app?.let { context.packageManager.getLaunchIntentForPackage(it.second) }
         if (launchIntent != null && launch(launchIntent)) {
             return ActionResult(false, tr("He abierto {0}, pero no pude iniciar la búsqueda de {1}.", app.first, command.query.ifBlank { tr("música") }))
         }
         return ActionResult(false, tr("No encuentro una app de música."))
+    }
+
+    private fun knownArtists(): List<String> =
+        runCatching { TranscriptStore.get(context).artists.value }.getOrDefault(emptyList())
+
+    private fun searchIntent(request: MusicRequest, target: String?): Intent =
+        Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            request.extras().forEach { (key, value) -> putExtra(key, value) }
+            target?.let { setPackage(it) }
+        }
+
+    /** Paquete que atiende «reproducir desde búsqueda» sin preguntar; null si ninguno (se usa el intent abierto). */
+    private suspend fun chooseMusicApp(): String? = withContext(Dispatchers.Default) {
+        val probe = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+            .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, MusicRequest.FOCUS_ANY)
+            .putExtra(SearchManager.QUERY, "x")
+        val pm = context.packageManager
+        val handlers = runCatching { pm.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY) }
+            .getOrDefault(emptyList()).map { it.activityInfo.packageName }.distinct()
+        // El selector de Android se llama «android»: no es una app elegida.
+        val systemDefault = defaultHandler(probe)?.takeIf { it != "android" && !it.startsWith("com.android.internal") }
+        val remembered = context.getSharedPreferences(MUSIC_PREFS, Context.MODE_PRIVATE).getString(MUSIC_KEY, null)
+        MusicAppChoice.pick(handlers, systemDefault, remembered)?.also { if (it == systemDefault) rememberMusicApp(it) }
+    }
+
+    private fun rememberMusicApp(pkg: String) {
+        context.getSharedPreferences(MUSIC_PREFS, Context.MODE_PRIVATE).edit().putString(MUSIC_KEY, pkg).apply()
     }
 
     private suspend fun playOnYouTube(query: String): ActionResult {
@@ -316,12 +410,30 @@ class PhoneActions(
         else ActionResult(false, tr("No hay navegador disponible."))
     }
 
-    /** Comprueba después, sin bloquear la respuesta, si empezó a sonar algo. Nunca cambia lo dicho. */
-    private fun checkPlaybackLater(wasActive: Boolean) {
+    /**
+     * Comprueba después, sin bloquear la respuesta, si empezó a sonar algo. Nunca cambia lo dicho.
+     * Con [nudge]: si la app se abrió pero no suena nada, manda UNA tecla «play» (nunca se repite) y vuelve a mirar.
+     */
+    private fun checkPlaybackLater(wasActive: Boolean, nudge: Boolean = false) {
         checkScope.launch {
-            val confirmed = runCatching { PlaybackPolicy.confirm(wasActive, ::audioActive) }.getOrDefault(false)
+            var confirmed = runCatching {
+                if (nudge) PlaybackPolicy.confirm(wasActive, ::audioActive, maxSamples = NUDGE_SAMPLES)
+                else PlaybackPolicy.confirm(wasActive, ::audioActive)
+            }.getOrDefault(false)
+            if (nudge && PlaybackPolicy.shouldNudge(wasActive, confirmed, alreadyNudged = false)) {
+                runCatching { pressPlayOnce() }
+                confirmed = runCatching { PlaybackPolicy.confirm(false, ::audioActive) }.getOrDefault(false)
+            }
             runCatching { onPlaybackChecked(confirmed) }
         }
+    }
+
+    /** Una pulsación de «play» (bajada y subida) hacia la app de música que acaba de abrirse. */
+    private fun pressPlayOnce() {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val down = SystemClock.uptimeMillis()
+        audio.dispatchMediaKeyEvent(KeyEvent(down, down, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
+        audio.dispatchMediaKeyEvent(KeyEvent(down, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
     }
 
     private fun defaultHandler(intent: Intent): String? =
@@ -377,7 +489,7 @@ class PhoneActions(
         return ActionResult(true, withContext(Dispatchers.IO) { service.summaryText() })
     }
 
-    private fun listApps(): ActionResult {
+    private suspend fun listApps(): ActionResult {
         val names = launcherApps().map { it.first }
         if (names.isEmpty()) return ActionResult(false, tr("No puedo ver las apps instaladas."))
         val shown = names.take(MAX_LISTED_APPS).joinToString(", ")
@@ -412,6 +524,33 @@ class PhoneActions(
         const val MAX_LISTED_APPS = 25
         const val MAX_NOTIFICATIONS = 8
         val checkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        const val NUDGE_SAMPLES = 5
+        const val MUSIC_PREFS = "zafiro_music_app"
+        const val MUSIC_KEY = "package"
+        const val APPS_TTL_MS = 10 * 60 * 1000L
+
+        /** Una sola lista para toda la app (el controlador y el puente crean cada uno su PhoneActions). */
+        val appsCache = AppListCache<Pair<String, String>>(APPS_TTL_MS) { System.currentTimeMillis() }
+
+        @Volatile private var watching = false
+
+        /** Instalar, quitar o actualizar una app invalida la lista guardada. */
+        @Synchronized
+        fun watchPackages(context: Context) {
+            if (watching) return
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) = appsCache.invalidate()
+            }
+            watching = runCatching {
+                ContextCompat.registerReceiver(context.applicationContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            }.isSuccess
+        }
     }
 }
 

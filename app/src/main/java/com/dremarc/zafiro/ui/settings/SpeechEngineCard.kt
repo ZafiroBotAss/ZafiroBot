@@ -69,15 +69,17 @@ internal fun SpeechEngineCard() {
             EngineOption(tr("Del teléfono, sin internet"), choice == SpeechChoice.PHONE_OFFLINE) { select(SpeechChoice.PHONE_OFFLINE) }
             if (choice == SpeechChoice.PHONE_OFFLINE) {
                 MutedText(phoneStatusText(phoneStatus, SpeechEngines.onDeviceAvailable(context)))
-                if (phoneStatus == OnDeviceLanguage.Status.DOWNLOADABLE) {
-                    OutlinedButton(
-                        onClick = {
-                            OnDeviceLanguage.download(context, language)
-                            recheck++
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text(tr("Bajar el idioma al teléfono")) }
-                }
+            }
+            // Siempre a mano, aunque no se haya elegido: así el español ya está si un día se va el internet.
+            if (phoneStatus == OnDeviceLanguage.Status.DOWNLOADABLE) {
+                if (choice != SpeechChoice.PHONE_OFFLINE) MutedText(tr("Baja el idioma para poder hablarle a Zafiro sin internet."))
+                OutlinedButton(
+                    onClick = {
+                        OnDeviceLanguage.download(context, language)
+                        recheck++
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(tr("Bajar el idioma al teléfono")) }
             }
             EngineOption(tr("Vosk, sin internet (solo español)"), choice == SpeechChoice.VOSK) { select(SpeechChoice.VOSK) }
             if (choice == SpeechChoice.VOSK) VoskControls(voskState, vosk)

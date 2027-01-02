@@ -114,11 +114,15 @@ class VoiceController(
     private val onStep: (WelcomeStep) -> Unit = {},
     /** Guía de bienvenida: solo para las respuestas fijas (antes de elegir IA). */
     private val welcome: WelcomeProgress? = null,
+    /** Lo que funciona sin IA ni internet: comprobación de red, respuestas locales, WhatsApp por voz, Radar guardado. */
+    private val offline: com.dremarc.zafiro.voice.offline.OfflineServices? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val actions = PhoneActions(app, phone = phone, reminders = reminders, pendingAnswer = phoneContext?.let { it::pendingAnswer })
+    private val actions = PhoneActions(app, phone = phone, reminders = reminders, pendingAnswer = phoneContext?.let { it::pendingAnswer }, offline = offline)
+
+    private fun isOnline(): Boolean = offline?.online?.invoke() ?: true
     private val contacts = ContactResolver(app)
     private val gate = ConfirmationGate()
 
@@ -197,6 +201,8 @@ class VoiceController(
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
     fun startListening() {
+        // Lista de apps lista de antemano (fuera del hilo principal) para que «abre X» no espere.
+        actions.prefetchApps(scope)
         typed?.let { text ->
             typed = null
             panelClosed = false
@@ -250,7 +256,10 @@ class VoiceController(
     }
 
     private fun listen() {
-        if (!hasAudioPermission()) return fail(tr("Permiso de micrófono denegado"))
+        if (!hasAudioPermission()) {
+            welcome?.reportFailure(WelcomeStep.SPEAK, com.dremarc.zafiro.domain.welcome.WelcomeTexts.FAIL_MIC)
+            return fail(tr("Permiso de micrófono denegado"))
+        }
         if (!isRecognitionAvailable()) return fail(tr("Reconocimiento de voz no disponible en este dispositivo"))
         // Si la orden anterior ya terminó, cerrar el panel debe cortar todo.
         if (work?.isActive != true && macroJob?.isActive != true) finishing = false
@@ -275,6 +284,9 @@ class VoiceController(
     }
 
     @Volatile private var typed: String? = null
+
+    /** Hay una orden escrita en espera: el panel solo la ejecuta si existe (no abre el micrófono por error). */
+    fun hasQueuedTyped(): Boolean = typed != null
 
     fun queueTyped(text: String) {
         typed = text
@@ -495,6 +507,14 @@ class VoiceController(
                 finish(heard, text, ok = true, speak = true, command = VoiceCommand.Reply(text), private = false)
                 return
             }
+            // Sin internet: clima, dólar y feriado salen de lo último que guardó el Radar, con su hora.
+            if (!isOnline()) {
+                com.dremarc.zafiro.voice.offline.OfflinePolicy.savedQuestion(heard)?.let { kind ->
+                    val text = com.dremarc.zafiro.voice.offline.OfflinePolicy.savedAnswer(kind, offline?.savedBriefing?.invoke(), System.currentTimeMillis())
+                    finish(heard, text, ok = true, speak = true, command = VoiceCommand.Reply(text), private = false)
+                    return
+                }
+            }
         }
         val command = when {
             local == null -> askAi(heard)
@@ -510,6 +530,22 @@ class VoiceController(
         var command = parsed
         if (command is VoiceCommand.ModMacro) {
             runMacro(heard, command)
+            return
+        }
+        // Sin internet: lo que necesita la red se dice al instante, sin esperar a nadie.
+        if (!isOnline() && com.dremarc.zafiro.voice.offline.OfflinePolicy.needsInternet(command)) {
+            finish(heard, com.dremarc.zafiro.voice.offline.OfflinePolicy.needsInternetMessage(), ok = false, speak = true, private = false)
+            return
+        }
+        // «Responde a X que …»: solo se prepara; pasa por la confirmación normal y la persona pulsa Enviar.
+        if (command is VoiceCommand.WhatsAppVoice && command.command is com.dremarc.zafiro.data.whatsapp.voice.WhatsAppVoiceCommand.ReplyTo) {
+            val answer = offline?.whatsApp?.invoke(command.command)
+            val plan = answer?.reply
+            if (plan != null) {
+                dispatch(heard, VoiceCommand.SendMessage(MessageChannel.WHATSAPP, plan.chatTitle, plan.text), fix = false)
+            } else {
+                finish(heard, answer?.spoken?.takeIf { it.isNotBlank() } ?: tr("No pude leer WhatsApp ahora."), ok = answer != null, speak = true, command = command)
+            }
             return
         }
         if (fix) {
@@ -622,6 +658,7 @@ class VoiceController(
         result: ActionResult? = null,
     ) {
         WelcomeHooks.stepFor(ok, command, commandTyped)?.let(onStep)
+        WelcomeHooks.failureFor(ok, command, commandTyped)?.let { (step, reason) -> welcome?.reportFailure(step, reason) }
         val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro, question = VoicePersona.isQuestion(command))
         // Historial, memoria de la IA y puente MCP llevan el texto completo. La voz dice solo «Listo» y su detalle,
         // y el panel muestra lo mismo que se dice (say() pone ese texto en pantalla).

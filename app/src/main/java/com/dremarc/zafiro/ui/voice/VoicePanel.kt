@@ -130,7 +130,12 @@ fun VoicePanel(
     LaunchedEffect(Unit) {
         if (resume) return@LaunchedEffect
         // Orden escrita en el chat: se ejecuta sin micrófono (y sin pedirlo).
-        if (typed) controller.startListening() else begin()
+        // Tras girar la pantalla la orden escrita ya se ejecutó: sin nada en cola no se abre el micrófono.
+        if (typed) {
+            if (controller.hasQueuedTyped()) controller.startListening()
+        } else {
+            begin()
+        }
     }
 
     // Contactos: solo al primer intento de llamar o mandar un mensaje sin poder buscar el contacto.
@@ -218,6 +223,9 @@ fun VoicePanel(
                     Icon(Icons.Filled.Close, contentDescription = tr("Cerrar"))
                 }
             }
+            // Sin internet: una etiqueta pequeña; todo lo que se puede hacer en el teléfono sigue funcionando.
+            val online by remember { com.dremarc.zafiro.data.net.OnlineState.get(context).online }.collectAsStateWithLifecycle()
+            if (!online) com.dremarc.zafiro.ui.voice.OfflineBadge()
             if (hint != null) GuideHintCard(phrase = hint, modifier = Modifier.padding(top = Spacing.xs))
             Row(
                 Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = Spacing.sm),

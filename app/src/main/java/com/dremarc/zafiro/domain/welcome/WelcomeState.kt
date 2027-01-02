@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.StateFlow
  *  - markWelcomeSeen(showList): "Empezar" y "Ahora no" llaman con true (los dos van a Inicio con la lista);
  *    quien ya tenía historia (ver WelcomeStart) llama con false.
  *  - restart(): lista visible otra vez en 0 de 4, sin tarjeta pendiente. No reinstala nada.
+ *  - skip(step): «Saltar». El paso queda en [WelcomeState.skipped], separado de [WelcomeState.done]: no se
+ *    dice que se hizo. El «{n} de 4» cuenta hechos + saltados y la lista termina cuando ninguno queda por resolver.
+ *  - Fallos: [WelcomeFailure] (solo en memoria, no se guarda); ver [WelcomeProgress.reportFailure].
  *  - Guardado: encode()/decode(). decode ignora pasos desconocidos y texto corrupto (da el estado inicial).
  */
 enum class WelcomeStep { RADAR, SPEAK, REMINDER, TYPE_APP }
@@ -32,15 +35,25 @@ data class WelcomeState(
     /** La lista «Primeros pasos» se muestra en Inicio (si no está todo hecho). */
     val listShown: Boolean = false,
     val done: Set<WelcomeStep> = emptySet(),
+    /**
+     * Pasos que la persona saltó con «Saltar». NO cuentan como hechos (no se tachan como hechos ni
+     * se dice que se probaron), pero SÍ cuentan para el «{n} de 4» y para terminar la lista, para que
+     * nadie se quede atascado en un paso que no puede hacer. Si luego lo hace de verdad, pasa a [done].
+     */
+    val skipped: Set<WelcomeStep> = emptySet(),
     /** La tarjeta «¡Ya sabes usarme!» espera a mostrarse. */
     val finishedPending: Boolean = false,
     /** La persona quitó la lista con la X. */
     val dismissed: Boolean = false,
 ) {
-    /** Primer paso sin hacer, en el orden a-d. null si están los 4. */
-    val next: WelcomeStep? get() = WelcomeStep.entries.firstOrNull { it !in done }
-    val count: Int get() = done.size
-    val allDone: Boolean get() = done.size >= TOTAL
+    /** Primer paso sin hacer ni saltar, en el orden a-d. null si no queda ninguno. */
+    val next: WelcomeStep? get() = WelcomeStep.entries.firstOrNull { it !in done && it !in skipped }
+
+    /** Pasos resueltos: hechos + saltados (es lo que cuenta «{n} de 4»). */
+    val count: Int get() = (done + skipped).size
+
+    /** No queda ningún paso por resolver (hechos o saltados). */
+    val allDone: Boolean get() = count >= TOTAL
 
     /** La lista se dibuja en Inicio. */
     val visible: Boolean get() = listShown && !allDone
@@ -48,10 +61,20 @@ data class WelcomeState(
     /** "{0} de 4": [translate] recibe la clave y devuelve la plantilla traducida (en la UI: `{ tr(it) }`). */
     fun progressLabel(translate: (String) -> String = { it }): String = translate(WelcomeTexts.PROGRESS).replace("{0}", count.toString())
 
-    fun complete(step: WelcomeStep): WelcomeState {
-        if (step in done) return this
-        val now = done + step
-        return if (now.size >= TOTAL) copy(done = now, listShown = false, finishedPending = listShown) else copy(done = now)
+    fun complete(step: WelcomeStep): WelcomeState = resolve(step, done = done + step, skipped = skipped - step, changed = step !in done)
+
+    /** «Saltar»: el paso cuenta para terminar pero no se marca como hecho. Un paso ya hecho no se toca. */
+    fun skip(step: WelcomeStep): WelcomeState =
+        resolve(step, done = done, skipped = skipped + step, changed = step !in done && step !in skipped)
+
+    private fun resolve(step: WelcomeStep, done: Set<WelcomeStep>, skipped: Set<WelcomeStep>, changed: Boolean): WelcomeState {
+        if (!changed) return this
+        val finished = (done + skipped).size >= TOTAL
+        return if (finished) {
+            copy(done = done, skipped = skipped, listShown = false, finishedPending = listShown)
+        } else {
+            copy(done = done, skipped = skipped)
+        }
     }
 
     fun markWelcomeSeen(showList: Boolean = true): WelcomeState = copy(welcomeSeen = true, listShown = listShown || (showList && !allDone))
@@ -70,6 +93,7 @@ data class WelcomeState(
         "fin=${flag(finishedPending)}",
         "dis=${flag(dismissed)}",
         "done=${done.sortedBy { it.ordinal }.joinToString(",") { it.name }}",
+        "skip=${skipped.sortedBy { it.ordinal }.joinToString(",") { it.name }}",
     ).joinToString(";")
 
     companion object {
@@ -85,14 +109,18 @@ data class WelcomeState(
                 if (at <= 0) null else part.substring(0, at).trim() to part.substring(at + 1).trim()
             }.toMap()
             if (fields.isEmpty()) return WelcomeState()
-            val done = fields["done"].orEmpty().split(',')
+            fun steps(key: String) = fields[key].orEmpty().split(',')
                 .mapNotNull { name -> WelcomeStep.entries.firstOrNull { it.name == name.trim() } }
                 .toSet()
-            val full = done.size >= TOTAL
+            val done = steps("done")
+            // Un campo «skip» ausente (formato anterior) es vacío; un paso hecho nunca está también saltado.
+            val skipped = steps("skip") - done
+            val full = (done + skipped).size >= TOTAL
             return WelcomeState(
                 welcomeSeen = fields["seen"] == "1",
                 listShown = fields["list"] == "1" && !full,
                 done = done,
+                skipped = skipped,
                 finishedPending = fields["fin"] == "1",
                 dismissed = fields["dis"] == "1",
             )
@@ -118,9 +146,33 @@ interface WelcomeProgress {
     val state: StateFlow<WelcomeState>
     fun complete(step: WelcomeStep)
 
+    /** «Saltar» un paso sin marcarlo como hecho (ver [WelcomeState.skip]). Borra su fallo. */
+    fun skip(step: WelcomeStep)
+
+    /** Último fallo por paso, solo en memoria. Se borra al completar o saltar el paso o al tocar la fila otra vez. */
+    val failures: StateFlow<Map<WelcomeStep, WelcomeFailure>>
+
+    /** Guarda por qué falló [step]. [reason] es una clave de [WelcomeTexts] (FAIL_*); otra cosa se cambia por la genérica. */
+    fun reportFailure(step: WelcomeStep, reason: String)
+
+    /** Quita el fallo de [step] (la persona volvió a tocar la fila). */
+    fun clearFailure(step: WelcomeStep)
+
     /** Bienvenida vista. [showList]: mostrar la lista en Inicio (true en «Empezar» y «Ahora no»). */
     fun markWelcomeSeen(showList: Boolean)
     fun dismissList()
     fun restart()
     fun finishedCardSeen()
+}
+
+/** Por qué falló un paso, en palabras simples. [reason] es una clave en español (la UI hace tr(reason)). */
+data class WelcomeFailure(val step: WelcomeStep, val reason: String)
+
+/** Operaciones puras sobre el mapa de últimos fallos (lo que guarda WelcomeStore en memoria). */
+object WelcomeFailures {
+    fun report(current: Map<WelcomeStep, WelcomeFailure>, step: WelcomeStep, reason: String): Map<WelcomeStep, WelcomeFailure> =
+        current + (step to WelcomeFailure(step, WelcomeTexts.knownReason(reason)))
+
+    fun clear(current: Map<WelcomeStep, WelcomeFailure>, step: WelcomeStep): Map<WelcomeStep, WelcomeFailure> =
+        if (step in current) current - step else current
 }

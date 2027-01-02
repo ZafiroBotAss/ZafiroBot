@@ -37,7 +37,11 @@ object ResponseMarks {
 
     const val PHONE = "\n\n_con datos de tu teléfono_"
 
-    fun usedLocalData(text: String): Boolean = text.contains(NOTES.trim()) || text.contains(PHONE.trim())
+    /** La respuesta de la IA del teléfono llevó mensajes de WhatsApp guardados: no sale del teléfono. */
+    const val WHATSAPP = "\n\n_con mensajes de WhatsApp_"
+
+    fun usedLocalData(text: String): Boolean =
+        text.contains(NOTES.trim()) || text.contains(PHONE.trim()) || text.contains(WHATSAPP.trim())
 
     fun withoutNotes(history: List<ChatMessage>): List<ChatMessage> = history.map {
         if (it.role == Role.ASSISTANT && usedLocalData(it.text)) it.copy(text = "…") else it
@@ -63,19 +67,45 @@ object ResponseMarks {
 
 /** Decide la ruta de un mensaje solo con ajustes, historial y adjuntos (sin coste de IA). */
 object ChatRouter {
+    /** Causa que obliga a responder con Claude aunque se haya elegido otra IA; en orden de prioridad. */
+    private enum class Cause { GOOGLE, WEB, EXTENSIONS, IMAGE, PDF, PRIVATE_HISTORY }
+
+    private fun forcedClaudeCause(settings: AppSettings, history: List<ChatMessage>, attachments: List<Attachment>): Cause? = when {
+        settings.googleEnabled -> Cause.GOOGLE
+        settings.webSearchEnabled -> Cause.WEB
+        settings.extensionsEnabled -> Cause.EXTENSIONS
+        attachments.any { it is Attachment.Image } -> Cause.IMAGE
+        attachments.any { it is Attachment.Pdf } -> Cause.PDF
+        // Datos de Google o de servidores MCP nunca se envían a un proveedor externo.
+        history.any { it.role == Role.ASSISTANT && ResponseMarks.isPrivate(it.text) } -> Cause.PRIVATE_HISTORY
+        else -> null
+    }
+
+    /**
+     * Motivo (en español, con dónde apagarlo) por el que responde Claude aunque el usuario eligió otra IA;
+     * null si no hay nada que forzar o la IA elegida es Claude / automático.
+     */
+    fun forcedClaudeReason(settings: AppSettings, history: List<ChatMessage>, attachments: List<Attachment>): String? {
+        val chosenOther = settings.engine != AppSettings.ENGINE_AUTO && settings.engine != AppSettings.ENGINE_CLAUDE
+        if (!chosenOther) return null
+        return when (forcedClaudeCause(settings, history, attachments)) {
+            null -> null
+            Cause.GOOGLE -> tr("Responde Claude porque Mi Google está encendido. Apágalo en el chat (Herramientas → Mi Google) para usar la otra IA.")
+            Cause.WEB -> tr("Responde Claude porque la búsqueda web está encendida. Apágala en el chat (Herramientas → Búsqueda web) para usar la otra IA.")
+            Cause.EXTENSIONS -> tr("Responde Claude porque las Extensiones están encendidas. Apágalas en el chat (Herramientas → Extensiones) para usar la otra IA.")
+            Cause.IMAGE -> tr("Responde Claude porque el mensaje lleva una imagen. Quita la imagen para usar la otra IA.")
+            Cause.PDF -> tr("Responde Claude porque el mensaje lleva un PDF. Quita el PDF para usar la otra IA.")
+            Cause.PRIVATE_HISTORY -> tr("Responde Claude porque esta conversación tiene datos privados (Mi Google, Extensiones o Conexiones) que no se envían a otra IA. Empieza un chat nuevo para usar la otra IA.")
+        }
+    }
+
     fun route(
         settings: AppSettings,
         history: List<ChatMessage>,
         attachments: List<Attachment>,
     ): ChatRoute {
         val providers = settings.chatProviders().filter { settings.freeSettingsFor(it).apiKey.isNotBlank() }
-        val needsClaude = settings.googleEnabled ||
-            settings.webSearchEnabled ||
-            settings.extensionsEnabled ||
-            attachments.any { it is Attachment.Image || it is Attachment.Pdf } ||
-            // Datos de Google o de servidores MCP nunca se envían a un proveedor externo.
-            history.any { it.role == Role.ASSISTANT && ResponseMarks.isPrivate(it.text) }
-        if (needsClaude) return ChatRoute.Claude
+        if (forcedClaudeCause(settings, history, attachments) != null) return ChatRoute.Claude
         if (settings.engine == AppSettings.ENGINE_OPENCODE) return ChatRoute.OpenCode
         if (settings.engine != AppSettings.ENGINE_AUTO) {
             // Un proveedor cuya clave se borró no pasa a Claude ni a otro (podría ser de pago): se avisa.

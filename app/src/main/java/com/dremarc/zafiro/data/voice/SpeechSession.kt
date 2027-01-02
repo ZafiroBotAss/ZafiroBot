@@ -13,6 +13,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.dremarc.zafiro.data.net.OnlineState
 import com.dremarc.zafiro.wake.WakeWord
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -71,7 +72,8 @@ object SpeechEngines {
     fun plan(context: Context, request: SpeechRequest): List<SpeechEngine> {
         val choice = SpeechChoiceStore(context).choice
         val vosk = VoskFiles.ready(context) && SpeechEnginePlan.voskSpeaks(request.languageTag)
-        val order = SpeechEnginePlan.order(choice, Build.VERSION.SDK_INT, onDeviceAvailable(context), vosk)
+        val online = OnlineState.get(context).isOnline()
+        val order = SpeechEnginePlan.order(choice, Build.VERSION.SDK_INT, onDeviceAvailable(context), vosk, online)
         // Sin servicio del sistema no tiene sentido dejarlo de respaldo.
         return if (SpeechRecognizer.isRecognitionAvailable(context) || order.size == 1) order else order - SpeechEngine.SYSTEM
     }
@@ -93,9 +95,10 @@ object SpeechEngines {
 private class FallbackSession(
     private val context: Context,
     private val request: SpeechRequest,
-    private val order: List<SpeechEngine>,
+    initialOrder: List<SpeechEngine>,
     private val callbacks: SpeechCallbacks,
 ) : SpeechSession {
+    private var order = initialOrder
     private var index = 0
     private var current: SpeechSession? = null
     private var heard = false
@@ -137,7 +140,21 @@ private class FallbackSession(
             }
             override fun onError(code: Int) {
                 if (closed) return
-                if (!last && SpeechEnginePlan.shouldFallBack(code, heard)) {
+                // Del sistema sin red y sin haber oído nada: prueba los de sin conexión aunque no estén en el orden.
+                val rescue = if (last) {
+                    SpeechEnginePlan.rescueAfterNetworkError(
+                        order, engine, code, heard, Build.VERSION.SDK_INT,
+                        SpeechEngines.onDeviceAvailable(context),
+                        VoskFiles.ready(context) && SpeechEnginePlan.voskSpeaks(request.languageTag),
+                    )
+                } else {
+                    emptyList()
+                }
+                if (rescue.isNotEmpty()) {
+                    current?.release()
+                    order = order + rescue
+                    startAt(i + 1)
+                } else if (!last && SpeechEnginePlan.shouldFallBack(code, heard)) {
                     current?.release()
                     startAt(i + 1)
                 } else {
@@ -213,8 +230,39 @@ private class AndroidSession(
             }
         })
         recognizer = created
-        created.startListening(intent(request, onDevice))
+        if (onDevice && Build.VERSION.SDK_INT >= SpeechEnginePlan.MODEL_DOWNLOAD_MIN_SDK) {
+            listenWithInstalledTag(created)
+        } else {
+            created.startListening(intent(request, onDevice))
+        }
         return this
+    }
+
+    /**
+     * Pide al teléfono el español que tiene instalado (es-ES, es-US…) en vez de una etiqueta fija.
+     * Si no se puede consultar, se usa la etiqueta de siempre.
+     */
+    @Suppress("NewApi")
+    private fun listenWithInstalledTag(target: SpeechRecognizer) {
+        val main = Handler(Looper.getMainLooper())
+        val start = { tag: String ->
+            main.post { if (recognizer === target) target.startListening(intent(request.copy(languageTag = tag), true)) }
+            Unit
+        }
+        val asked = runCatching {
+            target.checkRecognitionSupport(
+                intent(request, offline = true),
+                java.util.concurrent.Executor { it.run() },
+                object : android.speech.RecognitionSupportCallback {
+                    override fun onSupportResult(support: android.speech.RecognitionSupport) {
+                        start(SpeechEnginePlan.installedTag(support.installedOnDeviceLanguages, request.languageTag) ?: request.languageTag)
+                    }
+
+                    override fun onError(error: Int) = start(request.languageTag)
+                },
+            )
+        }
+        if (asked.isFailure) start(request.languageTag)
     }
 
     override fun stop() {

@@ -31,4 +31,5 @@ fun Attachment.toInfo(): AttachmentInfo = AttachmentInfo(
         is Attachment.Pdf -> AttachmentKind.PDF
         is Attachment.Text -> AttachmentKind.TEXT
     },
+    thumbKey = (this as? Attachment.Image)?.let { com.dremarc.zafiro.data.media.ThumbLogic.keyFor(it.base64) },
 )

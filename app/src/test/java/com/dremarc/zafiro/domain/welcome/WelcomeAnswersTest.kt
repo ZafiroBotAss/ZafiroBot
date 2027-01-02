@@ -76,4 +76,12 @@ class WelcomeAnswersTest {
             "dame los primeros pasos para correr",
         ).forEach { assertNull(it, WelcomeAnswers.answer(it, fresh)) }
     }
+
+    @Test
+    fun `next step skips skipped steps`() {
+        val s = fresh.skip(WelcomeStep.RADAR)
+        assertEquals(WelcomeTexts.NEXT_SPEAK, WelcomeAnswers.answer("ayuda", s)?.text)
+        val allResolved = WelcomeStep.entries.fold(fresh) { acc, step -> acc.skip(step) }
+        assertEquals(WelcomeTexts.ALL_DONE, WelcomeAnswers.answer("ayuda", allResolved)?.text)
+    }
 }

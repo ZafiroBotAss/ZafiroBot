@@ -97,7 +97,7 @@ class AndroidPhoneContext(
         return BatteryInfo(level * 100 / scale, intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
     }
 
-    private fun events(now: Long, zone: ZoneId): List<CalendarEntry>? {
+    internal fun events(now: Long, zone: ZoneId): List<CalendarEntry>? {
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
         val today = LocalDate.now(zone)
         val start = today.atStartOfDay(zone).toInstant().toEpochMilli()

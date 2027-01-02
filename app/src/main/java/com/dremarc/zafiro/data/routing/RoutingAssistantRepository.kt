@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import com.dremarc.zafiro.domain.model.AppError
+import com.dremarc.zafiro.voice.offline.OfflinePolicy
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.data.localai.WebEscalation
 
@@ -48,6 +49,8 @@ class RoutingAssistantRepository(
     /** Reloj monótono en milisegundos. */
     clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val web: WebEscalation? = null,
+    /** Sin internet no se prueba ninguna IA en la nube: responde la del teléfono o se dice al instante lo que sí se puede. */
+    private val online: () -> Boolean = { true },
 ) : AssistantRepository {
     private val cooldown = ProviderCooldown(clock)
 
@@ -57,6 +60,10 @@ class RoutingAssistantRepository(
         userText: String,
         attachments: List<Attachment>,
     ): Flow<StreamEvent> = flow {
+        if (!online()) {
+            offlineReply(settings, history, userText, attachments)
+            return@flow
+        }
         val route = ChatRouter.route(settings, history, attachments)
         if (route is ChatRoute.Unavailable) throw ChatException(AppError.Unavailable(route.message))
         if (route is ChatRoute.OpenCode) {
@@ -147,12 +154,34 @@ class RoutingAssistantRepository(
     }.buffer(Channel.RENDEZVOUS)
 
     private companion object {
-        val privateBlocks = Regex("(?s)<(datos_telefono|memoria_usuario)\\b.*?</\\1>")
+        val privateBlocks = Regex("(?s)<(datos_telefono|memoria_usuario|datos_whatsapp)\\b.*?</\\1>")
         const val WEB_RULE = "Busca en internet y responde corto y directo, sin marcas de cita."
         const val FIRST_TEXT_TIMEOUT_MS = 10_000L
         const val LOCAL_TIMEOUT_FACTOR = 4
         /** 90 s: el mismo tope que el arranque del motor y que el plazo de la voz. */
         const val NATIVE_TIMEOUT_FACTOR = 9
+    }
+
+    /**
+     * Sin internet: nada sale a la nube. Si la IA del teléfono (Qwen) está instalada y activa, responde ella, con su
+     * plazo de 90 s; si falla o no está, se dice al instante lo que sí funciona. Nunca cae a otra IA con este texto.
+     */
+    private suspend fun FlowCollector<StreamEvent>.offlineReply(
+        settings: AppSettings,
+        history: List<ChatMessage>,
+        userText: String,
+        attachments: List<Attachment>,
+    ) {
+        if (NativeLocal.engine != null && attachments.isEmpty()) {
+            try {
+                if (tryFree(FreeProvider.LOCAL, true, settings, history, userText, attachments, Failure())) return
+            } catch (e: ChatException) {
+                emit(StreamEvent.TextDelta(e.error.userMessage + " " + OfflinePolicy.whatStillWorks()))
+                return
+            }
+        }
+        emit(StreamEvent.Engine(tr("Sin internet")))
+        emit(StreamEvent.TextDelta(OfflinePolicy.noAiMessage()))
     }
 
     /** True si el proveedor respondió con texto. Un error tras emitir texto se propaga. */

@@ -1,5 +1,7 @@
 package com.dremarc.zafiro.data.backup
 
+import com.dremarc.zafiro.domain.model.Role
+import com.dremarc.zafiro.domain.routing.ResponseMarks
 import com.dremarc.zafiro.i18n.tr
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -85,6 +87,17 @@ internal fun readBackup(input: InputStream): BackupFile {
     require(backup.version <= BackupFile.VERSION) { tr("La copia es de una versión más nueva de la app") }
     return backup
 }
+
+/**
+ * Las respuestas de la IA del teléfono que leyeron mensajes de WhatsApp guardados (marca [ResponseMarks.WHATSAPP])
+ * no entran en la copia: se exportan como «…». Los mensajes guardados en sí no tienen campo en [BackupFile].
+ */
+internal fun withoutWhatsAppData(conversations: List<BackupConversation>): List<BackupConversation> =
+    conversations.map { c ->
+        c.copy(messages = c.messages.map { m ->
+            if (m.role == Role.ASSISTANT.name && m.text.contains(ResponseMarks.WHATSAPP.trim())) m.copy(text = "…", sources = emptyList()) else m
+        })
+    }
 
 internal fun decodeBackup(text: String): BackupFile = readBackup(text.byteInputStream())
 
