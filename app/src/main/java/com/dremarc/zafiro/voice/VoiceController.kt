@@ -197,6 +197,8 @@ class VoiceController(
     private fun locale(): Locale = Locale.forLanguageTag(languageTag().ifBlank { "es" })
 
     fun startListening() {
+        // Lista de apps lista de antemano (fuera del hilo principal) para que «abre X» no espere.
+        actions.prefetchApps(scope)
         typed?.let { text ->
             typed = null
             panelClosed = false
@@ -250,7 +252,10 @@ class VoiceController(
     }
 
     private fun listen() {
-        if (!hasAudioPermission()) return fail(tr("Permiso de micrófono denegado"))
+        if (!hasAudioPermission()) {
+            welcome?.reportFailure(WelcomeStep.SPEAK, com.dremarc.zafiro.domain.welcome.WelcomeTexts.FAIL_MIC)
+            return fail(tr("Permiso de micrófono denegado"))
+        }
         if (!isRecognitionAvailable()) return fail(tr("Reconocimiento de voz no disponible en este dispositivo"))
         // Si la orden anterior ya terminó, cerrar el panel debe cortar todo.
         if (work?.isActive != true && macroJob?.isActive != true) finishing = false
@@ -275,6 +280,9 @@ class VoiceController(
     }
 
     @Volatile private var typed: String? = null
+
+    /** Hay una orden escrita en espera: el panel solo la ejecuta si existe (no abre el micrófono por error). */
+    fun hasQueuedTyped(): Boolean = typed != null
 
     fun queueTyped(text: String) {
         typed = text
@@ -622,6 +630,7 @@ class VoiceController(
         result: ActionResult? = null,
     ) {
         WelcomeHooks.stepFor(ok, command, commandTyped)?.let(onStep)
+        WelcomeHooks.failureFor(ok, command, commandTyped)?.let { (step, reason) -> welcome?.reportFailure(step, reason) }
         val message = VoicePersona.shape(styleStore.style, plain, ok, executed = command != null && command !is VoiceCommand.Reply && command !is VoiceCommand.ModMacro, question = VoicePersona.isQuestion(command))
         // Historial, memoria de la IA y puente MCP llevan el texto completo. La voz dice solo «Listo» y su detalle,
         // y el panel muestra lo mismo que se dice (say() pone ese texto en pantalla).

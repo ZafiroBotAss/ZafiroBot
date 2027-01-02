@@ -73,6 +73,36 @@ class NameResolverTest {
         assertEquals(NameResolver.soundKey("noventa"), NameResolver.soundKey("90"))
     }
 
+    @Test fun keyRoundNumbersReadAsSpanishNumbers() {
+        assertEquals(NameResolver.soundKey("mil"), NameResolver.soundKey("1000"))
+        assertEquals(NameResolver.soundKey("cien"), NameResolver.soundKey("100"))
+        assertEquals(NameResolver.soundKey("dos mil"), NameResolver.soundKey("2000"))
+        assertEquals(NameResolver.soundKey("ciento cincuenta"), NameResolver.soundKey("150"))
+        assertEquals(NameResolver.soundKey("quinientos"), NameResolver.soundKey("500"))
+        assertEquals(NameResolver.soundKey("dos mil veinticuatro"), NameResolver.soundKey("2024"))
+        assertEquals(NameResolver.soundKey("mil jota"), NameResolver.soundKey("1000J"))
+        assertEquals(NameResolver.soundKey("mil jota"), NameResolver.soundKey("1000 J"))
+    }
+
+    @Test fun keyLongOrZeroPaddedNumbersStayDigitByDigit() {
+        assertEquals(NameResolver.soundKey("cero cero siete"), NameResolver.soundKey("007"))
+        assertEquals(NameResolver.soundKey("uno dos tres cuatro cinco"), NameResolver.soundKey("12345"))
+    }
+
+    @Test fun mil_jota_isMiloJ() {
+        // «1000J» / «mil j» (recognizer) vs «Milo J»: "miljota" vs "milojota" = 1 edit / 8 = 0.125 <= 0.20.
+        assertEquals(sure("Milo J"), NameResolver.resolve("1000J", artists))
+        assertEquals(sure("Milo J"), NameResolver.resolve("1000 J", artists))
+        assertEquals(sure("Milo J"), NameResolver.resolve("mil j", artists))
+        assertEquals(sure("Milo J"), NameResolver.resolve("mil jota", artists))
+    }
+
+    @Test fun numbersDoNotTurnUnrelatedNamesIntoMiloJ() {
+        // «dos mil j» y «cien j» quedan lejos de «Milo J»: como mucho se pregunta, nunca se cambia sola.
+        assertTrue(NameResolver.resolve("2000J", artists) !is Resolution.Sure)
+        assertTrue(NameResolver.resolve("100 J", artists) !is Resolution.Sure)
+    }
+
     @Test fun keyJhAndFinalYAreSpanishSounds() =
         assertEquals(NameResolver.soundKey("yoselin"), NameResolver.soundKey("Jhoselyn"))
 

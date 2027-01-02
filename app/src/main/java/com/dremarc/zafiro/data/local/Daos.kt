@@ -32,6 +32,9 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE conversationId = :conversationId ORDER BY id ASC")
     suspend fun getForConversation(conversationId: String): List<MessageEntity>
 
+    @Query("SELECT attachmentsJson FROM messages WHERE attachmentsJson IS NOT NULL")
+    suspend fun allAttachmentsJson(): List<String>
+
     @Insert
     suspend fun insert(entity: MessageEntity): Long
 }

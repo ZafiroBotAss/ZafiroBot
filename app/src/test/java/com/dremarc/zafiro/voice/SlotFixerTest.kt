@@ -105,4 +105,37 @@ class SlotFixerTest {
         assertEquals(NameAnswer.Picked("Ana Lopes"), NameAnswer.pick("ana lopes", options))
         assertEquals(NameAnswer.NotAnAnswer, NameAnswer.pick("pon una canción de queen", options))
     }
+
+    private val phoneApps = listOf("Claude" to "com.claude", "Chrome" to "com.chrome", "Club Penguin" to "com.penguin")
+
+    @Test
+    fun heardClubAsksBetweenClaudeAndClubPenguin() = runBlocking {
+        val ask = fixer(apps = phoneApps).fix(VoiceCommand.OpenApp("club")) as SlotOutcome.Ask
+        assertEquals(listOf("Claude", "Club Penguin"), ask.options)
+        assertEquals(VoiceCommand.OpenApp("Claude"), ask.rebuild("Claude"))
+        assertEquals(VoiceCommand.OpenApp("Club Penguin"), ask.rebuild("Club Penguin"))
+    }
+
+    @Test
+    fun heardClubWithOnlyClaudeOpensClaudeAndKnownAppNotInstalledIsLeftForTheClearMessage() = runBlocking {
+        val apps = listOf("Claude" to "com.claude", "Chrome" to "com.chrome")
+        assertEquals(VoiceCommand.OpenApp("club"), ready(fixer(apps = apps).fix(VoiceCommand.OpenApp("club"))))
+        // Instagram no está instalada: no se «corrige» a otra cosa por sonido.
+        assertEquals(VoiceCommand.OpenApp("instagram"), ready(fixer(apps = apps).fix(VoiceCommand.OpenApp("instagram"))))
+    }
+
+    @Test
+    fun songWithMisheardArtistIsFixedOnlyInTheArtistPart() = runBlocking {
+        assertEquals(
+            VoiceCommand.PlayMusic("Luciérnagas de Milo J"),
+            ready(fixer().fix(VoiceCommand.PlayMusic("Luciérnagas de 1000J"))),
+        )
+        assertEquals(
+            VoiceCommand.PlayMusic("Luciérnagas de Milo J", "spotify"),
+            ready(fixer().fix(VoiceCommand.PlayMusic("Luciérnagas de milo jota", "spotify"))),
+        )
+        // Un título con «de» que no acaba en un artista conocido no se toca.
+        assertEquals(VoiceCommand.PlayMusic("Lo mejor de la vida"), ready(fixer().fix(VoiceCommand.PlayMusic("Lo mejor de la vida"))))
+        assertEquals(VoiceCommand.PlayMusic("Tusa de Queen"), ready(fixer().fix(VoiceCommand.PlayMusic("Tusa de Queen"))))
+    }
 }

@@ -40,6 +40,16 @@ object WelcomeTexts {
     const val PHRASE_REMINDER = "recuérdame tomar agua en 10 minutos"
     const val PHRASE_TYPE_APP = "abre YouTube"
 
+    // Por qué un paso no se marcó (palabras simples) y la salida amable
+    const val FAIL_TYPE_APP = "No encontré esa app. Prueba con otra que tengas."
+    const val FAIL_SPEAK = "No te oí bien. Toca el botón y repítelo."
+    const val FAIL_MIC = "No puedo usar el micrófono. Actívalo en los ajustes del teléfono."
+    const val FAIL_REMINDER = "No pude crear el recordatorio. Revisa el permiso de notificaciones."
+    const val FAIL_RADAR = "El Radar no tiene datos todavía. Revisa tu conexión."
+    const val FAIL_GENERIC = "No salió esta vez. Vuelve a intentarlo."
+    const val SKIP_STEP = "Saltar"
+    const val SKIPPED_TAG = "(saltado)"
+
     // Pista en el panel de voz
     const val HINT_TRY = "Prueba a decir:"
     const val HINT_AUTOCHECK = "Cuando lo haga, se tacha solo en tu lista."
@@ -88,6 +98,19 @@ object WelcomeTexts {
         WelcomeStep.SPEAK -> SPEAK_HELP
         WelcomeStep.REMINDER -> REMINDER_HELP
         WelcomeStep.TYPE_APP -> TYPE_APP_HELP
+    }
+
+    val failureReasons: List<String> = listOf(FAIL_TYPE_APP, FAIL_SPEAK, FAIL_MIC, FAIL_REMINDER, FAIL_RADAR, FAIL_GENERIC)
+
+    /** [reason] si es una clave conocida; si no, el fallo genérico (nunca se enseña texto suelto sin traducir). */
+    fun knownReason(reason: String): String = if (reason in failureReasons) reason else FAIL_GENERIC
+
+    /** Razón por defecto de cada paso. */
+    fun defaultFailure(step: WelcomeStep): String = when (step) {
+        WelcomeStep.RADAR -> FAIL_RADAR
+        WelcomeStep.SPEAK -> FAIL_SPEAK
+        WelcomeStep.REMINDER -> FAIL_REMINDER
+        WelcomeStep.TYPE_APP -> FAIL_TYPE_APP
     }
 
     /** Frase a decir (b, c) o a escribir (d). El Radar no lleva frase. */

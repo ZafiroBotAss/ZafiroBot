@@ -6,6 +6,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import androidx.compose.foundation.layout.fillMaxSize
 import com.dremarc.zafiro.i18n.tr
+import com.dremarc.zafiro.domain.routing.FeatureExclusions
 import androidx.activity.compose.BackHandler
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -296,6 +297,7 @@ fun SettingsScreen(
                 SettingsPage.APPEARANCE -> SectionCard {
                     SwitchRow(
                         title = tr("Búsqueda web activada por defecto"),
+                        subtitle = FeatureExclusions.webSearchSubtitle(),
                         checked = draft.webSearchEnabled,
                         onCheckedChange = { value -> viewModel.edit { it.copy(webSearchEnabled = value) } },
                     )

@@ -109,4 +109,76 @@ class WelcomeStateTest {
         assertEquals("recuérdame tomar agua en 10 minutos", WelcomeTexts.phrase(WelcomeStep.REMINDER))
         assertEquals("abre YouTube", WelcomeTexts.phrase(WelcomeStep.TYPE_APP))
     }
+
+    @Test
+    fun `skip counts toward the total but is not done`() {
+        val s = started.skip(WelcomeStep.REMINDER)
+        assertEquals(1, s.count)
+        assertTrue(WelcomeStep.REMINDER !in s.done)
+        assertEquals(setOf(WelcomeStep.REMINDER), s.skipped)
+        assertEquals("1 de 4", s.progressLabel())
+        assertEquals(WelcomeStep.RADAR, s.next)
+        assertEquals(WelcomeStep.SPEAK, s.skip(WelcomeStep.RADAR).next)
+        assertEquals(s, s.skip(WelcomeStep.REMINDER))
+    }
+
+    @Test
+    fun `skipping the last unresolved step finishes the list`() {
+        val s = started.complete(WelcomeStep.RADAR).complete(WelcomeStep.SPEAK).skip(WelcomeStep.REMINDER).skip(WelcomeStep.TYPE_APP)
+        assertTrue(s.allDone)
+        assertFalse(s.visible)
+        assertTrue(s.finishedPending)
+        assertNull(s.next)
+        assertEquals(2, s.done.size)
+    }
+
+    @Test
+    fun `doing a skipped step for real moves it to done and a done step cannot be skipped`() {
+        val s = started.skip(WelcomeStep.RADAR).complete(WelcomeStep.RADAR)
+        assertTrue(WelcomeStep.RADAR in s.done)
+        assertTrue(s.skipped.isEmpty())
+        assertEquals(1, s.count)
+        assertEquals(s, s.skip(WelcomeStep.RADAR))
+    }
+
+    @Test
+    fun `restart clears skipped steps`() {
+        assertTrue(started.skip(WelcomeStep.SPEAK).restart().skipped.isEmpty())
+    }
+
+    @Test
+    fun `skipped steps round trip and old saved states without skip still decode`() {
+        val s = started.complete(WelcomeStep.RADAR).skip(WelcomeStep.SPEAK)
+        assertEquals(s, WelcomeState.decode(s.encode()))
+        val old = WelcomeState.decode("v=1;seen=1;list=1;fin=0;dis=0;done=RADAR,SPEAK")
+        assertEquals(setOf(WelcomeStep.RADAR, WelcomeStep.SPEAK), old.done)
+        assertTrue(old.skipped.isEmpty())
+        assertTrue(old.visible)
+        val odd = WelcomeState.decode("v=1;seen=1;list=1;done=RADAR;skip=RADAR,NADA,SPEAK;futuro=1")
+        assertEquals(setOf(WelcomeStep.SPEAK), odd.skipped)
+        assertEquals(2, odd.count)
+    }
+
+    @Test
+    fun `failure texts exist for every step and unknown reasons become generic`() {
+        WelcomeStep.entries.forEach { step ->
+            assertTrue(WelcomeTexts.defaultFailure(step) in WelcomeTexts.failureReasons)
+        }
+        assertEquals(WelcomeTexts.FAIL_GENERIC, WelcomeTexts.knownReason("texto suelto"))
+        assertEquals(WelcomeTexts.FAIL_MIC, WelcomeTexts.knownReason(WelcomeTexts.FAIL_MIC))
+    }
+
+    @Test
+    fun `failure log keeps the last failure per step and clears it`() {
+        var m = emptyMap<WelcomeStep, WelcomeFailure>()
+        m = WelcomeFailures.report(m, WelcomeStep.SPEAK, WelcomeTexts.FAIL_SPEAK)
+        m = WelcomeFailures.report(m, WelcomeStep.SPEAK, WelcomeTexts.FAIL_MIC)
+        assertEquals(WelcomeFailure(WelcomeStep.SPEAK, WelcomeTexts.FAIL_MIC), m[WelcomeStep.SPEAK])
+        assertEquals(1, m.size)
+        m = WelcomeFailures.report(m, WelcomeStep.RADAR, "???")
+        assertEquals(WelcomeTexts.FAIL_GENERIC, m[WelcomeStep.RADAR]?.reason)
+        m = WelcomeFailures.clear(m, WelcomeStep.SPEAK)
+        assertNull(m[WelcomeStep.SPEAK])
+        assertEquals(m, WelcomeFailures.clear(m, WelcomeStep.SPEAK))
+    }
 }

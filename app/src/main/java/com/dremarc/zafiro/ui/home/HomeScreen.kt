@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dremarc.zafiro.domain.welcome.WelcomeFailure
 import com.dremarc.zafiro.domain.welcome.WelcomeState
 import com.dremarc.zafiro.domain.welcome.WelcomeStep
 import com.dremarc.zafiro.domain.welcome.WelcomeTexts
@@ -101,6 +102,12 @@ fun HomeScreen(
     /** Hay una IA lista: sin ella se ocultan las «Ideas rápidas», que mandan su texto a la IA. */
     aiReady: Boolean = true,
     onGuideStep: (WelcomeStep) -> Unit = {},
+    /** Último fallo por paso ([WelcomeProgress.failures], recogido con collectAsState en quien llama). */
+    guideFailures: Map<WelcomeStep, WelcomeFailure> = emptyMap(),
+    /** «Saltar» en una fila ([WelcomeProgress.skip]). */
+    onSkipGuideStep: (WelcomeStep) -> Unit = {},
+    /** La persona volvió a tocar una fila: borrar su fallo ([WelcomeProgress.clearFailure]). */
+    onClearGuideFailure: (WelcomeStep) -> Unit = {},
     onDismissGuide: () -> Unit = {},
     /** La tarjeta de terminado se vio o se cerró: quitarla ([WelcomeProgress.finishedCardSeen]). */
     onFinishedSeen: () -> Unit = {},
@@ -153,7 +160,15 @@ fun HomeScreen(
                 HomeBlock.GUIDE -> welcome?.let { guide ->
                     GuideListCard(
                     state = guide,
-                    onStep = onGuideStep,
+                    onStep = { step ->
+                        onClearGuideFailure(step)
+                        onGuideStep(step)
+                    },
+                    failures = guideFailures,
+                    onSkip = { step ->
+                        onClearGuideFailure(step)
+                        onSkipGuideStep(step)
+                    },
                     onClose = {
                         onDismissGuide()
                         scope.launch { snackbar.showSnackbar(notice) }

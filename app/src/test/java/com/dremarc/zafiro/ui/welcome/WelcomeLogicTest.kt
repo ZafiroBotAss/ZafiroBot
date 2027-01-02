@@ -57,4 +57,20 @@ class WelcomeLogicTest {
         assertEquals(WelcomeStep.entries.toList(), rows.map { it.step })
         assertEquals(listOf(false, true, false, false), rows.map { it.done })
     }
+
+    @Test
+    fun guideRowsShowSkippedAndFailuresOnlyForOpenSteps() {
+        val state = WelcomeState(welcomeSeen = true, listShown = true).complete(WelcomeStep.SPEAK).skip(WelcomeStep.REMINDER)
+        val failures = WelcomeStep.entries.associateWith { com.dremarc.zafiro.domain.welcome.WelcomeFailure(it, WelcomeTexts.FAIL_GENERIC) }
+        val rows = guideRows(state, failures)
+        assertEquals(listOf(false, true, false, false), rows.map { it.done })
+        assertEquals(listOf(false, false, true, false), rows.map { it.skipped })
+        assertEquals(listOf(WelcomeTexts.FAIL_GENERIC, null, null, WelcomeTexts.FAIL_GENERIC), rows.map { it.failure })
+        assertEquals(listOf(true, false, false, true), rows.map { it.canSkip })
+    }
+
+    @Test
+    fun ownAppIsNeverSuggested() {
+        assertEquals("abre Zeta", typeAppPhrase(listOf("Zafiro", "Zeta")))
+    }
 }

@@ -23,7 +23,8 @@ internal class SlotFixer(
     private val pairs: () -> List<Correction>,
     private val roles: (String) -> String?,
     private val contactNames: suspend () -> List<String>,
-    private val appList: () -> List<Pair<String, String>>,
+    /** Lista de apps: puede tardar (PackageManager), por eso suspende y el llamador la calcula fuera del hilo principal. */
+    private val appList: suspend () -> List<Pair<String, String>>,
 ) {
     suspend fun fix(command: VoiceCommand): SlotOutcome = when (command) {
         is VoiceCommand.PlayMusic -> music(command)
@@ -45,7 +46,15 @@ internal class SlotFixer(
         val slot = command.query
         if (slot.isBlank()) return SlotOutcome.Ready(command)
         pair(slot)?.let { return SlotOutcome.Ready(command.copy(query = it)) }
-        return choose(slot, artists(), byFirstName = false) { command.copy(query = it) }
+        val names = artists()
+        val whole = choose(slot, names, byFirstName = false) { command.copy(query = it) }
+        if (whole is SlotOutcome.Ask || (whole is SlotOutcome.Ready && whole.command != command)) return whole
+        // «Luciérnagas de 1000J»: solo el artista (lo que va tras «de») se corrige por sonido; el título no se toca.
+        val split = MusicQuery.split(slot, names)
+        val artist = split.artist ?: return whole
+        val head = split.artistPrefix
+        pair(artist)?.let { return SlotOutcome.Ready(command.copy(query = head + it)) }
+        return choose(artist, names, byFirstName = false) { command.copy(query = head + it) }
     }
 
     private suspend fun person(slot: String, rebuild: (String) -> VoiceCommand): SlotOutcome {
@@ -54,11 +63,23 @@ internal class SlotFixer(
         return choose(slot, contactNames(), byFirstName = true, rebuild = rebuild)
     }
 
-    private fun app(command: VoiceCommand.OpenApp): SlotOutcome {
+    private suspend fun app(command: VoiceCommand.OpenApp): SlotOutcome {
         val apps = appList()
-        // Solo si la búsqueda normal de apps no encuentra nada.
-        if (apps.isEmpty() || AppMatcher.resolve(command.name, apps) != AppMatch.None) return SlotOutcome.Ready(command)
-        return choose(command.name, apps.map { it.first }, byFirstName = false) { command.copy(name = it) }
+        if (apps.isEmpty()) return SlotOutcome.Ready(command)
+        return when (val match = AppMatcher.resolve(command.name, apps)) {
+            is AppMatch.Found -> SlotOutcome.Ready(command)
+            // Varias apps posibles («club»: Claude o Club Penguin): se pregunta, nunca se elige una.
+            is AppMatch.Ambiguous -> {
+                val options = match.options.map { it.first }.distinct().take(MAX_SPOKEN)
+                SlotOutcome.Ask(tr("¿Quisiste decir {0}?", options.joinToString(" o ")), options) { command.copy(name = it) }
+            }
+            // App conocida que no está instalada: se deja tal cual y la respuesta dice que no la tiene.
+            AppMatch.None -> if (AppAliases.likely(command.name) != null) {
+                SlotOutcome.Ready(command)
+            } else {
+                choose(command.name, apps.map { it.first }, byFirstName = false) { command.copy(name = it) }
+            }
+        }
     }
 
     private fun choose(slot: String, names: List<String>, byFirstName: Boolean, rebuild: (String) -> VoiceCommand): SlotOutcome {

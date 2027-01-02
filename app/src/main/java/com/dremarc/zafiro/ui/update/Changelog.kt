@@ -1,9 +1,9 @@
 package com.dremarc.zafiro.ui.update
 
-/** Novedades de la versión instalada (2.0.0). Cambiar en cada versión. */
+/** Novedades de la versión instalada (2.0.1). Cambiar en cada versión. */
 internal val Changelog = listOf(
-    "Estilo lápiz: hojas negra y blanca y dos peces guppy",
-    "La voz contesta corto: «Listo.» y lo justo",
-    "Entiende mejor nombres de canciones, contactos y apps aunque los oiga mal",
-    "Guía de bienvenida con primeros pasos",
+    "Abrir apps y poner canciones ya no congela la pantalla y entiende mejor los nombres parecidos",
+    "Mi Google y la búsqueda web ya no se apagan solos, y se avisa cuando una apaga a la otra",
+    "Las fotos se ven en miniatura en el chat",
+    "La guía de inicio dice por qué un paso no salió y deja saltarlo",
 )

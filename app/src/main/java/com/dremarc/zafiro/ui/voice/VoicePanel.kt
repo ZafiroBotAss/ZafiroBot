@@ -130,7 +130,12 @@ fun VoicePanel(
     LaunchedEffect(Unit) {
         if (resume) return@LaunchedEffect
         // Orden escrita en el chat: se ejecuta sin micrófono (y sin pedirlo).
-        if (typed) controller.startListening() else begin()
+        // Tras girar la pantalla la orden escrita ya se ejecutó: sin nada en cola no se abre el micrófono.
+        if (typed) {
+            if (controller.hasQueuedTyped()) controller.startListening()
+        } else {
+            begin()
+        }
     }
 
     // Contactos: solo al primer intento de llamar o mandar un mensaje sin poder buscar el contacto.

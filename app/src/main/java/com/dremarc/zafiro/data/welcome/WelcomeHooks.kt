@@ -17,4 +17,19 @@ object WelcomeHooks {
             else -> null
         }
     }
+
+    /**
+     * Cuando una orden termina mal: qué paso de la guía muestra el porqué (y con qué texto). Solo describe el fallo,
+     * nunca marca el paso. Una orden escrita «abre …» que falla habla de la app; una hablada, de que no se oyó bien;
+     * un recordatorio que falla, del permiso de notificaciones.
+     */
+    fun failureFor(ok: Boolean, command: VoiceCommand?, typed: Boolean): Pair<WelcomeStep, String>? {
+        if (ok || command == null || command is VoiceCommand.Reply) return null
+        return when {
+            command is VoiceCommand.AddReminder -> WelcomeStep.REMINDER to com.dremarc.zafiro.domain.welcome.WelcomeTexts.FAIL_REMINDER
+            typed && command is VoiceCommand.OpenApp -> WelcomeStep.TYPE_APP to com.dremarc.zafiro.domain.welcome.WelcomeTexts.FAIL_TYPE_APP
+            !typed -> WelcomeStep.SPEAK to com.dremarc.zafiro.domain.welcome.WelcomeTexts.FAIL_SPEAK
+            else -> null
+        }
+    }
 }

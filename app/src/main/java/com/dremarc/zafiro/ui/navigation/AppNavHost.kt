@@ -148,7 +148,9 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
     }
 
     // Recordatorios: en Android 13 o más sin permiso de avisos no podrían avisar. Se pide antes de abrir la voz.
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Sin el permiso el recordatorio no avisaría: se dice por qué, y la voz se abre igual.
+        if (!granted) container.welcome.reportFailure(WelcomeStep.REMINDER, com.dremarc.zafiro.domain.welcome.WelcomeTexts.FAIL_REMINDER)
         openVoice(WelcomeStep.REMINDER)
     }
     fun openReminderStep() {
@@ -183,7 +185,9 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
             container.voice.queueTyped(it)
             voiceHint = null
             voiceTyped = true
-            showVoice = true
+            // Panel ya abierto (p. ej. tras una orden que falló): su efecto de arranque no se repite, así que se
+            // ejecuta la orden escrita aquí; si no, se quedaría en la cola sin hacerse.
+            if (showVoice) container.voice.startListening() else showVoice = true
         }
     }
 
@@ -248,7 +252,11 @@ fun AppNavHost(container: AppContainer, voiceRequest: Int = 0) {
                             }
                         }
                     }
+                    val guideFailures by container.welcome.failures.collectAsStateWithLifecycle()
                     HomeScreen(
+                        guideFailures = guideFailures,
+                        onSkipGuideStep = container.welcome::skip,
+                        onClearGuideFailure = container.welcome::clearFailure,
                         onTalk = { voiceHint = null; voiceTyped = false; showVoice = true },
                         onOpenPending = { navController.navigate(Routes.PENDING) },
                         loadToday = loadToday,
