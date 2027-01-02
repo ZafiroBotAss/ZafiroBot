@@ -64,13 +64,18 @@ object VaultLayout {
     const val PENDING = "Zafiro/Pendientes.md"
 }
 
-suspend fun VaultAccess.markdownEntries(dir: String, max: Int, depth: Int = 0): List<VaultEntry> {
-    if (depth > 4) return emptyList()
+suspend fun VaultAccess.markdownEntries(
+    dir: String,
+    max: Int,
+    depth: Int = 0,
+    skipDir: (String) -> Boolean = { false },
+): List<VaultEntry> {
+    if (depth > 6) return emptyList()
     val out = ArrayList<VaultEntry>()
     for (entry in list(dir)) {
         when {
             entry.name.startsWith(".") -> Unit
-            entry.isDirectory -> out += markdownEntries(entry.path, max, depth + 1)
+            entry.isDirectory -> if (!skipDir(entry.path)) out += markdownEntries(entry.path, max, depth + 1, skipDir)
             entry.name.endsWith(".md") -> out += entry
         }
         if (out.size >= max) break

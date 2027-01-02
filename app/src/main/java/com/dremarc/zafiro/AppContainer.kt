@@ -274,6 +274,7 @@ class AppContainer(context: Context) {
             context.applicationContext,
             contextSettings,
             readEvents = { now, zone -> (phoneContext as com.dremarc.zafiro.phonecontext.AndroidPhoneContext).events(now, zone) },
+            notes = com.dremarc.zafiro.voice.local.NoteMemoryTools(noteMemory),
         )
         com.dremarc.zafiro.voice.offline.OfflineServices(
             online = { com.dremarc.zafiro.data.net.OnlineState.get(context.applicationContext).isOnline() },

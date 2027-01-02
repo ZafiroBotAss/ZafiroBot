@@ -39,6 +39,8 @@ object LocalAnswers {
         is LocalQuestion.Battery -> battery(question, battery)
         is LocalQuestion.Calendar -> calendar(question.day, now, events, language)
         is LocalQuestion.Math -> math(question.expression, language)
+        // Las notas se contestan en LocalAnswerService (necesitan la bóveda).
+        is LocalQuestion.Notes -> ""
     }
 
     // ---- Hora ----

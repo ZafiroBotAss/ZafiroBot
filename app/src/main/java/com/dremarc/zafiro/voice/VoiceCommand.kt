@@ -67,7 +67,8 @@ fun VoiceCommand.speaksPrivateText(): Boolean = when (this) {
     is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer, is VoiceCommand.Stopwatch,
     -> false
     // Hora, fecha, batería y cuentas no son privadas; el calendario sí. WhatsApp cae en «privado» (else).
-    is VoiceCommand.LocalAsk -> question is com.dremarc.zafiro.voice.local.LocalQuestion.Calendar
+    is VoiceCommand.LocalAsk -> question is com.dremarc.zafiro.voice.local.LocalQuestion.Calendar ||
+        question is com.dremarc.zafiro.voice.local.LocalQuestion.Notes
     is VoiceCommand.ModMacro -> modId != AiActionParser.AI_PLAN || steps.any { it.speaksPrivateText() }
     else -> true
 }

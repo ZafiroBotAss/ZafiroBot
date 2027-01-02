@@ -67,10 +67,12 @@ class NoteMemoryTest {
         write("Zafiro-Memoria/coche.md", "El coche es rojo")
         write("Otras/coche.md", "El coche secreto es verde")
         assertTrue("rojo" in recall("de qué color es el coche").block)
-        assertFalse("verde" in recall("coche").block)
+        // Whole vault is indexed now, so the note outside Zafiro-Memoria is found too.
+        assertTrue("verde" in recall("coche").block)
         write("Zafiro-Memoria/coche.md", "El coche es azul")
         assertTrue("azul" in recall("coche").block)
         runBlocking { vault.delete("Zafiro-Memoria/coche.md") }
+        runBlocking { vault.delete("Otras/coche.md") }
         assertEquals(NoteRecall.NONE, recall("coche"))
     }
 
