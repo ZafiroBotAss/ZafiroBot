@@ -157,7 +157,15 @@ object NameResolver {
         return Normalizer.normalize(lower, Normalizer.Form.NFD).replace(MARKS, "").replace(NON_ALNUM, "")
     }
 
+    private val HUNDREDS = arrayOf(
+        "", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos",
+        "setecientos", "ochocientos", "novecientos",
+    )
+
     private fun numberWords(digits: String): List<String> {
+        // 3 o 4 cifras sin cero delante se leen como número («1000» = «mil», «100» = «cien»): el reconocedor
+        // escribe «1000J» al oír «Milo J». Más largo o con ceros delante (teléfonos, códigos) se lee cifra a cifra.
+        if ((digits.length == 3 || digits.length == 4) && digits[0] != '0') return spanishNumber(digits.toInt())
         if (digits.length > 2 || (digits.length == 2 && digits[0] == '0')) {
             return digits.map { UNITS[it - '0'] }
         }
@@ -168,6 +176,19 @@ object NameResolver {
             n % 10 == 0 -> listOf(TENS[n / 10])
             else -> listOf(TENS[n / 10], "y", UNITS[n % 10])
         }
+    }
+
+    /** Palabras de un número de 100 a 9999 en español. */
+    private fun spanishNumber(n: Int): List<String> {
+        val out = ArrayList<String>()
+        val thousands = n / 1000
+        val rest = n % 1000
+        if (thousands == 1) out.add("mil") else if (thousands > 1) { out.add(UNITS[thousands]); out.add("mil") }
+        val hundreds = rest / 100
+        val tail = rest % 100
+        if (hundreds == 1 && tail == 0) out.add("cien") else if (hundreds > 0) out.add(HUNDREDS[hundreds])
+        if (tail > 0) out.addAll(numberWords(tail.toString()))
+        return out
     }
 
     private fun isVowel(c: Char?) = c != null && (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u')

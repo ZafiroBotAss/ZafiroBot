@@ -13,6 +13,8 @@ data class Conversation(
 data class AttachmentInfo(
     val name: String,
     val kind: AttachmentKind,
+    /** Clave de la miniatura local (filesDir/thumbs/<clave>.jpg); solo imágenes. */
+    val thumbKey: String? = null,
 )
 
 data class WebSource(

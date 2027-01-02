@@ -18,7 +18,9 @@ class SettingsViewModel(
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
-    private val editing = MutableStateFlow(settings.settings.value)
+    /** Copia al abrir: lo que el usuario cambió aquí es la diferencia entre [editing] y esta copia. */
+    private var base: AppSettings = settings.settings.value
+    private val editing = MutableStateFlow(base)
     val draft: StateFlow<AppSettings> = editing.asStateFlow()
 
     private val events = Channel<UiEvent>(Channel.BUFFERED)
@@ -30,7 +32,8 @@ class SettingsViewModel(
 
     /** Tras restaurar una copia: evita que Guardar pise lo importado. */
     fun reload() {
-        editing.value = settings.settings.value
+        base = settings.settings.value
+        editing.value = base
     }
 
     fun restoreDefaultPrompt() {
@@ -38,7 +41,12 @@ class SettingsViewModel(
     }
 
     fun save() {
-        settings.save(editing.value)
+        // Lee lo último guardado: otras pantallas (chat, conexiones) pueden haber cambiado campos desde que se abrió.
+        val result = applyEdits(base, editing.value, settings.settings.value)
+        settings.save(result.settings)
+        base = result.settings
+        editing.value = result.settings
+        result.notices.forEach { events.trySend(UiEvent.Message(it)) }
         events.trySend(UiEvent.Message(tr("Ajustes guardados")))
     }
 }

@@ -9,16 +9,46 @@ sealed interface AppMatch {
 object AppMatcher {
     private const val MIN_FUZZY_LENGTH = 4
     private const val LONG_FUZZY_LENGTH = 6
+    private const val MAX_OPTIONS = 3
 
     fun resolve(name: String, apps: List<Pair<String, String>>): AppMatch {
         val folded = apps.map { it to fold(it.first) }
-        val wanted = fold(AppAliases.canonical(name) ?: name).trim()
-        if (wanted.isEmpty()) return AppMatch.None
-        exact(wanted, folded)?.let { return AppMatch.Found(it) }
         val raw = fold(name).trim()
-        if (raw != wanted) exact(raw, folded)?.let { return AppMatch.Found(it) }
+        if (raw.isEmpty()) return AppMatch.None
+        if (AppAliases.isWeak(name)) return weak(name, raw, folded)
+        val canonical = AppAliases.canonical(name)
+        if (canonical != null) {
+            // App conocida («yutub» -> YouTube): solo la instalada con ese nombre; nunca una parecida de otra cosa.
+            val wanted = fold(canonical).trim()
+            aliasExact(wanted, folded)?.let { return AppMatch.Found(it) }
+            if (raw != wanted) exact(raw, folded)?.let { return AppMatch.Found(it) }
+            return AppMatch.None
+        }
+        exact(raw, folded)?.let { return AppMatch.Found(it) }
         return fuzzy(raw.replace(" ", ""), folded)
     }
+
+    /**
+     * Lectura dudosa de una app conocida («club» por «Claude»): si solo está la conocida, esa; si solo hay una app
+     * real con ese nombre exacto, esa; si hay más de una opción (o solo una parecida por el principio), se pregunta.
+     */
+    private fun weak(name: String, raw: String, folded: List<Pair<Pair<String, String>, String>>): AppMatch {
+        val known = AppAliases.likely(name)?.let { aliasExact(fold(it).trim(), folded) }
+        val literal = folded.firstOrNull { it.second == raw }?.first
+        val partial = folded.filter { it.second.startsWith("$raw ") || raw in it.second.split(' ', '-', '.') }.map { it.first }
+        val options = (listOfNotNull(known, literal) + partial).distinctBy { it.second }.take(MAX_OPTIONS)
+        return when {
+            options.isEmpty() -> AppMatch.None
+            options.size == 1 && (known != null || literal != null) -> AppMatch.Found(options[0])
+            else -> AppMatch.Ambiguous(options)
+        }
+    }
+
+    private fun aliasExact(wanted: String, folded: List<Pair<Pair<String, String>, String>>): Pair<String, String>? =
+        folded.firstOrNull { it.second == wanted }?.first
+            ?: folded.firstOrNull { it.second.startsWith(wanted) }?.first
+            ?: folded.firstOrNull { wanted in it.second.split(' ', '-', '.') }?.first
+            ?: folded.firstOrNull { it.second.length >= 4 && wanted.startsWith(it.second) }?.first
 
     private fun exact(wanted: String, folded: List<Pair<Pair<String, String>, String>>): Pair<String, String>? =
         folded.firstOrNull { it.second == wanted }?.first

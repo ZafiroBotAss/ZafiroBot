@@ -16,7 +16,7 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 
 @Serializable
-data class StoredAttachment(val name: String, val kind: String)
+data class StoredAttachment(val name: String, val kind: String, val thumb: String? = null)
 
 @Serializable
 data class StoredSource(val title: String, val url: String)
@@ -60,6 +60,16 @@ class RoomConversationRepository(database: AppDatabase) : ConversationRepository
         return id
     }
 
+    /** Claves de miniatura que aún referencia algún mensaje (para borrar las huérfanas). */
+    suspend fun referencedThumbKeys(): Set<String> =
+        messages.allAttachmentsJson().flatMap { raw ->
+            runCatching { json.decodeFromString<List<StoredAttachment>>(raw) }.getOrDefault(emptyList())
+        }.mapNotNull { it.thumb }.toSet()
+
+    /** Claves de miniatura de una conversación (llamar ANTES de [deleteConversation]). */
+    suspend fun thumbKeysOf(conversationId: String): Set<String> =
+        messages.getForConversation(conversationId).flatMap { m -> m.toDomain().attachments.mapNotNull { it.thumbKey } }.toSet()
+
     private fun MessageEntity.toDomain(): ChatMessage = ChatMessage(
         id = id,
         conversationId = conversationId,
@@ -68,7 +78,7 @@ class RoomConversationRepository(database: AppDatabase) : ConversationRepository
         createdAt = createdAt,
         attachments = attachmentsJson?.let { json.decodeFromString<List<StoredAttachment>>(it) }
             .orEmpty()
-            .map { AttachmentInfo(it.name, AttachmentKind.valueOf(it.kind)) },
+            .map { AttachmentInfo(it.name, AttachmentKind.valueOf(it.kind), it.thumb) },
         sources = sourcesJson?.let { json.decodeFromString<List<StoredSource>>(it) }
             .orEmpty()
             .map { WebSource(it.title, it.url) },
@@ -81,7 +91,7 @@ class RoomConversationRepository(database: AppDatabase) : ConversationRepository
         text = text,
         createdAt = createdAt,
         attachmentsJson = attachments.takeIf { it.isNotEmpty() }?.let { list ->
-            json.encodeToString(list.map { StoredAttachment(it.name, it.kind.name) })
+            json.encodeToString(list.map { StoredAttachment(it.name, it.kind.name, it.thumbKey) })
         },
         sourcesJson = sources.takeIf { it.isNotEmpty() }?.let { list ->
             json.encodeToString(list.map { StoredSource(it.title, it.url) })

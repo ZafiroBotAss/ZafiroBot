@@ -15,7 +15,7 @@ private const val MAX_APP_NAME = 24
  * con una app que sí esté en [installed] (nombres de las apps con icono de lanzador). Sin ninguna, la frase por defecto.
  */
 internal fun typeAppPhrase(installed: List<String>): String {
-    val names = installed.map { it.trim() }.filter { it.isNotEmpty() }
+    val names = installed.map { it.trim() }.filter { it.isNotEmpty() && !it.equals("Zafiro", ignoreCase = true) }
     if (names.any { it.equals("YouTube", ignoreCase = true) }) return WelcomeTexts.PHRASE_TYPE_APP
     val pick = FallbackTypeApps.firstNotNullOfOrNull { wanted -> names.firstOrNull { it.equals(wanted, ignoreCase = true) } }
         ?: names.firstOrNull { it.length <= MAX_APP_NAME }

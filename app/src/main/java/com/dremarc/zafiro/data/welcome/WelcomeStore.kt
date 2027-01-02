@@ -1,6 +1,8 @@
 package com.dremarc.zafiro.data.welcome
 
 import android.content.Context
+import com.dremarc.zafiro.domain.welcome.WelcomeFailure
+import com.dremarc.zafiro.domain.welcome.WelcomeFailures
 import com.dremarc.zafiro.domain.welcome.WelcomeProgress
 import com.dremarc.zafiro.domain.welcome.WelcomeStart
 import com.dremarc.zafiro.domain.welcome.WelcomeState
@@ -37,7 +39,29 @@ class WelcomeStore(context: Context) : WelcomeProgress {
     private val _state = MutableStateFlow(load(context.applicationContext))
     override val state: StateFlow<WelcomeState> = _state.asStateFlow()
 
-    override fun complete(step: WelcomeStep) = update { it.complete(step) }
+    private val _failures = MutableStateFlow<Map<WelcomeStep, WelcomeFailure>>(emptyMap())
+    override val failures: StateFlow<Map<WelcomeStep, WelcomeFailure>> = _failures.asStateFlow()
+
+    override fun complete(step: WelcomeStep) {
+        clearFailure(step)
+        update { it.complete(step) }
+    }
+
+    override fun skip(step: WelcomeStep) {
+        clearFailure(step)
+        update { it.skip(step) }
+    }
+
+    override fun reportFailure(step: WelcomeStep, reason: String) {
+        // Un paso ya hecho o saltado no enseña fallos.
+        val s = _state.value
+        if (step in s.done || step in s.skipped) return
+        _failures.value = WelcomeFailures.report(_failures.value, step, reason)
+    }
+
+    override fun clearFailure(step: WelcomeStep) {
+        _failures.value = WelcomeFailures.clear(_failures.value, step)
+    }
 
     override fun markWelcomeSeen(showList: Boolean) = update { it.markWelcomeSeen(showList) }
 

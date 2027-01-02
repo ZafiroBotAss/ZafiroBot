@@ -172,12 +172,13 @@ class ChatViewModel(
     // Web y datos de Google no van juntos: un correo malicioso podría sacar datos con una búsqueda.
     fun setWebSearch(enabled: Boolean) {
         val current = settings.settings.value
+        if (enabled) com.dremarc.zafiro.domain.routing.FeatureExclusions.afterWebSearchOn(current)?.let(::notify)
         settings.save(current.copy(webSearchEnabled = enabled, googleEnabled = current.googleEnabled && !enabled))
     }
 
     fun setGoogle(enabled: Boolean) {
         val current = settings.settings.value
-        if (enabled && current.extensionsEnabled) notify(tr("Extensiones apagadas: no funcionan junto a Mi Google."))
+        if (enabled) com.dremarc.zafiro.domain.routing.FeatureExclusions.afterGoogleOn(current)?.let(::notify)
         settings.save(
             current.copy(
                 googleEnabled = enabled,
@@ -354,6 +355,8 @@ class ChatViewModel(
 
         // History is read before the new user message is stored, so it is not duplicated.
         val history = conversations.getHistory(conversationId)
+        // Si se eligió otra IA y algo obliga a Claude (Mi Google, web, Extensiones, imagen, PDF), se dice por qué.
+        com.dremarc.zafiro.domain.routing.ChatRouter.forcedClaudeReason(appSettings, history, attachments)?.let(::notify)
         if (appSettings.extensionsEnabled && history.any { it.role == Role.ASSISTANT && ResponseMarks.isGoogle(it.text) }) {
             notify(tr("Extensiones apagadas en este chat porque contiene datos de Google."))
         }

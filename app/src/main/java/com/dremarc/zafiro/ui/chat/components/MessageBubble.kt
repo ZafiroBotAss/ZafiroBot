@@ -223,6 +223,12 @@ fun SourceChips(
 /** Adjunto enviado: tarjeta con el tipo y el nombre, encima del mensaje. */
 @Composable
 private fun AttachmentCard(info: AttachmentInfo) {
+    val thumb by sentThumbnail(info)
+    val ready = thumb
+    if (ready != null) {
+        SentThumbnail(info, ready)
+        return
+    }
     val icon = when (info.kind) {
         AttachmentKind.IMAGE -> Icons.Filled.ImageIcon
         AttachmentKind.PDF -> Icons.Filled.PictureAsPdf

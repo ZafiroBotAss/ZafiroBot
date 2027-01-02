@@ -205,6 +205,11 @@ class AppContainer(context: Context) {
         ReminderRuntime.createdListener = { welcome.complete(com.dremarc.zafiro.domain.welcome.WelcomeStep.REMINDER) }
         ReminderRuntime.changeListener = { vaultSync.notePendingChanged() }
         appScope.launch {
+            // Miniaturas de fotos que ya no pertenecen a ningún mensaje (solo las de más de 24 h).
+            runCatching {
+                val repo = conversationRepository as? com.dremarc.zafiro.data.local.RoomConversationRepository
+                if (repo != null) com.dremarc.zafiro.data.media.AndroidThumbnails.store(context.applicationContext).sweep(repo.referencedThumbKeys())
+            }
             runCatching { memoryService.archiveStale() }
             runCatching { vaultSync.syncAll() }
             runCatching { noteMemory.refresh(force = true) }

@@ -134,14 +134,26 @@ fun Composer(
                         )
                     }
                     attachments.forEachIndexed { index, attachment ->
-                        InputChip(
-                            selected = false,
-                            onClick = { onRemoveAttachment(index) },
-                            label = { Text(attachment.name, maxLines = 1) },
-                            trailingIcon = {
-                                Icon(Icons.Filled.Close, contentDescription = tr("Quitar adjunto"), modifier = Modifier.size(16.dp))
-                            },
-                        )
+                        val chip: @Composable () -> Unit = {
+                            InputChip(
+                                selected = false,
+                                onClick = { onRemoveAttachment(index) },
+                                label = { Text(attachment.name, maxLines = 1) },
+                                trailingIcon = {
+                                    Icon(Icons.Filled.Close, contentDescription = tr("Quitar adjunto"), modifier = Modifier.size(16.dp))
+                                },
+                            )
+                        }
+                        if (attachment is Attachment.Image) {
+                            // Foto: miniatura de 72 dp con la «x» para quitarla (pulsar la miniatura la quita).
+                            PendingImageThumb(
+                                image = attachment,
+                                onRemove = { onRemoveAttachment(index) },
+                                fallback = chip,
+                            )
+                        } else {
+                            chip()
+                        }
                     }
                 }
             }
