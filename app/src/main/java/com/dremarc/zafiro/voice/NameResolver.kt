@@ -55,45 +55,35 @@ object NameResolver {
         if (slotKey.isEmpty()) return Resolution.None
         val slotFold = fold(raw)
 
+        val prepared = prepare(candidates)
+
         // 1. Exact (accent/case/punctuation-insensitive) match on a full name or alias wins.
         val exact = LinkedHashSet<String>()
-        for (c in candidates) {
-            if ((listOf(c.name) + c.aliases).any { fold(it).let { f -> f.isNotEmpty() && f == slotFold } }) {
-                exact.add(c.name)
-            }
+        for (pc in prepared) {
+            if (pc.exactFolds.any { it.isNotEmpty() && it == slotFold }) exact.add(pc.name)
         }
         if (exact.size == 1) return Resolution.Sure(exact.first())
         if (exact.size > 1) return Resolution.Doubt(exact.take(MAX_DOUBT))
 
         // 2. Fuzzy by sound: best distance per candidate over its name, aliases and (contacts) first words.
         val scored = LinkedHashMap<String, Double>()
-        for (c in candidates) {
-            val forms = ArrayList<String>(c.aliases.size + 2)
-            forms.add(c.name)
-            forms.addAll(c.aliases)
-            if (byFirstName) {
-                for (f in forms.toList()) {
-                    val parts = f.trim().split(WHITESPACE)
-                    if (parts.size > 1) forms.add(parts[0])
-                }
-            }
+        val scratch = Scratch()
+        for (pc in prepared) {
             var best = Double.MAX_VALUE
-            for (f in forms) {
-                val fk = soundKey(f)
-                if (fk.isEmpty()) continue
+            for (fk in if (byFirstName) pc.keysWithFirst else pc.keys) {
                 if (slotKey.length > MAX_LENGTH_RATIO * fk.length) continue
                 val d = if (slotKey.length <= SHORT_KEY) {
                     if (slotKey == fk) 0.0 else continue
                 } else {
                     // Luisa must never become Luis (different people): skip gender-only differences.
                     if (byFirstName && genderOnly(slotKey, fk)) continue
-                    distance(slotKey, fk)
+                    distance(slotKey, fk, scratch)
                 }
                 if (d < best) best = d
             }
             if (best <= DOUBT_MAX + EPS) {
-                val prev = scored[c.name]
-                if (prev == null || best < prev) scored[c.name] = best
+                val prev = scored[pc.name]
+                if (prev == null || best < prev) scored[pc.name] = best
             }
         }
         if (scored.isEmpty()) return Resolution.None
@@ -105,6 +95,34 @@ object NameResolver {
         } else {
             Resolution.Doubt(ranked.take(MAX_DOUBT).map { it.key })
         }
+    }
+
+    private class Prepared(val name: String, val exactFolds: List<String>, val keys: List<String>, val keysWithFirst: List<String>)
+
+    private class Scratch { var prev = IntArray(0); var cur = IntArray(0) }
+
+    private class CacheEntry(val snapshot: List<Candidate>, val prepared: List<Prepared>)
+
+    @Volatile private var cache: CacheEntry? = null
+
+    private fun prepare(candidates: List<Candidate>): List<Prepared> {
+        cache?.let { if (it.snapshot == candidates) return it.prepared }
+        val out = ArrayList<Prepared>(candidates.size)
+        for (c in candidates) {
+            val forms = ArrayList<String>(c.aliases.size + 1)
+            forms.add(c.name)
+            forms.addAll(c.aliases)
+            val firsts = ArrayList<String>()
+            for (f in forms) {
+                val parts = f.trim().split(WHITESPACE)
+                if (parts.size > 1) firsts.add(parts[0])
+            }
+            val keys = forms.map { soundKey(it) }.filter { it.isNotEmpty() }
+            val keysFirst = keys + firsts.map { soundKey(it) }.filter { it.isNotEmpty() }
+            out.add(Prepared(c.name, forms.map { fold(it) }, keys, keysFirst))
+        }
+        cache = CacheEntry(ArrayList(candidates), out)
+        return out
     }
 
     /**
@@ -239,11 +257,16 @@ object NameResolver {
         return false
     }
 
-    private fun distance(a: String, b: String): Double {
+    private fun distance(a: String, b: String, scratch: Scratch): Double {
         val m = maxOf(a.length, b.length)
         if (m == 0) return 0.0
-        var prev = IntArray(b.length + 1) { it }
-        var cur = IntArray(b.length + 1)
+        if (scratch.prev.size < b.length + 1) {
+            scratch.prev = IntArray(b.length + 1)
+            scratch.cur = IntArray(b.length + 1)
+        }
+        var prev = scratch.prev
+        var cur = scratch.cur
+        for (j in 0..b.length) prev[j] = j
         for (i in 1..a.length) {
             cur[0] = i
             for (j in 1..b.length) {

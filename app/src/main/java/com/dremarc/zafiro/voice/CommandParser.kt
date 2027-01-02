@@ -9,7 +9,10 @@ import java.text.Normalizer
 
 /** Quita acentos y pasa a minúsculas sin cambiar la longitud, para casar sobre el texto original. */
 internal fun fold(text: String): String = buildString(text.length) {
-    for (c in text) append(Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0].lowercaseChar())
+    for (c in text) {
+        // Chars below U+00C0 have an identity NFD, so the Normalizer call can be skipped (same output).
+        append(if (c < '\u00C0') c.lowercaseChar() else Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0].lowercaseChar())
+    }
 }
 
 /**
@@ -36,6 +39,10 @@ object CommandParser {
     private val NAV_ARTICLE = Regex("""^(?:al|a)\s+""", RegexOption.IGNORE_CASE)
     private val OPEN_SOFT = Regex("""^(?:ve|vete|anda|andate)\s+(?:(?:a|al|a la)\s+)(.+)$""")
     private val NIGHT = Regex("""\b(?:de la noche|at night|da noite|du soir)(?!\w)""")
+    private val NON_WORD_SPLIT = Regex("""[^a-z0-9']+""")
+    private val HALF_HOUR = Regex("""\b(?:media hora|half an hour|meia hora|demi-heure|une demi heure)\b""")
+    private val AND_HALF = Regex("""\b(?:y media|and a half|e meia|et demie)\b""")
+    private val AND_QUARTER = Regex("""\b(?:y cuarto|e um quarto|et quart)\b""")
     private val HOUR_AND_HALF = Regex("""\bhora y media\b""")
     private val ONE_UNIT = Regex("""\b(?:una|un)\s+(hora|minuto|segundo)\b""")
     private val POLITE_START = Regex(
@@ -290,7 +297,7 @@ object CommandParser {
 
     /** true = sí, false = no, null = no se entiende. Un "no" gana a cualquier "sí"; frases largas no cuentan. */
     fun affirmation(utterance: String): Boolean? {
-        val words = fold(utterance).split(Regex("""[^a-z0-9']+""")).filter { it.isNotEmpty() }
+        val words = fold(utterance).split(NON_WORD_SPLIT).filter { it.isNotEmpty() }
         if (words.isEmpty() || words.size > 4) return null
         if (words.any { it in NO }) return false
         if (words.any { it in YES }) return true
@@ -452,7 +459,7 @@ object CommandParser {
 
     private fun durationSeconds(folded: String): Int {
         var total = 0
-        if (Regex("""\b(?:media hora|half an hour|meia hora|demi-heure|une demi heure)\b""").containsMatchIn(folded)) total += 1800
+        if (HALF_HOUR.containsMatchIn(folded)) total += 1800
         if (HOUR_AND_HALF.containsMatchIn(folded)) total += 1800
         for (m in ONE_UNIT.findAll(folded)) {
             total += when (m.groupValues[1]) {
@@ -481,8 +488,8 @@ object CommandParser {
         var minute = m.groupValues[2].toIntOrNull() ?: 0
         val rest = folded.substring(m.range.last + 1)
         when {
-            Regex("""\b(?:y media|and a half|e meia|et demie)\b""").containsMatchIn(rest) -> minute = 30
-            Regex("""\b(?:y cuarto|e um quarto|et quart)\b""").containsMatchIn(rest) -> minute = 15
+            AND_HALF.containsMatchIn(rest) -> minute = 30
+            AND_QUARTER.containsMatchIn(rest) -> minute = 15
         }
         val period = m.groupValues[3].ifEmpty { rest }
         if (EVENING.containsMatchIn(period) && hour < 12) hour += 12

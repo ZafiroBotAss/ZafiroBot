@@ -125,6 +125,33 @@ class MessageLogTest {
     }
 
     @Test
+    fun dedupeAndEditMatchReferenceOnTrickyCases() {
+        val log = MessageLog()
+        val base = now - 100_000
+        assertTrue(log.add(StoredMessage("Ana Demo", "Ana", "Hola  Mundo", base), now))
+        // Mismo mensaje tras normalizar (espacios, mayúsculas, saltos), dentro y en el borde de NEAR_MS.
+        assertFalse(log.add(StoredMessage(" ana  demo ", "ANA", "hola\nmundo", base + NEAR_MS), now))
+        assertFalse(log.add(StoredMessage("Ana Demo", "Ana", "HOLA MUNDO", base - NEAR_MS), now))
+        // Un ms fuera de la ventana: mensaje distinto.
+        assertTrue(log.add(StoredMessage("Ana Demo", "Ana", "Hola Mundo", base + NEAR_MS + 1), now))
+        // Misma hora exacta, otro texto: edición (reemplaza, no añade).
+        assertTrue(log.add(StoredMessage("ana demo", "ana", "Adios", base), now))
+        assertEquals(listOf("Adios", "Hola Mundo"), log.snapshot(now).map { it.text })
+        // Misma hora exacta pero otro autor o chat: no es edición, es nuevo.
+        assertTrue(log.add(StoredMessage("Ana Demo", "Leo", "Otro", base), now))
+        assertTrue(log.add(StoredMessage("Otro chat", "Ana", "Otro", base), now))
+        assertEquals(4, log.snapshot(now).size)
+        // Cerca en hora pero texto distinto y hora distinta: nuevo.
+        assertTrue(log.add(StoredMessage("Ana Demo", "Ana", "Adios!", base + 1), now))
+        assertEquals(5, log.snapshot(now).size)
+        // Tras recargar del disco el resultado es el mismo.
+        val reload = MessageLog()
+        reload.replaceAll(log.snapshot(now), now)
+        assertFalse(reload.add(StoredMessage("ANA DEMO", "ana", " adios ", base + 2000), now))
+        assertEquals(5, reload.snapshot(now).size)
+    }
+
+    @Test
     fun threadSafe() {
         val log = MessageLog()
         val pool = Executors.newFixedThreadPool(8)

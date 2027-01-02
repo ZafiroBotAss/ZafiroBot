@@ -18,16 +18,21 @@ class ZafiroApplication : Application() {
         private set
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
         runCatching { com.dremarc.zafiro.data.localai.LocalAi.shared(this) }
-        ReminderPlanner.schedule(this)
-        runCatching {
-            com.dremarc.zafiro.data.update.UpdateNoticeScheduler.apply(this, com.dremarc.zafiro.data.update.UpdateNoticePrefs(this).enabled)
+        // Nada de esto hace falta para pintar la primera pantalla: fuera del hilo principal.
+        val shortcutLabel = tr("Hablar con Zafiro")
+        bgScope.launch {
+            runCatching { ReminderPlanner.schedule(this@ZafiroApplication) }
+            runCatching {
+                com.dremarc.zafiro.data.update.UpdateNoticeScheduler.apply(this@ZafiroApplication, com.dremarc.zafiro.data.update.UpdateNoticePrefs(this@ZafiroApplication).enabled)
+            }
+            runCatching { QuickAccess.publishShortcut(this@ZafiroApplication, shortcutLabel) }
         }
-        QuickAccess.publishShortcut(this, tr("Hablar con Zafiro"))
         // Si activaste «Despertar con Zafiro», vuelve a escuchar al abrirse la app.
         runCatching { com.dremarc.zafiro.wake.WakeWord.startIfEnabled(this) }
         val system = SystemPhoneControl(this)
