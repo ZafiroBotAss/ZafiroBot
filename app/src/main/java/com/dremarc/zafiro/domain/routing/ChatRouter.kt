@@ -37,7 +37,11 @@ object ResponseMarks {
 
     const val PHONE = "\n\n_con datos de tu teléfono_"
 
-    fun usedLocalData(text: String): Boolean = text.contains(NOTES.trim()) || text.contains(PHONE.trim())
+    /** La respuesta de la IA del teléfono llevó mensajes de WhatsApp guardados: no sale del teléfono. */
+    const val WHATSAPP = "\n\n_con mensajes de WhatsApp_"
+
+    fun usedLocalData(text: String): Boolean =
+        text.contains(NOTES.trim()) || text.contains(PHONE.trim()) || text.contains(WHATSAPP.trim())
 
     fun withoutNotes(history: List<ChatMessage>): List<ChatMessage> = history.map {
         if (it.role == Role.ASSISTANT && usedLocalData(it.text)) it.copy(text = "…") else it

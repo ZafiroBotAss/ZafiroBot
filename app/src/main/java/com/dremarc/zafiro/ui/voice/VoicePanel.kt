@@ -218,6 +218,9 @@ fun VoicePanel(
                     Icon(Icons.Filled.Close, contentDescription = tr("Cerrar"))
                 }
             }
+            // Sin internet: una etiqueta pequeña; todo lo que se puede hacer en el teléfono sigue funcionando.
+            val online by remember { com.dremarc.zafiro.data.net.OnlineState.get(context).online }.collectAsStateWithLifecycle()
+            if (!online) com.dremarc.zafiro.ui.voice.OfflineBadge()
             if (hint != null) GuideHintCard(phrase = hint, modifier = Modifier.padding(top = Spacing.xs))
             Row(
                 Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = Spacing.sm),

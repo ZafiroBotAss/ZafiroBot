@@ -33,14 +33,62 @@ object SpeechEnginePlan {
      * Orden de motores a probar. Si el elegido no está listo se salta, y el del sistema queda
      * siempre al final para que la voz nunca se quede muda.
      */
-    fun order(choice: SpeechChoice, sdkInt: Int, onDeviceAvailable: Boolean, voskReady: Boolean): List<SpeechEngine> {
+    fun order(
+        choice: SpeechChoice,
+        sdkInt: Int,
+        onDeviceAvailable: Boolean,
+        voskReady: Boolean,
+        online: Boolean = true,
+    ): List<SpeechEngine> {
         val phoneOk = sdkInt >= ON_DEVICE_MIN_SDK && onDeviceAvailable
         val first = when (choice) {
-            SpeechChoice.SYSTEM -> emptyList()
-            SpeechChoice.PHONE_OFFLINE -> listOfNotNull(SpeechEngine.PHONE_OFFLINE.takeIf { phoneOk }, SpeechEngine.VOSK.takeIf { voskReady })
+            // Sin internet el del sistema falla (salvo paquete de idioma): primero los de sin conexión.
+            SpeechChoice.SYSTEM -> if (online) emptyList() else offlineEngines(sdkInt, onDeviceAvailable, voskReady)
+            SpeechChoice.PHONE_OFFLINE -> offlineEngines(sdkInt, onDeviceAvailable, voskReady)
             SpeechChoice.VOSK -> listOfNotNull(SpeechEngine.VOSK.takeIf { voskReady }, SpeechEngine.PHONE_OFFLINE.takeIf { phoneOk })
         }
         return first + SpeechEngine.SYSTEM
+    }
+
+    /** Motores sin conexión listos, el del teléfono primero. */
+    fun offlineEngines(sdkInt: Int, onDeviceAvailable: Boolean, voskReady: Boolean): List<SpeechEngine> =
+        listOfNotNull(
+            SpeechEngine.PHONE_OFFLINE.takeIf { sdkInt >= ON_DEVICE_MIN_SDK && onDeviceAvailable },
+            SpeechEngine.VOSK.takeIf { voskReady },
+        )
+
+    /** Errores de red de un reconocedor (sin conexión, tiempo agotado, servidor caído). */
+    fun isNetworkError(errorCode: Int): Boolean =
+        errorCode in setOf(ERROR_NETWORK_TIMEOUT, ERROR_NETWORK, ERROR_SERVER, ERROR_SERVER_DISCONNECTED)
+
+    /**
+     * El del sistema falló por la red antes de oír nada: motores sin conexión que aún no estaban en
+     * [order] y se pueden probar ahora, aunque el usuario haya elegido el del sistema. Vacío si no aplica.
+     */
+    fun rescueAfterNetworkError(
+        order: List<SpeechEngine>,
+        current: SpeechEngine,
+        errorCode: Int,
+        heardSomething: Boolean,
+        sdkInt: Int,
+        onDeviceAvailable: Boolean,
+        voskReady: Boolean,
+    ): List<SpeechEngine> =
+        if (current == SpeechEngine.SYSTEM && !heardSomething && isNetworkError(errorCode)) {
+            offlineEngines(sdkInt, onDeviceAvailable, voskReady).filter { it !in order }
+        } else {
+            emptyList()
+        }
+
+    /**
+     * Etiqueta de idioma a pedir al reconocedor del teléfono: la instalada que coincide con
+     * [wanted] (exacta si existe, si no la primera del mismo idioma: es-PE pide es-ES si solo esa está).
+     */
+    fun installedTag(installed: List<String>, wanted: String): String? {
+        val norm = { t: String -> t.replace('_', '-') }
+        installed.firstOrNull { norm(it).equals(norm(wanted), ignoreCase = true) }?.let { return norm(it) }
+        val lang = wanted.substringBefore('-').substringBefore('_').lowercase()
+        return installed.firstOrNull { it.substringBefore('-').substringBefore('_').lowercase() == lang }?.let(norm)
     }
 
     /**
@@ -63,10 +111,12 @@ object SpeechEnginePlan {
     // Mismos valores que SpeechRecognizer.ERROR_*, copiados para probar sin Android.
     const val ERROR_NETWORK_TIMEOUT = 1
     const val ERROR_NETWORK = 2
+    const val ERROR_SERVER = 4
     const val ERROR_CLIENT = 5
     const val ERROR_SPEECH_TIMEOUT = 6
     const val ERROR_NO_MATCH = 7
     const val ERROR_INSUFFICIENT_PERMISSIONS = 9
+    const val ERROR_SERVER_DISCONNECTED = 11
 }
 
 /** Lee lo que devuelve Vosk: {"partial": "..."} mientras hablas y {"text": "..."} al terminar. */

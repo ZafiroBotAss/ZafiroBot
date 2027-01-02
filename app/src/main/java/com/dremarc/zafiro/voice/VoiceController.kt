@@ -114,11 +114,15 @@ class VoiceController(
     private val onStep: (WelcomeStep) -> Unit = {},
     /** Guía de bienvenida: solo para las respuestas fijas (antes de elegir IA). */
     private val welcome: WelcomeProgress? = null,
+    /** Lo que funciona sin IA ni internet: comprobación de red, respuestas locales, WhatsApp por voz, Radar guardado. */
+    private val offline: com.dremarc.zafiro.voice.offline.OfflineServices? = null,
 ) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val actions = PhoneActions(app, phone = phone, reminders = reminders, pendingAnswer = phoneContext?.let { it::pendingAnswer })
+    private val actions = PhoneActions(app, phone = phone, reminders = reminders, pendingAnswer = phoneContext?.let { it::pendingAnswer }, offline = offline)
+
+    private fun isOnline(): Boolean = offline?.online?.invoke() ?: true
     private val contacts = ContactResolver(app)
     private val gate = ConfirmationGate()
 
@@ -495,6 +499,14 @@ class VoiceController(
                 finish(heard, text, ok = true, speak = true, command = VoiceCommand.Reply(text), private = false)
                 return
             }
+            // Sin internet: clima, dólar y feriado salen de lo último que guardó el Radar, con su hora.
+            if (!isOnline()) {
+                com.dremarc.zafiro.voice.offline.OfflinePolicy.savedQuestion(heard)?.let { kind ->
+                    val text = com.dremarc.zafiro.voice.offline.OfflinePolicy.savedAnswer(kind, offline?.savedBriefing?.invoke(), System.currentTimeMillis())
+                    finish(heard, text, ok = true, speak = true, command = VoiceCommand.Reply(text), private = false)
+                    return
+                }
+            }
         }
         val command = when {
             local == null -> askAi(heard)
@@ -510,6 +522,22 @@ class VoiceController(
         var command = parsed
         if (command is VoiceCommand.ModMacro) {
             runMacro(heard, command)
+            return
+        }
+        // Sin internet: lo que necesita la red se dice al instante, sin esperar a nadie.
+        if (!isOnline() && com.dremarc.zafiro.voice.offline.OfflinePolicy.needsInternet(command)) {
+            finish(heard, com.dremarc.zafiro.voice.offline.OfflinePolicy.needsInternetMessage(), ok = false, speak = true, private = false)
+            return
+        }
+        // «Responde a X que …»: solo se prepara; pasa por la confirmación normal y la persona pulsa Enviar.
+        if (command is VoiceCommand.WhatsAppVoice && command.command is com.dremarc.zafiro.data.whatsapp.voice.WhatsAppVoiceCommand.ReplyTo) {
+            val answer = offline?.whatsApp?.invoke(command.command)
+            val plan = answer?.reply
+            if (plan != null) {
+                dispatch(heard, VoiceCommand.SendMessage(MessageChannel.WHATSAPP, plan.chatTitle, plan.text), fix = false)
+            } else {
+                finish(heard, answer?.spoken?.takeIf { it.isNotBlank() } ?: tr("No pude leer WhatsApp ahora."), ok = answer != null, speak = true, command = command)
+            }
             return
         }
         if (fix) {

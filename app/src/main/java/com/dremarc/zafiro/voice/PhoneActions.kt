@@ -78,6 +78,8 @@ class PhoneActions(
     private val pendingAnswer: (suspend () -> String)? = null,
     /** Resultado de la comprobación posterior de la música; solo para el registro, nunca se dice en voz alta. */
     private val onPlaybackChecked: (Boolean) -> Unit = { Log.d("PhoneActions", "playback check: confirmed=$it") },
+    /** Hora, fecha, batería, cuentas y WhatsApp por voz: se cumplen en el teléfono, sin IA. */
+    private val offline: com.dremarc.zafiro.voice.offline.OfflineServices? = null,
 ) {
 
     /** Solo acepta salidas de [ConfirmationGate]; llamadas y mensajes exigen confirmación explícita. */
@@ -115,6 +117,36 @@ class PhoneActions(
         is VoiceCommand.Unknown -> ActionResult(false, tr("No he entendido la orden."))
         is VoiceCommand.ModMacro -> runMacro(command, ConfirmationGate(), confirm = { false })
         is VoiceCommand.AppControl -> appControl(command)
+        is VoiceCommand.Stopwatch -> stopwatch(command.action)
+        is VoiceCommand.LocalAsk -> localAsk(command)
+        is VoiceCommand.WhatsAppVoice -> whatsAppVoice(command)
+    }
+
+    private fun stopwatch(action: com.dremarc.zafiro.voice.stopwatch.StopwatchCommand): ActionResult {
+        val watch = com.dremarc.zafiro.voice.stopwatch.StopwatchController(context)
+        val result = when (action) {
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.START -> watch.start()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.PAUSE -> watch.pause()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.RESUME -> watch.resume()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.RESET -> watch.reset()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.STOP -> watch.stop()
+            com.dremarc.zafiro.voice.stopwatch.StopwatchCommand.STATUS -> watch.status()
+        }
+        return ActionResult(true, result.message)
+    }
+
+    private suspend fun localAsk(command: VoiceCommand.LocalAsk): ActionResult {
+        val text = offline?.localAnswer?.invoke(command.question).orEmpty()
+        return if (text.isBlank()) ActionResult(false, tr("No pude responder eso en el teléfono.")) else ActionResult(true, text)
+    }
+
+    private suspend fun whatsAppVoice(command: VoiceCommand.WhatsAppVoice): ActionResult {
+        val answer = offline?.whatsApp?.invoke(command.command)
+        return if (answer == null || answer.spoken.isBlank()) {
+            ActionResult(false, tr("No pude leer WhatsApp ahora."))
+        } else {
+            ActionResult(true, answer.spoken)
+        }
     }
 
     private fun launch(intent: Intent): Boolean = try {

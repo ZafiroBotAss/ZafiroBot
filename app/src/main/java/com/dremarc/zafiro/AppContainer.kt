@@ -37,6 +37,7 @@ import com.dremarc.zafiro.data.remote.AnthropicAssistantRepository
 import com.dremarc.zafiro.data.routing.RoutingAssistantRepository
 import com.dremarc.zafiro.data.settings.EncryptedSettingsStore
 import com.dremarc.zafiro.data.settings.VoiceKeyStore
+import com.dremarc.zafiro.data.whatsapp.voice.voiceSnapshot
 import com.dremarc.zafiro.data.update.AppUpdater
 import com.dremarc.zafiro.data.usage.UsageLog
 import com.dremarc.zafiro.data.usage.UsageStore
@@ -124,6 +125,8 @@ class AppContainer(context: Context) {
             free = LocalNotesStream(
                 OpenAiCompatibleClient(httpClient),
                 recall = { noteMemory.recall(it) },
+                // Mensajes de WhatsApp guardados: solo si el interruptor está encendido y solo en la rama LOCAL.
+                whatsapp = { question -> whatsApp.localContext(question) },
                 phone = { request, previous ->
                     if (NativeLocal.engine != null && LocalAi.shared(appContext).state.value.phoneData) {
                         localPhone.snapshot(request, previous, toolsActive = false)
@@ -134,6 +137,8 @@ class AppContainer(context: Context) {
             ),
             openCode = OpenCodeAssistantRepository(proot),
             clock = SystemClock::elapsedRealtime,
+            // Sin internet no se prueba ninguna IA en la nube.
+            online = { com.dremarc.zafiro.data.net.OnlineState.get(appContext).isOnline() },
             web = object : WebEscalation {
                 private val local get() = LocalAi.shared(appContext)
                 override fun wanted(userText: String) =
@@ -253,13 +258,34 @@ class AppContainer(context: Context) {
         terminalKeys(settingsRepository.settings.value)
     }
     val radar = RadarController(context.applicationContext, httpClient) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
-    val whatsApp = WhatsAppController(context.applicationContext) { ClaudeCodeAssistantRepository(proot).tracked(usage) }
+    val whatsApp = WhatsAppController(context.applicationContext, claudeCode = { ClaudeCodeAssistantRepository(proot).tracked(usage) })
     /** Control del teléfono (accesibilidad); el integrador asigna aquí la implementación real. */
     @Volatile var phoneControl: PhoneControl = NoOpPhoneControl
     val mods: ModRepository by lazy { ModStore(context.applicationContext) }
     val modRegistry = ModRegistry { mods.state.value }
+    /** Lo que la voz hace sin IA ni internet: hora y cuentas, cronómetro, WhatsApp guardado y el último Radar. */
+    val offlineServices: com.dremarc.zafiro.voice.offline.OfflineServices by lazy {
+        val answers = com.dremarc.zafiro.voice.local.LocalAnswerService(
+            context.applicationContext,
+            contextSettings,
+            readEvents = { now, zone -> (phoneContext as com.dremarc.zafiro.phonecontext.AndroidPhoneContext).events(now, zone) },
+        )
+        com.dremarc.zafiro.voice.offline.OfflineServices(
+            online = { com.dremarc.zafiro.data.net.OnlineState.get(context.applicationContext).isOnline() },
+            localAnswer = { question -> answers.ask(question).text },
+            whatsApp = { command ->
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.dremarc.zafiro.data.whatsapp.voice.WhatsAppVoiceReader.answer(
+                        command,
+                        whatsApp.voiceSnapshot(),
+                    )
+                }
+            },
+            savedBriefing = { radar.data.value.briefing },
+        )
+    }
     private val voiceLazy = lazy {
-        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker, onStep = welcome::complete, welcome = welcome)
+        VoiceController(context.applicationContext, assistantRepository, settingsRepository, { phoneControl }, mods = modRegistry, reminders = reminders, phoneContext = phoneContext, speaker = ::voiceSpeaker, onStep = welcome::complete, welcome = welcome, offline = offlineServices)
     }
     val voice: VoiceController by voiceLazy
 

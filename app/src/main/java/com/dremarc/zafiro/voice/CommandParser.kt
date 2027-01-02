@@ -1,6 +1,9 @@
 package com.dremarc.zafiro.voice
 
 import com.dremarc.zafiro.data.voice.SpanishNumbers
+import com.dremarc.zafiro.data.whatsapp.voice.WhatsAppVoicePhrases
+import com.dremarc.zafiro.voice.local.LocalQuestions
+import com.dremarc.zafiro.voice.stopwatch.StopwatchPhrases
 import com.dremarc.zafiro.i18n.tr
 import java.text.Normalizer
 
@@ -318,6 +321,11 @@ object CommandParser {
         if (folded.isBlank()) return null
         if (QUIET.matches(folded)) return VoiceCommand.Reply(tr("Vale"))
 
+        // Órdenes que se cumplen en el teléfono, sin IA y sin internet.
+        StopwatchPhrases.parse(text)?.let { return VoiceCommand.Stopwatch(it) }
+        WhatsAppVoicePhrases.parse(text)?.let { return VoiceCommand.WhatsAppVoice(it) }
+        LocalQuestions.parse(text)?.let { return VoiceCommand.LocalAsk(it) }
+
         fun MatchResult.group(i: Int): String = original.substring(groups[i]!!.range).trim().trim { it in ".,!?¿¡\"'«» " }
 
         if (LIST_APPS.containsMatchIn(folded)) return VoiceCommand.ListApps
@@ -489,8 +497,12 @@ object ChatCommands {
     private const val MAX_APP_WORDS = 4
 
     fun matches(text: String): Boolean {
-        if (text.contains('\n') || text.contains('?')) return false
-        return when (val command = CommandParser.parse(text)) {
+        if (text.contains('\n')) return false
+        val command = CommandParser.parse(text)
+        // Cronómetro, hora, fecha, batería, cuentas y WhatsApp se responden en el teléfono, también con «?».
+        if (command is VoiceCommand.Stopwatch || command is VoiceCommand.LocalAsk || command is VoiceCommand.WhatsAppVoice) return true
+        if (text.contains('?')) return false
+        return when (command) {
             is VoiceCommand.OpenApp -> command.name.split(' ').size <= MAX_APP_WORDS
             is VoiceCommand.SendMessage, is VoiceCommand.Call -> true
             else -> false

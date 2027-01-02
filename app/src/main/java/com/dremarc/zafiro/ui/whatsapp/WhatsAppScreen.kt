@@ -33,6 +33,11 @@ import com.dremarc.zafiro.ui.common.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -100,12 +105,14 @@ fun WhatsAppScreen(whatsApp: WhatsAppController, onBack: () -> Unit) {
                 }
                 MutedText(
                     tr(
-                        "Los mensajes no se guardan. Solo van a Claude cuando pulsas Resumir o Redactar. " +
+                        "Los mensajes se guardan solo en este teléfono. Solo van a Claude cuando pulsas Resumir o Redactar. " +
                             "Nada se envía sin tu confirmación.",
                     ),
                 )
             }
             if (!state.enabled) return@Column
+
+            SavedMessagesSection(whatsApp, state.saved.count, state.saved.oldestAt, state.localAi)
 
             if (!hasAccess) {
                 SectionCard {
@@ -249,4 +256,56 @@ private fun appInfo(context: Context) =
 
 private fun open(context: Context, intent: Intent) {
     runCatching { context.startActivity(intent) }
+}
+
+/** «Mensajes guardados»: cuántos hay, desde cuándo, cuánto duran y cómo borrarlos. Componentes planos. */
+@Composable
+private fun SavedMessagesSection(whatsApp: WhatsAppController, count: Int, since: Long?, localAi: Boolean) {
+    var confirmingClear by remember { mutableStateOf(false) }
+    // El almacén se abre fuera del hilo principal.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { whatsApp.refreshSaved() } }
+    SectionCard(title = tr("Mensajes guardados")) {
+        Text(
+            if (count == 0 || since == null) tr("Todavía no hay mensajes guardados.")
+            else tr("{0} mensajes guardados, desde el {1}.", count, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(since))),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        MutedText(
+            tr(
+                "Se guardan solo en este teléfono, cifrados. Se borran solos a los 7 días o al pasar de 500. " +
+                    "No se suben a internet ni entran en las copias de seguridad. No puedo leer los chats viejos.",
+            ),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Text(
+                tr("Dejar que la IA del teléfono lea mis mensajes guardados"),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = localAi, onCheckedChange = whatsApp::setLocalAi)
+        }
+        MutedText(tr("Solo la IA que corre dentro del teléfono (Qwen). Nunca una IA de internet."))
+        OutlinedButton(
+            onClick = { confirmingClear = true },
+            enabled = count > 0,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(tr("Borrar mensajes guardados")) }
+    }
+    if (confirmingClear) {
+        AlertDialog(
+            onDismissRequest = { confirmingClear = false },
+            title = { Text(tr("¿Borrar los mensajes guardados?")) },
+            text = { Text(tr("Se borran de este teléfono y no se pueden recuperar.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingClear = false
+                    whatsApp.clearSaved()
+                }) { Text(tr("Borrar")) }
+            },
+            dismissButton = { TextButton(onClick = { confirmingClear = false }) { Text(tr("Cancelar")) } },
+        )
+    }
 }

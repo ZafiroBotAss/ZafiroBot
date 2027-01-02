@@ -10,11 +10,6 @@ class VoiceQuestionsTest {
     @Test
     fun ordinaryQuestionsReachTheAi() {
         listOf(
-            "la raíz cuadrada de 10",
-            "¿Cuál es la raíz cuadrada de 10?",
-            "Zafiro, dime la raíz cuadrada de 10",
-            "¿Puedes decirme la raíz cuadrada de 10?",
-            "cuánto es 15 por 8",
             "what is the square root of 10",
             "qual é a raiz quadrada de 10",
             "quelle est la racine carrée de 10",
@@ -30,6 +25,23 @@ class VoiceQuestionsTest {
             "qué es un temporizador",
             "cómo funciona una alarma de humo",
         ).forEach { assertNull(it, CommandParser.parse(it)) }
+    }
+
+    @Test
+    fun simpleMathIsAnsweredOnThePhoneNotByTheAi() {
+        listOf("la raíz cuadrada de 10", "cuánto es 15 por 8").forEach {
+            val command = CommandParser.parse(it)
+            assertTrue("$it -> $command", command is VoiceCommand.LocalAsk)
+        }
+        // Formas más largas: o las responde el teléfono o llegan a la IA, pero nunca son una acción.
+        listOf(
+            "¿Cuál es la raíz cuadrada de 10?",
+            "Zafiro, dime la raíz cuadrada de 10",
+            "¿Puedes decirme la raíz cuadrada de 10?",
+        ).forEach {
+            val command = CommandParser.parse(it)
+            assertTrue("$it -> $command", command == null || command is VoiceCommand.LocalAsk)
+        }
     }
 
     @Test
