@@ -1655,5 +1655,14 @@
   "Solo puedo leer lo que me llegó desde que activaste esto, no los chats viejos.": "Só posso ler o que chegou desde que ativou isto, não as conversas antigas.",
   "Todavía no he guardado mensajes de WhatsApp.": "Ainda não guardei mensagens do WhatsApp.",
   "No hay mensajes de WhatsApp guardados.": "Não há mensagens do WhatsApp guardadas.",
-  "No encuentro un chat de {0} entre los mensajes guardados.": "Não encontro uma conversa com {0} nas mensagens guardadas."
+  "No encuentro un chat de {0} entre los mensajes guardados.": "Não encontro uma conversa com {0} nas mensagens guardadas.",
+  "Zafiro no toca esa app ({0}). Es una app sensible.": "O Zafiro não mexe nesse app ({0}). É um app sensível.",
+  "Mientras esté abierta, Zafiro no mira la pantalla.": "Enquanto estiver aberto, o Zafiro não olha para a tela.",
+  "Apps sensibles": "Apps sensíveis",
+  "Mientras una de estas apps esté abierta, Zafiro no lee la pantalla ni toca nada. Se reanuda al salir.": "Enquanto um destes apps estiver aberto, o Zafiro não lê a tela nem toca em nada. Volta ao normal quando você sai.",
+  "Ojo: algunos bancos no se abren si hay cualquier servicio de accesibilidad activo. Este modo no puede cambiarlo.": "Atenção: alguns bancos não abrem se houver qualquer serviço de acessibilidade ativo. Este modo não pode mudar isso.",
+  "No hay ninguna app en la lista.": "Não há nenhum app na lista.",
+  "Quitar {0}": "Remover {0}",
+  "Añadir app": "Adicionar app",
+  "Restaurar las detectadas": "Restaurar as detectadas"
 }

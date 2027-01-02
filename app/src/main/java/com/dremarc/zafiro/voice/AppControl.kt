@@ -2,6 +2,7 @@ package com.dremarc.zafiro.voice
 
 import com.dremarc.zafiro.i18n.tr
 import com.dremarc.zafiro.system.AppAccess
+import com.dremarc.zafiro.system.SensitiveAppsPolicy
 import com.dremarc.zafiro.system.SensitiveStepPolicy
 import com.dremarc.zafiro.system.TextNormalizer
 import kotlinx.coroutines.delay
@@ -289,6 +290,7 @@ class AppControlRunner(
         return when (screen.access(active)) {
             AppAccess.ALLOWED -> null
             AppAccess.BLOCKED -> tr("Por seguridad no controlo {0}.", app)
+            AppAccess.SENSITIVE -> SensitiveAppsPolicy.refusal(app)
             AppAccess.NOT_IN_LIST, AppAccess.NO_APP -> tr("{0} no está en tu lista de apps permitidas.", app)
         }
     }

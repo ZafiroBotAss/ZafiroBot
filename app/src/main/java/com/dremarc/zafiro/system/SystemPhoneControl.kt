@@ -34,7 +34,9 @@ class SystemPhoneControl(context: Context) : PhoneControl {
 
     override fun readNotifications(): List<VoiceNotification> =
         if (!canReadNotifications) emptyList()
-        else NotificationStore.buffer.snapshot().map { VoiceNotification(it.app, it.title, it.text, it.timeMillis) }
+        else NotificationStore.buffer.snapshot()
+            .filterNot { SensitiveAppsStore.get(app).shouldIgnoreNotification(it.packageName) }
+            .map { VoiceNotification(it.app, it.title, it.text, it.timeMillis) }
 
     override suspend fun sendMessageViaApp(packageName: String, contact: String, message: String, confirmedSend: Boolean): Boolean =
         SystemBridge.sendMessageViaApp(app, packageName, contact, message, confirmedSend).status.let {

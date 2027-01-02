@@ -1655,5 +1655,14 @@
   "Solo puedo leer lo que me llegó desde que activaste esto, no los chats viejos.": "I can only read what arrived since you turned this on, not old chats.",
   "Todavía no he guardado mensajes de WhatsApp.": "I haven't saved any WhatsApp messages yet.",
   "No hay mensajes de WhatsApp guardados.": "No saved WhatsApp messages.",
-  "No encuentro un chat de {0} entre los mensajes guardados.": "I can't find a chat with {0} in the saved messages."
+  "No encuentro un chat de {0} entre los mensajes guardados.": "I can't find a chat with {0} in the saved messages.",
+  "Zafiro no toca esa app ({0}). Es una app sensible.": "Zafiro won't touch that app ({0}). It's a sensitive app.",
+  "Mientras esté abierta, Zafiro no mira la pantalla.": "While it's open, Zafiro doesn't look at the screen.",
+  "Apps sensibles": "Sensitive apps",
+  "Mientras una de estas apps esté abierta, Zafiro no lee la pantalla ni toca nada. Se reanuda al salir.": "While one of these apps is open, Zafiro doesn't read the screen or touch anything. It resumes when you leave.",
+  "Ojo: algunos bancos no se abren si hay cualquier servicio de accesibilidad activo. Este modo no puede cambiarlo.": "Note: some banks won't open if any accessibility service is on. This mode can't change that.",
+  "No hay ninguna app en la lista.": "There are no apps in the list.",
+  "Quitar {0}": "Remove {0}",
+  "Añadir app": "Add app",
+  "Restaurar las detectadas": "Restore detected apps"
 }

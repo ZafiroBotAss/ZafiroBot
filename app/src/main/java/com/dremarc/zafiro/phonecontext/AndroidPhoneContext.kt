@@ -18,6 +18,7 @@ import com.dremarc.zafiro.voice.VoicePersona
 import com.dremarc.zafiro.reminders.ReminderService
 import com.dremarc.zafiro.system.NotificationInfo
 import com.dremarc.zafiro.system.NotificationStore
+import com.dremarc.zafiro.system.SensitiveAppsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -87,7 +88,10 @@ class AndroidPhoneContext(
     private inline fun <T> read(fallback: T, block: () -> T): T = runCatching(block).getOrDefault(fallback)
 
     private fun notifications(): List<NotificationInfo>? =
-        if (NotificationStore.isConnected.value) NotificationStore.buffer.snapshot() else null
+        if (NotificationStore.isConnected.value) {
+            val sensitive = SensitiveAppsStore.get(app)
+            NotificationStore.buffer.snapshot().filterNot { sensitive.shouldIgnoreNotification(it.packageName) }
+        } else null
 
     private fun battery(): BatteryInfo? {
         val intent = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null

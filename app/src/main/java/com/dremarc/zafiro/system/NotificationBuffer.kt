@@ -40,7 +40,7 @@ class NotificationBuffer(private val capacity: Int = 50) {
     fun clear() = entries.clear()
 }
 
-/** Criterio de qué notificaciones se guardan. */
+/** Criterio de qué notificaciones se guardan. Las de apps sensibles (lista del usuario) nunca. */
 object NotificationFilter {
     private val IGNORED_CATEGORIES = setOf("service", "sys", "progress", "transport", "call", "alarm")
 
@@ -50,7 +50,10 @@ object NotificationFilter {
         ongoing: Boolean,
         groupSummary: Boolean,
         category: String?,
-    ): Boolean = packageName != ownPackage &&
+        sensitive: Set<String> = emptySet(),
+        sensitiveSeeded: Boolean = true,
+    ): Boolean = !SensitiveAppsPolicy.shouldIgnoreNotification(packageName, sensitive, sensitiveSeeded) &&
+        packageName != ownPackage &&
         packageName != "android" &&
         !ongoing && !groupSummary &&
         category !in IGNORED_CATEGORIES
