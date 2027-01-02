@@ -163,7 +163,7 @@ fun ConversationDrawer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(ZIcons.Gem, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.dremarc.zafiro.R.drawable.logo_zafiro), contentDescription = null, modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)))
                 Text("Zafiro", style = MaterialTheme.typography.headlineSmall)
             }
             GlowButton(

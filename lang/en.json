@@ -1664,5 +1664,7 @@
   "No hay ninguna app en la lista.": "There are no apps in the list.",
   "Quitar {0}": "Remove {0}",
   "Añadir app": "Add app",
-  "Restaurar las detectadas": "Restore detected apps"
+  "Restaurar las detectadas": "Restore detected apps",
+  "Nuevo modo para apps sensibles: con un banco o billetera abierto, Zafiro no lee ni toca nada": "New sensitive-apps mode: with a bank or wallet app open, Zafiro reads and touches nothing",
+  "Nuevo icono y logo: los dos guppys a lápiz sobre fondo negro": "New icon and logo: the two pencil guppies on a black background"
 }
