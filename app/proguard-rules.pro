@@ -27,3 +27,6 @@
 -dontwarn java.awt.**
 
 -keep class com.dremarc.zafiro.data.localai.ForceStopService { *; }
+
+# Tink (EncryptedSharedPreferences) referencia anotaciones de errorprone que no vienen en la APK.
+-dontwarn com.google.errorprone.annotations.**

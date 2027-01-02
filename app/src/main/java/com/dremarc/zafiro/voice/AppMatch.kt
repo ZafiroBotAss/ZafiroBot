@@ -11,8 +11,19 @@ object AppMatcher {
     private const val LONG_FUZZY_LENGTH = 6
     private const val MAX_OPTIONS = 3
 
-    fun resolve(name: String, apps: List<Pair<String, String>>): AppMatch {
+    private class Cached(val snapshot: List<Pair<String, String>>, val folded: List<Pair<Pair<String, String>, String>>)
+
+    @Volatile private var cached: Cached? = null
+
+    private fun foldedFor(apps: List<Pair<String, String>>): List<Pair<Pair<String, String>, String>> {
+        cached?.let { if (it.snapshot == apps) return it.folded }
         val folded = apps.map { it to fold(it.first) }
+        cached = Cached(ArrayList(apps), folded)
+        return folded
+    }
+
+    fun resolve(name: String, apps: List<Pair<String, String>>): AppMatch {
+        val folded = foldedFor(apps)
         val raw = fold(name).trim()
         if (raw.isEmpty()) return AppMatch.None
         if (AppAliases.isWeak(name)) return weak(name, raw, folded)

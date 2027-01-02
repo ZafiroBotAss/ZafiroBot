@@ -46,24 +46,32 @@ class MessageLog(
     val maxCount: Int = DEFAULT_MAX_COUNT,
 ) {
     private val lock = Any()
-    private val items = ArrayList<StoredMessage>() // ordenado por hora, el más viejo primero
+    private val items = ArrayList<Entry>() // ordenado por hora, el más viejo primero
+
+    /** Mensaje guardado con sus claves normalizadas calculadas una sola vez (y solo si hacen falta). */
+    private class Entry(val msg: StoredMessage) {
+        val at: Long get() = msg.at
+        val chatKey: String by lazy(LazyThreadSafetyMode.NONE) { normKey(msg.chat) }
+        val senderKey: String by lazy(LazyThreadSafetyMode.NONE) { normKey(msg.sender) }
+        val textKey: String by lazy(LazyThreadSafetyMode.NONE) { normKey(msg.text) }
+    }
 
     /** True si el registro cambió (mensaje nuevo o mensaje editado). */
     fun add(message: StoredMessage, now: Long): Boolean = synchronized(lock) {
         val clean = tidy(message, now) ?: return false
         if (clean.at < now - maxAgeMs) return false
-        if (items.any { sameMessage(it, clean) }) return false
+        val entry = Entry(clean)
+        // Primero la comparación de hora (barata); las claves solo se miran si la hora encaja.
+        if (items.any { kotlin.math.abs(it.at - clean.at) <= NEAR_MS && it.chatKey == entry.chatKey && it.senderKey == entry.senderKey && it.textKey == entry.textKey }) return false
         // Mensaje editado: mismo chat, autor y hora exacta, otro texto.
-        val edited = items.indexOfFirst {
-            it.at == clean.at && normKey(it.chat) == normKey(clean.chat) && normKey(it.sender) == normKey(clean.sender)
-        }
+        val edited = items.indexOfFirst { it.at == clean.at && it.chatKey == entry.chatKey && it.senderKey == entry.senderKey }
         if (edited >= 0) {
-            items[edited] = clean
+            items[edited] = entry
             return true
         }
         var index = items.size
         while (index > 0 && items[index - 1].at > clean.at) index--
-        items.add(index, clean)
+        items.add(index, entry)
         prune(now)
         true
     }
@@ -80,14 +88,15 @@ class MessageLog(
     fun query(chat: String?, sinceMs: Long?, limit: Int, now: Long): List<StoredMessage> = synchronized(lock) {
         prune(now)
         val wanted = chat?.let(::normKey)
-        items.filter { (wanted == null || normKey(it.chat) == wanted) && (sinceMs == null || it.at >= sinceMs) }
-            .takeLast(limit.coerceAtLeast(0))
+        items.filter { (wanted == null || it.chatKey == wanted) && (sinceMs == null || it.at >= sinceMs) }
+            .takeLast(limit.coerceAtLeast(0)).map { it.msg }
     }
 
     /** Un resumen por chat, el más reciente primero. */
     fun chats(now: Long, lastN: Int = 3): List<ChatSummary> = synchronized(lock) {
         prune(now)
-        items.groupBy { normKey(it.chat) }.values.map { list ->
+        items.groupBy { it.chatKey }.values.map { entries ->
+            val list = entries.map { it.msg }
             val last = list.last()
             ChatSummary(last.chat, last.group, list.size, last.at, list.takeLast(lastN.coerceAtLeast(0)))
         }.sortedByDescending { it.lastAt }
@@ -95,7 +104,7 @@ class MessageLog(
 
     fun snapshot(now: Long): List<StoredMessage> = synchronized(lock) {
         prune(now)
-        items.toList()
+        items.map { it.msg }
     }
 
     fun info(now: Long): StoreInfo = synchronized(lock) {
@@ -106,7 +115,7 @@ class MessageLog(
     /** Sustituye todo (al cargar del disco). */
     fun replaceAll(list: List<StoredMessage>, now: Long) = synchronized(lock) {
         items.clear()
-        items.addAll(list.sortedBy { it.at })
+        list.sortedBy { it.at }.mapTo(items) { Entry(it) }
         prune(now)
     }
 

@@ -100,9 +100,11 @@ internal class SlotFixer(
     private fun isNumber(text: String) = text.any(Char::isDigit) && text.all { it.isDigit() || it in "+ -()" }
 
     private fun fold(text: String): String = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "").trim().replace(Regex("\\s+"), " ")
+        .replace(MARKS, "").trim().replace(WS, " ")
 
     private companion object {
+        val MARKS = Regex("\\p{Mn}+")
+        val WS = Regex("\\s+")
         const val MAX_SPOKEN = 3
     }
 }

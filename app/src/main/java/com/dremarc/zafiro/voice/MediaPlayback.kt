@@ -127,10 +127,21 @@ object MusicQuery {
      * «Luciérnagas de Milo J» -> canción «Luciérnagas», artista «Milo J». Separa por el último «de»; si el resto
      * empieza por artículo («lo mejor de la vida») no es un artista, salvo que sea uno de los favoritos.
      */
+    private class KnownCache(val snapshot: List<String>, val map: Map<String, String>)
+
+    @Volatile private var knownCache: KnownCache? = null
+
+    private fun knownFor(known: List<String>): Map<String, String> {
+        knownCache?.let { if (it.snapshot == known) return it.map }
+        val map = known.associateBy { fold(it) }
+        knownCache = KnownCache(ArrayList(known), map)
+        return map
+    }
+
     fun split(query: String, known: List<String> = emptyList()): MusicRequest {
         val q = query.trim()
         if (q.isEmpty()) return MusicRequest(q)
-        val knownByFold = known.associateBy { fold(it) }
+        val knownByFold = knownFor(known)
         knownByFold[fold(q)]?.let { return MusicRequest(q, artist = it) }
         class Cut(val head: String, val title: String, val artist: String)
         val cuts = CONNECTOR.findAll(q).mapNotNull { m ->

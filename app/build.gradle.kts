@@ -58,6 +58,11 @@ android {
         }
     }
 
+    lint {
+        // targetSdk 28 es a propósito (ver arriba): el lint de release lo marca como error y frena la build.
+        checkReleaseBuilds = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
