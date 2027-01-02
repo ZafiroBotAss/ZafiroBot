@@ -480,4 +480,24 @@ class RoutingAssistantRepositoryTest {
         assertEquals(true, hideQwenGuide(plain) === plain)
         assertEquals("base", hideQwenGuide(plain.copy(systemPrompt = guided)).systemPrompt)
     }
+
+    @Test
+    fun withoutInternetNoCloudAiIsAskedAndTheUserIsToldWhatStillWorks() {
+        val claude = FakeClaude("nube")
+        val free = FakeFree(mapOf(FreeProvider.GROQ to ok("groq")))
+        val repo = RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = free, online = { false })
+        val text = textOf(replyOf(repo, settings(apiKey = "sk-ant-demo")))
+        assertEquals(0, claude.calls)
+        assertEquals(emptyList<ChatProvider>(), free.asked)
+        assertEquals(true, text.contains("No tengo internet"))
+        assertEquals(true, text.contains("alarmas"))
+    }
+
+    @Test
+    fun withInternetTheRouteIsUnchanged() {
+        val claude = FakeClaude("nube")
+        val free = FakeFree(mapOf(FreeProvider.GROQ to ok("groq")))
+        val repo = RoutingAssistantRepository(anthropicApi = claude, claudeCode = claude, free = free, online = { true })
+        assertEquals(true, textOf(replyOf(repo, settings())).startsWith("groq"))
+    }
 }

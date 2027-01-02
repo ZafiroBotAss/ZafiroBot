@@ -140,6 +140,11 @@
             android:name=".reminders.ReminderActionReceiver"
             android:exported="false" />
 
+        <!-- Botones de la notificación del cronómetro (sin internet). -->
+        <receiver
+            android:name=".voice.stopwatch.StopwatchActionReceiver"
+            android:exported="false" />
+
         <!-- Avisos hablados: alarma exacta y servicio corto que lee el aviso en voz alta. -->
         <receiver
             android:name=".reminders.ReminderAlarmReceiver"

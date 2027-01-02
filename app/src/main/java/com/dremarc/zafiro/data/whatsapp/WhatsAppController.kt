@@ -6,6 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.NotificationManagerCompat
+import com.dremarc.zafiro.data.whatsapp.store.StoreInfo
+import com.dremarc.zafiro.data.whatsapp.store.WhatsAppIngest
+import com.dremarc.zafiro.data.whatsapp.store.WhatsAppMessageStore
+import com.dremarc.zafiro.data.whatsapp.voice.WhatsAppLocalContext
 import com.dremarc.zafiro.domain.model.AppSettings
 import com.dremarc.zafiro.domain.model.ChatException
 import com.dremarc.zafiro.domain.repository.AssistantRepository
@@ -32,23 +36,31 @@ data class WaState(
     val summarizing: Boolean = false,
     val summary: String? = null,
     val message: String? = null,
+    /** Mensajes entrantes guardados en el teléfono y desde cuándo (ver [WhatsAppMessageStore]). */
+    val saved: StoreInfo = StoreInfo(0, null),
+    /** La IA del teléfono (Qwen) puede leer los mensajes guardados. Apagado por defecto. */
+    val localAi: Boolean = false,
 )
 
 /**
- * Mensajes de WhatsApp leídos de las notificaciones. No se guardan en disco ni van a IAs gratis:
- * solo a Claude Code, sin herramientas, y cuando el usuario lo pide. Enviar exige [send],
- * que la pantalla llama únicamente tras confirmar.
+ * Mensajes de WhatsApp leídos de las notificaciones. Con el interruptor encendido, los mensajes entrantes
+ * se guardan SOLO en el teléfono, cifrados ([store]); nunca se suben ni entran en copias. Van a Claude Code
+ * (sin herramientas) solo cuando el usuario pulsa Resumir o Redactar, y a la IA del teléfono solo con
+ * [setLocalAi]. Jamás a IAs de internet gratis. Enviar exige [send], que la pantalla llama tras confirmar.
  */
 class WhatsAppController(
     private val context: Context,
     private val claudeCode: () -> AssistantRepository,
+    val store: WhatsAppMessageStore = WhatsAppMessageStore.forContext(context),
 ) {
     private val prefs = context.getSharedPreferences("whatsapp", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val replies = ConcurrentHashMap<String, ReplyAction>()
     private var reload: (() -> Unit)? = null
 
-    private val _state = MutableStateFlow(WaState(enabled = prefs.getBoolean(KEY_ENABLED, false)))
+    private val _state = MutableStateFlow(
+        prefs.getBoolean(KEY_ENABLED, false).let { on -> WaState(enabled = on, localAi = on && prefs.getBoolean(KEY_LOCAL_AI, false)) },
+    )
     val state: StateFlow<WaState> = _state.asStateFlow()
 
     fun hasAccess(): Boolean =
@@ -56,7 +68,12 @@ class WhatsAppController(
 
     fun setEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
-        if (!enabled) replies.clear()
+        if (!enabled) {
+            replies.clear()
+            // Sin interruptor no se guarda nada: se borra lo guardado y se apaga el permiso de la IA del teléfono.
+            prefs.edit().putBoolean(KEY_LOCAL_AI, false).apply()
+            store.clearAll()
+        }
         _state.update { if (enabled) it.copy(enabled = true) else WaState() }
         if (enabled) refresh()
     }
@@ -73,6 +90,8 @@ class WhatsAppController(
 
     internal fun received(chat: WaChat, reply: ReplyAction?) {
         if (!_state.value.enabled) return
+        // Guardar sigue al interruptor: apagado no llega aquí. Solo entrantes; nunca se escribe en el registro.
+        if (store.addAll(WhatsAppIngest.incoming(chat)) > 0) refreshSaved()
         if (reply == null) replies.remove(chat.id) else replies[chat.id] = reply
         _state.update { it.copy(chats = mergeChat(it.chats, chat)) }
     }
@@ -88,6 +107,35 @@ class WhatsAppController(
     internal fun sync(active: Set<String>) {
         replies.keys.retainAll(active)
         _state.update { it.copy(chats = retainChats(it.chats, active)) }
+    }
+
+    /** Vuelve a leer cuántos mensajes hay guardados. Puede tocar el disco: no llamar desde el hilo principal. */
+    fun refreshSaved() {
+        val info = store.info()
+        _state.update { if (it.enabled) it.copy(saved = info) else it }
+    }
+
+    /** «Borrar mensajes guardados»: quita todo del teléfono. No toca los chats visibles de las notificaciones. */
+    fun clearSaved() {
+        store.clearAll()
+        _state.update { it.copy(saved = StoreInfo(0, null)) }
+    }
+
+    /** Deja (o no) que la IA del teléfono lea los mensajes guardados. Solo con WhatsApp encendido. */
+    fun setLocalAi(allowed: Boolean) {
+        val on = allowed && _state.value.enabled
+        prefs.edit().putBoolean(KEY_LOCAL_AI, on).apply()
+        _state.update { it.copy(localAi = on) }
+    }
+
+    /**
+     * Bloque `<datos_whatsapp>` para la IA del teléfono, o null. Solo si WhatsApp y el permiso están
+     * encendidos y la pregunta es sobre mensajes. El llamador debe usarlo SOLO con el proveedor LOCAL.
+     */
+    fun localContext(question: String): String? {
+        val current = _state.value
+        if (!current.enabled || !current.localAi) return null
+        return WhatsAppLocalContext.build(question, store, System.currentTimeMillis())
     }
 
     fun setDraft(id: String, text: String) = _state.update { it.copy(drafts = it.drafts + (id to text)) }
@@ -177,6 +225,7 @@ class WhatsAppController(
 
     private companion object {
         const val KEY_ENABLED = "enabled"
+        const val KEY_LOCAL_AI = "local_ai_reads_saved"
         const val MODEL = "claude-haiku-5-5"
     }
 }

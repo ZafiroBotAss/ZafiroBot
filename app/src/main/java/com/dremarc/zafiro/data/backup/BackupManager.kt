@@ -22,7 +22,7 @@ class BackupManager(
 ) {
 
     suspend fun export(uri: Uri): String = withContext(Dispatchers.IO) {
-        val saved = readConversations()
+        val saved = withoutWhatsAppData(readConversations())
         val current = settings.settings.value
         val data = radar.data.value
         val backup = BackupFile(

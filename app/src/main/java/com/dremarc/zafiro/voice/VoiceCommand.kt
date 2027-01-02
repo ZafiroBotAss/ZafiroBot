@@ -29,6 +29,15 @@ sealed interface VoiceCommand {
     data class MediaControl(val action: MediaAction) : VoiceCommand
     data class PlayVideo(val channel: String, val query: String = "", val latest: Boolean = true) : VoiceCommand
     data object ListApps : VoiceCommand
+
+    /** Cronómetro propio (sin internet). */
+    data class Stopwatch(val action: com.dremarc.zafiro.voice.stopwatch.StopwatchCommand) : VoiceCommand
+
+    /** Pregunta que se responde en el teléfono, sin IA: hora, fecha, batería, cuentas, calendario. */
+    data class LocalAsk(val question: com.dremarc.zafiro.voice.local.LocalQuestion) : VoiceCommand
+
+    /** Leer o responder chats de WhatsApp por voz, solo en el teléfono y sin IA. */
+    data class WhatsAppVoice(val command: com.dremarc.zafiro.data.whatsapp.voice.WhatsAppVoiceCommand) : VoiceCommand
     data object ReadNotifications : VoiceCommand
     data class AddReminder(val text: String) : VoiceCommand
     data object ListReminders : VoiceCommand
@@ -55,8 +64,10 @@ fun VoiceCommand.requiresConfirmation(): Boolean =
 fun VoiceCommand.speaksPrivateText(): Boolean = when (this) {
     is VoiceCommand.Reply, is VoiceCommand.OpenApp, is VoiceCommand.OpenUrl, is VoiceCommand.WebSearch,
     is VoiceCommand.PlayMusic, is VoiceCommand.PlayVideo, is VoiceCommand.Navigate, is VoiceCommand.MediaControl,
-    is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer,
+    is VoiceCommand.SetAlarm, is VoiceCommand.SetTimer, is VoiceCommand.Stopwatch,
     -> false
+    // Hora, fecha, batería y cuentas no son privadas; el calendario sí. WhatsApp cae en «privado» (else).
+    is VoiceCommand.LocalAsk -> question is com.dremarc.zafiro.voice.local.LocalQuestion.Calendar
     is VoiceCommand.ModMacro -> modId != AiActionParser.AI_PLAN || steps.any { it.speaksPrivateText() }
     else -> true
 }
